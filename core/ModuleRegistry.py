@@ -7,10 +7,10 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from modules.forensic.MediaRecovery import (
+    from modules.forense.MediaRecovery import (
         MediaRecoveryEngine,
     )
-    from modules.forensic.MediaRecovery import (
+    from modules.forense.MediaRecovery import (
         WorkspaceManagerInterface as _WorkspaceInterface,
     )
     _MEDIA_RECOVERY_OK = True
@@ -60,14 +60,14 @@ MODULOS: list[ModuleSpec] = [
                "modules.network.TacticalSniffer"),
     ModuleSpec("radar",        "RadarSentinel",
                "modules.network.RadarSentinel"),
-    ModuleSpec("network",      "Network",           "modules.network.Network"),
+    ModuleSpec("network",      "NetworkModule",     "modules.network.Network"),
     ModuleSpec("adv_scanner",  "AdvancedScanner",
                "modules.network.AdvancedScanner"),
     ModuleSpec("sweep",        "SweepModule",
                "modules.network.SweepModule"),
     ModuleSpec("wifi_attack",  "WifiAttack",
                "modules.network.WifiAtack"),
-    ModuleSpec("bt",           "bt_module",         "modules.network.bt_module",
+    ModuleSpec("bt",           "BluetoothModule",   "modules.network.bt_module",
                display_name="BluetoothModule"),
     ModuleSpec("hydra",        "HydraModule",
                "modules.network.HydraModule"),
@@ -78,7 +78,7 @@ MODULOS: list[ModuleSpec] = [
                "modules.forense.ForensicReader"),
     ModuleSpec("exif",         "ExifAnalyzer",
                "modules.forense.ExifAnalyzer"),
-    ModuleSpec("stealth",      "Stealth",           "modules.forense.Stealth",
+    ModuleSpec("stealth",      "StealthModule",     "modules.forense.Stealth",
                display_name="StealthModule"),
     ModuleSpec("mobile",       "MobileSentinel",
                "modules.forense.MobileSentinel"),
@@ -108,7 +108,7 @@ MODULOS: list[ModuleSpec] = [
     ModuleSpec("rf",           "RFModuleIntegrado", "modules.rf.rf_module"),
     ModuleSpec("sa",           "SpectrumAnalyzer",
                "modules.rf.SpectrumAnalyzer"),
-    ModuleSpec("adsb",         "AircraftMonitor",   "modules.rf.adsb_pymodes",
+    ModuleSpec("adsb",         "AircraftMonitor",   "modules.rf.adsb_monitor",
                display_name="ADS-B pyModeS"),
     ModuleSpec("noaa",         "NOAADecoder",       "modules.rf.NOAADecoder"),
 ]
@@ -257,7 +257,7 @@ class ModuleRegistry:
             ok = self._cargar_recovery()
             resultados["recovery"] = ok
             self._resultados["recovery"] = (ok, ModuleSpec(
-                "recovery", "MediaRecoveryEngine", "modules.forensic.MediaRecovery",
+                "recovery", "MediaRecoveryEngine", "modules.forense.MediaRecovery",
                 display_name="Recovery"))
 
             ok = self._cargar_motor_rep()

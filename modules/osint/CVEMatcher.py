@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import json
 import logging
+import tempfile
 import time
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -12,6 +15,8 @@ from rich.panel import Panel
 from rich.rule import Rule
 from rich.table import Table
 from urllib3.util.retry import Retry
+
+from core.evidence_hooks import firmar_resultados_cve
 
 log = logging.getLogger(__name__)
 
@@ -262,22 +267,14 @@ class CVEMatcher:
                 "query":    query,
                 "total":    len(records),
                 "critical": sum(1 for r in records if r.is_critical),
-
-
             },
-            import json
-            import tempfile
-            from pathlib import Path
-            from dataclasses import asdict
-            from core.evidence_hooks import firmar_resultados_cve
+        )
 
-            try:
-            temp_file=Path(tempfile.gettempdir()) /
-            f"cve_scan_{query.replace(' ', '_')}.json"
+        try:
+            temp_file = Path(tempfile.gettempdir()) / f"cve_scan_{query.replace(' ', '_')}.json"
             temp_file.write_text(
-                json.dumps([asdict(r) for r in records],
-                           indent=2, ensure_ascii=False),
-                encoding="utf-8"
+                json.dumps([asdict(r) for r in records], indent=2, ensure_ascii=False),
+                encoding="utf-8",
             )
             firmar_resultados_cve(
                 sentinel=self.sentinel,
@@ -285,11 +282,10 @@ class CVEMatcher:
                 query=query,
                 total_cves=len(records),
                 critical_count=sum(1 for r in records if r.is_critical),
-                high_count=sum(1 for r in records if r.is_high)
+                high_count=sum(1 for r in records if r.is_high),
             )
-            except Exception as e:
+        except Exception as e:
             self.console.print(f"[yellow][!] Firmado CVE falló: {e}[/yellow]")
-        )
 
     def _render_cve_table(self, records: list[CVERecord], query: str) -> None:
         critical_count = sum(1 for r in records if r.is_critical)

@@ -97,7 +97,10 @@ noaa = [
     "scipy>=1.12,<2",             # filtros FIR / demodulación AM
     "numpy>=1.26,<3",
     "Pillow>=10.2,<12",           # ya en base, aquí por claridad
-    "apt3>=0.1",                  # decodificador APT puro-Python (try/except)
+    # NOTA: se quitó "apt3>=0.1" — ese paquete no existe en PyPI (verificado).
+    # El decodificador NOAA-APT del proyecto ya maneja su ausencia con try/except,
+    # así que no bloquea la carga del módulo. Si encuentras el paquete correcto
+    # que se quiso usar aquí, agrégalo de vuelta con el nombre real.
     "sgp4>=2.23,<3",              # propagación orbital TLE (try/except)
 ]
 
