@@ -196,9 +196,8 @@ class ModuleRegistry:
 
     def _cargar_plugins(self) -> bool:
         try:
-            from core.PluginSystem import GestorPlugins, crear_plugin_ejemplo
+            from core.PluginSystem import GestorPlugins
             self._sentinel.plugins = GestorPlugins(self._sentinel)
-            crear_plugin_ejemplo()
             self._sentinel.plugins.cargar_todos()
             return True
         except Exception as exc:

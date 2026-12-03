@@ -584,6 +584,10 @@ def _strip_rich_markup(text: str) -> str:
     return _RICH_TAG_PATTERN.sub("", text)
 
 
+# Compat: rf_module.py usa el nombre antiguo en español.
+SpectrumRenderer.tabla_picos = SpectrumRenderer.signal_table
+
+
 class RFScanner:
     def __init__(self, sentinel: Any, config_path: str | None = None) -> None:
         self._sentinel = sentinel
@@ -709,7 +713,7 @@ class RFScanner:
         if not isinstance(self._backend, _MockBackend):
             self._backend = mock_backend(self._cfg.hardware.sample_rate)
             self.hw_name = self._backend.hw_name
-        self._backend._mock.add_signal(
+        self._backend._manager.add_signal(
             SyntheticSignal(freq_offset=freq_offset_hz,
                             power_dbm=power_dbm, mode=mode, bw_hz=bw_hz)
         )
@@ -1487,3 +1491,85 @@ class RFScanner:
             self._console.print(msg)
         else:
             print(_strip_rich_markup(msg))
+
+
+    # ── Compatibilidad con rf_module.py (API antigua en español) ──────────
+    # RFScanner se renombró a inglés, pero RFModuleIntegrado sigue llamando
+    # a los nombres anteriores. Estos alias mantienen ambas APIs vivas.
+
+    @property
+    def cfg(self) -> RFConfig:
+        return self._cfg
+
+    @property
+    def hw_nombre(self) -> str:
+        return self.hw_name
+
+    @property
+    def _hw_disponible(self) -> bool:
+        return self.hw_available
+
+    @property
+    def _senales_sesion(self):
+        return self._session_signals
+
+    @property
+    def tracker(self) -> SignalTracker:
+        return self._signal_tracker
+
+    @property
+    def render(self) -> SpectrumRenderer:
+        return self._renderer
+
+    @property
+    def recorder(self) -> RFRecorder:
+        return self._recorder
+
+    @property
+    def db(self) -> RFDatabase:
+        return self._rf_db
+
+    def escanear_frecuencia(self, freq_mhz: float, duracion: int = 10) -> None:
+        self.scan_frequency(freq_mhz, duracion)
+
+    def barrido_espectro(self, freq_ini_mhz: float, freq_fin_mhz: float,
+                         paso_mhz: float = 1.0) -> None:
+        self.sweep_spectrum(freq_ini_mhz, freq_fin_mhz, paso_mhz)
+
+    def escaneo_bandas_conocidas(self) -> None:
+        self.scan_known_bands()
+
+    def configurar_ganancia(self, ganancia: object) -> None:
+        self.set_gain(ganancia)
+
+    def activar_agc(self, activar: bool) -> None:
+        self.set_agc_enabled(activar)
+
+    def cargar_iq_archivo(self, path: str) -> None:
+        self.load_iq_file(path)
+
+    def agregar_senal_mock(self, freq_offset_hz: float, power_dbm: float = -60.0,
+                           mode: str = "tone", bw_hz: float = 12_500.0) -> None:
+        self.inject_mock_signal(freq_offset_hz, power_dbm, mode, bw_hz)
+
+    def grabar_iq(self, freq_mhz: float, duracion: int = 10,
+                  formato: str = "sigmf") -> None:
+        self.record_iq(freq_mhz, duracion, formato)
+
+    def reproducir_iq(self, archivo: str, modo: str = "wfm") -> None:
+        self.replay_iq(archivo, modo)
+
+    def estadisticas_db(self) -> None:
+        self.show_db_statistics()
+
+    def frecuencias_activas(self, snr_min: float = 10.0, horas: int = 24) -> None:
+        self.show_active_frequencies(snr_min, horas)
+
+    def top_senales(self, n: int = 10) -> None:
+        self.show_top_signals(n)
+
+    def estado(self) -> None:
+        self.show_hardware_status()
+
+    def cerrar(self) -> None:
+        self.close()

@@ -162,8 +162,8 @@ class DSPEngine:
         center_freq_hz: float,
     ) -> list[Signal]:
         n:       int = len(psd)
-        guard:   int = self.cfg.cfar_guard
-        ref_win: int = self.cfg.cfar_ref
+        guard:   int = self.cfg.cfar_guard_bins
+        ref_win: int = self.cfg.cfar_reference_bins
         margin:  int = ref_win + guard
         k_os:    int = int(ref_win * 2 * 0.75)
 
@@ -223,7 +223,7 @@ class DSPEngine:
 
     def _measure_bw_3db(self, psd: PowerArray, idx: int, freqs: PowerArray) -> float:
         level:  float = float(psd[idx]) - 3.0
-        margin: int   = self.cfg.cfar_ref + self.cfg.cfar_guard
+        margin: int   = self.cfg.cfar_reference_bins + self.cfg.cfar_guard_bins
 
         lo: int = max(0, idx - margin)
         hi: int = min(len(psd), idx + margin + 1)
