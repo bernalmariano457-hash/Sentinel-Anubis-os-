@@ -621,7 +621,7 @@ class BLEMapaRadar:
                             conocidos.add(addr)
                         self._tracks[addr].update(rssi, ciclo, servicios)
 
-                scanner = BleakScanner(detection_callback=_cb)
+                scanner = BleakScanner(detection_callback=lambda d, a: _cb(d, a))
                 await scanner.start()
                 await asyncio.sleep(self.SCAN_INTERVAL)
                 await scanner.stop()

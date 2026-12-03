@@ -379,7 +379,7 @@ class BluetoothModule:
                                         device.address, exc,
                                     )
 
-            scanner = BleakScanner(detection_callback=_cb)
+            scanner = BleakScanner(detection_callback=lambda d, a: _cb(d, a))
             await scanner.start()
             await asyncio.sleep(min(5.0, duracion_seg))
             await scanner.stop()
