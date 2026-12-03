@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 import contextlib
 
-from adsb_decoder import (
+from modules.rf.adsb_decoder import (
     DEFAULT_SAMPLE_RATE_HZ,
     STALE_TIMEOUT_S,
     FlightStateRegistry,
