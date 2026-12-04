@@ -4,6 +4,7 @@ import socket
 import time
 
 from rich import box
+from rich.live import Live
 from rich.panel import Panel
 from rich.prompt import Prompt
 from rich.table import Table
@@ -119,13 +120,18 @@ class NetworkCommands(_DomainBase):
             return
         s._limpiar()
         s.geomap.abrir_mapa()
+        ultimo_mapa = 0.0
         try:
-            while True:
-                panel_radar = s.radar.render_radar()
-                s.geomap.generar_mapa(s.radar.targets)
-                s._limpiar()
-                self.console.print(panel_radar)
-                time.sleep(2)
+            # Live redibuja en el mismo lugar (sin parpadeo) y el barrido
+            # del radar se mueve fluido; el mapa se regenera cada 2 s.
+            with Live(console=self.console, screen=True,
+                      auto_refresh=False) as live:
+                while True:
+                    if time.monotonic() - ultimo_mapa >= 2.0:
+                        s.geomap.generar_mapa(s.radar.targets)
+                        ultimo_mapa = time.monotonic()
+                    live.update(s.radar.render_radar(), refresh=True)
+                    time.sleep(0.12)
         except KeyboardInterrupt:
             self.console.print("\n[yellow][!] Radar detenido.[/yellow]")
 
