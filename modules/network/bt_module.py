@@ -286,32 +286,64 @@ class BluetoothModule:
             log.exception("BLE scan OSError")
 
     async def _escanear_una_vez(self) -> None:
-        encontrados: list[DispositivoBLE] = []
+        # Dispositivos únicos de ESTE escaneo, indexados por MAC.
+        vistos: dict[str, DispositivoBLE] = {}
 
         def _callback(device: BLEDevice, adv: AdvertisementData) -> None:
+            mac = device.address
+            rssi = adv.rssi if adv.rssi else -99
+            nombre = device.name or ""
             servicios = [str(u) for u in (adv.service_uuids or [])]
-            disp = DispositivoBLE(
-                nombre=device.name or "",
-                address=device.address,
-                rssi=adv.rssi if adv.rssi else -99,
-                fabricante=VendorResolver.resolve(device.address),
-                servicios=servicios,
-            )
-            encontrados.append(disp)
+
+            # 1) Deduplicación por MAC dentro de este escaneo.
+            #    Las instancias locales y globales son objetos distintos para
+            #    que veces_visto no se incremente dos veces sobre el mismo.
+            local = vistos.get(mac)
+            if local is None:
+                vistos[mac] = DispositivoBLE(
+                    nombre=nombre,
+                    address=mac,
+                    rssi=rssi,
+                    fabricante=VendorResolver.resolve(mac),
+                    servicios=list(servicios),
+                )
+            else:
+                local.actualizar(rssi)
+                # El nombre y los servicios suelen llegar en anuncios
+                # distintos (advertisement vs scan response): se completan.
+                if nombre and not local.nombre:
+                    local.nombre = nombre
+                for uuid in servicios:
+                    if uuid not in local.servicios:
+                        local.servicios.append(uuid)
+
+            # 2) Registro global persistente (misma lógica de antes).
             with self._lock:
-                if device.address in self._dispositivos:
-                    self._dispositivos[device.address].actualizar(disp.rssi)
+                glob = self._dispositivos.get(mac)
+                if glob is not None:
+                    glob.actualizar(rssi)
+                    if nombre and not glob.nombre:
+                        glob.nombre = nombre
                 else:
-                    self._dispositivos[device.address] = disp
+                    self._dispositivos[mac] = DispositivoBLE(
+                        nombre=nombre,
+                        address=mac,
+                        rssi=rssi,
+                        fabricante=VendorResolver.resolve(mac),
+                        servicios=list(servicios),
+                    )
 
         scanner = BleakScanner(detection_callback=_callback)
         await scanner.start()
         await asyncio.sleep(self.SCAN_TIMEOUT)
         await scanner.stop()
 
+        # Lista final sin duplicados, de señal más fuerte a más débil.
+        encontrados = sorted(vistos.values(), key=lambda d: d.rssi, reverse=True)
+
         self.console.print(self._tabla_dispositivos(encontrados))
         self._registrar_evidencia(encontrados, "escaneo_unico")
-        self._info(f"Escaneo BLE completado: {len(encontrados)} dispositivos")
+        self._info(f"Escaneo BLE completado: {len(encontrados)} dispositivos únicos")
 
     def monitoreo_continuo(
         self,
