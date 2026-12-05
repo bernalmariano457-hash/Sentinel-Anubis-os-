@@ -1,16 +1,65 @@
 from __future__ import annotations
 
+import contextlib
+import os
+import select
 import socket
+import sys
 import time
+from collections.abc import Iterator
 
 from rich import box
+from rich.console import Group
 from rich.live import Live
 from rich.panel import Panel
 from rich.prompt import Prompt
 from rich.table import Table
+from rich.text import Text
 
 from core._base import _DomainBase
 from core.validators import Validador
+
+
+
+@contextlib.contextmanager
+def _teclado_sin_eco() -> Iterator[int | None]:
+    """Pone la terminal en modo cbreak para leer teclas sueltas y la restaura.
+
+    Devuelve el descriptor de stdin, o None si no hay TTY / no es Unix.
+    Ctrl+C sigue funcionando igual que antes.
+    """
+    try:
+        import termios
+        import tty
+    except ImportError:
+        yield None
+        return
+    if not sys.stdin.isatty():
+        yield None
+        return
+    fd = sys.stdin.fileno()
+    previo = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd)
+        yield fd
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, previo)
+
+
+def _esperar_tecla(fd: int | None, timeout: float) -> str | None:
+    """Espera hasta `timeout` s y devuelve lo tecleado, o None si nada."""
+    if fd is None:
+        time.sleep(timeout)
+        return None
+    listo, _, _ = select.select([fd], [], [], timeout)
+    if not listo:
+        return None
+    return os.read(fd, 32).decode(errors="ignore")
+
+
+def _es_salida(entrada: str) -> bool:
+    # Esc solo (no flechas, que empiezan con Esc + más caracteres).
+    return entrada == "\x1b" or any(c in entrada for c in "qQxX\r\n")
 
 
 class NetworkCommands(_DomainBase):
@@ -121,17 +170,24 @@ class NetworkCommands(_DomainBase):
         s._limpiar()
         s.geomap.abrir_mapa()
         ultimo_mapa = 0.0
+        ayuda = Text(" [q] / Esc / Enter  →  volver al menú", style="dim green")
         try:
             # Live redibuja en el mismo lugar (sin parpadeo) y el barrido
             # del radar se mueve fluido; el mapa se regenera cada 2 s.
-            with Live(console=self.console, screen=True,
-                      auto_refresh=False) as live:
+            # Main intercepta Ctrl+C y apaga todo el sistema, por eso la
+            # salida del radar es con una tecla.
+            with _teclado_sin_eco() as fd, Live(
+                    console=self.console, screen=True, auto_refresh=False) as live:
                 while True:
                     if time.monotonic() - ultimo_mapa >= 2.0:
                         s.geomap.generar_mapa(s.radar.targets)
                         ultimo_mapa = time.monotonic()
-                    live.update(s.radar.render_radar(), refresh=True)
-                    time.sleep(0.12)
+                    live.update(
+                        Group(s.radar.render_radar(), ayuda), refresh=True)
+                    entrada = _esperar_tecla(fd, 0.12)
+                    if entrada and _es_salida(entrada):
+                        break
+            self.console.print("\n[yellow][!] Radar detenido.[/yellow]")
         except KeyboardInterrupt:
             self.console.print("\n[yellow][!] Radar detenido.[/yellow]")
 

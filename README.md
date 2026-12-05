@@ -1,13 +1,29 @@
+<div align="center">
+
 # APEX SENTINEL — Anubis OS
 
-> OS táctico de terminal para trabajo en campo. Sin GUI, sin mouse. Python, hardware RF y un teclado.
+**Sistema operativo táctico de terminal para trabajo en campo.**
+Sin GUI, sin mouse: Python, hardware RF y un teclado.
 
-[![CI](https://github.com/bernalmariano457-hash/Sentinel-Anubis-os/actions/workflows/ci.yml/badge.svg)](https://github.com/bernalmariano457-hash/Sentinel-Anubis-os/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/bernalmariano457-hash/Sentinel-Anubis-os/branch/main/graph/badge.svg)](https://codecov.io/gh/bernalmariano457-hash/Sentinel-Anubis-os)
-![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)
-![Platform](https://img.shields.io/badge/Platform-uConsole%20%7C%20Kali%20%7C%20Termux-green)
-![License](https://img.shields.io/badge/License-MIT-yellow)
+[![CI](https://github.com/bernalmariano457-hash/Sentinel-Anubis-os-/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/bernalmariano457-hash/Sentinel-Anubis-os-/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/bernalmariano457-hash/Sentinel-Anubis-os-/branch/master/graph/badge.svg)](https://codecov.io/gh/bernalmariano457-hash/Sentinel-Anubis-os-)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-2.4.0-informational)
+![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
+![Plataforma](https://img.shields.io/badge/Plataforma-uConsole%20%7C%20Kali%20%7C%20Termux-green)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Licencia](https://img.shields.io/badge/Licencia-MIT%20modificada%20(sin%20reventa)-yellow)](LICENSE)
+
+</div>
+
+---
+
+## Contenido
+
+[Vista previa](#vista-previa) · [¿Qué es?](#qué-es) · [Características](#características) · [Arquitectura](#arquitectura) · [Instalación](#instalación) · [Comandos](#comandos) · [Tactical SOC](#tactical-soc-en-detalle) · [CLI forense](#cli-forense) · [Seguridad](#seguridad) · [Hardware](#hardware-objetivo) · [Desarrollo](#desarrollo-y-pruebas) · [Roadmap](#roadmap) · [Uso responsable y licencia](#uso-responsable-y-licencia)
+
+---
+
+## Vista previa
 
 ```text
 ╔══════════════════════════════════════════════════════════════════╗
@@ -23,197 +39,345 @@
   RF / SDR          RTL-SDR V3  ·  1246 MHz
   Network           wlan0mon  ·  activo
   Bluetooth         BLE  ·  disponible
-  Forense           Ed25519  ·  cadena custodia activa
+  Forense           Ed25519  ·  cadena de custodia activa
   OSINT             disponible
   Power             SoC 45°C  ·  Bat 78%  ·  Duty 100%
 
   AnubisOS@Sentinel~# (): soc start --simulate
   [+] SOC táctico activo — modo: DRY-RUN (simulando bloqueo)
 
-  ⚠️ [SOC] ALERTA CRÍTICA: ET SCAN Potential SSH Scan desde 192.168.1.100
+  [SOC] ALERTA CRÍTICA: ET SCAN Potential SSH Scan desde 192.168.1.100
   [*] Evidencia firmada y sellada en custodia (Ed25519).
-¿Qué es esto?
-Una herramienta de seguridad portátil construida para la ClockworkPi uConsole — consola clamshell con teclado físico que cabe en una mochila. El objetivo era algo que arrancara rápido, no dependiera de entorno gráfico y tuviera integración real con hardware SDR sin adaptadores.
+```
 
-Anubis OS no es un wrapper de Kali. Es un sistema con su propio ciclo de autenticación, su propia interfaz de terminal construida con Rich, y módulos de dominio independientes que se cargan al arranque según el hardware disponible.
+> Salida ilustrativa: los valores varían según tu hardware y configuración.
 
-Novedad v2.4: Integración del Tactical SOC (SOAR) y la Cadena de Custodia Criptográfica. Ahora el sistema no solo captura datos; detecta ataques en tiempo real, responde autónomamente y sella la evidencia con firmas Ed25519 para que sea legalmente defendible en un peritaje.
+## ¿Qué es?
 
-Corre nativamente en la uConsole, en Kali / Debian, en Termux (Android) y ahora también vía Docker.
+Una herramienta de seguridad portátil construida para la **ClockworkPi uConsole**: una consola clamshell con teclado físico que cabe en una mochila. El objetivo es un sistema que arranque rápido, no dependa de entorno gráfico y tenga integración real con hardware SDR sin adaptadores.
 
-Arquitectura
-text
+Anubis OS no es un *wrapper* de Kali. Tiene su propio ciclo de autenticación, su propia interfaz de terminal construida con [Rich](https://github.com/Textualize/rich) y módulos de dominio independientes que se cargan al arrancar según el hardware disponible.
+
+**Novedades de la v2.4**
+
+- **Tactical SOC (SOAR):** detecta ataques en tiempo real, responde de forma autónoma y bloquea al atacante en el firewall del kernel (nftables, con caducidad y anti-flapping).
+- **Cadena de custodia criptográfica:** cada artefacto se hashea, se firma con Ed25519 y se registra en un log encadenado, de modo que cualquier alteración posterior sea detectable.
+
+Corre en la uConsole, en Kali / Debian, en Termux (Android) y en Docker.
+
+## Características
+
+### Tactical SOC (Security Orchestration, Automation and Response)
+
+Un motor de respuesta autónoma pensado para operar en el borde (*Edge SOAR*).
+
+- **Ingesta eficiente:** sigue el `eve.json` de Suricata como un `tail -F` con *offset*, sin gastar CPU ni batería de más. Arranca al final del archivo (no reprocesa historial), tolera líneas escritas a medias y detecta la rotación del log.
+- **Respuesta autónoma:** ante una alerta crítica bloquea la IP atacante en el kernel con **nftables** (iptables como respaldo) en modo `--live`.
+- **Anti-flapping en el kernel:** los bloqueos caducan solos, son idempotentes y se alargan en reincidentes (5 min → 15 min → 45 min … hasta 24 h).
+- **Guardrails:** modo *dry-run* por defecto, *cooldown* por IP y protección automática de tus IP críticas (ver [detalle](#tactical-soc-en-detalle)).
+- **Asincronía:** un `AsyncRuntime` compartido evita asfixiar el procesador del CM4.
+
+### Cadena de custodia y forense criptográfico
+
+- **Hashing en streaming:** cada archivo capturado (audio, IQ, logs) se hashea con SHA-256 mientras se escribe, sin cargarlo en RAM.
+- **Firmas Ed25519:** el operador firma cada artefacto; si cambia un solo byte, la firma deja de validar.
+- **Custody log:** registro *append-only* encadenado por hashes; cada entrada incluye `prev_hash` para detectar borrados o ediciones del historial.
+- **Vault de evidencia:** cifrado en reposo con Argon2id y AES-GCM.
+- **Auto-lockdown:** si el monitor de integridad detecta que los archivos del sistema (baseline) cambiaron, bloquea la ejecución de comandos.
+- **Empaquetado y reportes:** paquetes `.sae` verificables y reportes en JSON y PDF.
+
+### Dominios
+
+| Dominio | Qué incluye |
+|---|---|
+| **RF / SDR** | RTL-SDR, FFT, *waterfall*, demodulación, ADS-B, NOAA APT, grabación y reproducción IQ, `MockSDR` para trabajar sin hardware |
+| **Red** | Escaneo ARP / Nmap, *sweep* ICMP, puertos, *sniffer*, radar Wi-Fi por RSSI, triangulación Wi-Fi, Evil Twin |
+| **Bluetooth LE** | Escaneo BLE y mapa radar en tiempo real, fusión Wi-Fi + BLE |
+| **Geo / OSINT** | Geolocalización, GPS en fotos (EXIF), KML / GeoJSON, CVE / NVD, reconocimiento pasivo |
+| **Forense** | Triaje móvil, *file carving*, captura de red con custodia, borrado de emergencia |
+| **Energía** | Temperatura, batería y *throttling* térmico (`PowerManager`) |
+| **Extensible** | Plugins de terceros con recarga en caliente |
+
+## Arquitectura
+
+```text
 Main.py (ApexSentinel)
 ├── core/
-│   ├── ModuleRegistry       ← carga declarativa de módulos en runtime
-│   ├── CommandHandler       ← despacho de comandos por dominio (mixins)
+│   ├── command_handler.py + cmd_*.py  ← despacho de comandos por dominio (mixins)
+│   ├── ModuleRegistry.py    ← carga declarativa de módulos en runtime
 │   ├── async_runtime.py     ← motor asíncrono compartido (hilos y loops)
-│   ├── tactical_soc.py      ← motor de detección y respuesta autónoma (SOAR)
-│   ├── soc_manager.py       ← puente entre el SOC y la interfaz TUI
+│   ├── tactical_soc.py      ← ingesta de alertas y motor de respuesta (SOAR)
+│   ├── kernel_firewall.py   ← bloqueos en nftables con caducidad y anti-flapping
+│   ├── soc_manager.py       ← puente entre el SOC y la interfaz de terminal
 │   ├── evidence_bridge.py   ← firma criptográfica y cadena de custodia
 │   ├── forensic_bridge.py   ← monitor de integridad del sistema (baseline)
 │   ├── auth.py              ← bcrypt · lockout persistente
-│   ├── GestorProyectos      ← workspaces de operación · evidencias
-│   ├── sentinel_ui          ← componentes Rich reutilizables
-│   ├── log_sistema          ← logging con niveles · auditoría · rotación
-│   ├── sdr_broker.py        ← broker de acceso único al SDR · time-slicing
+│   ├── GestorProyectos.py   ← workspaces de operación · evidencias
+│   ├── PluginSystem.py      ← plugins de terceros · hot-reload
+│   ├── sentinel_ui.py       ← componentes Rich reutilizables
+│   ├── log_sistema.py       ← logging con niveles · auditoría · rotación
+│   ├── sdr_broker.py        ← acceso único al SDR · time-slicing
 │   └── power_manager.py     ← gestión térmica · batería · throttling
 │
-├── src/sentinel/            ← NÚCLEO FORENSE (Aislado)
-│   ├── integrity/           ← hashing (SHA-256) · firmas (Ed25519) · baseline
+├── src/sentinel/            ← NÚCLEO FORENSE (aislado)
+│   ├── integrity/           ← hashing SHA-256 · firmas Ed25519 · baseline
 │   ├── custody/             ← cadena de custodia (hash-chain append-only)
 │   ├── security/            ← vault cifrado (Argon2id) · auto-lockdown
 │   ├── packaging/           ← empaquetado de evidencia (.sae)
-│   └── reporting/           ← generación de reportes JSON y PDF
+│   ├── reporting/           ← reportes JSON y PDF
+│   └── cli.py               ← CLI forense (python -m sentinel.cli)
 │
 ├── modules/
 │   ├── rf/                  ← RTL-SDR · FFT · waterfall · ADS-B · NOAA
-│   ├── network/             ← radar Wi-Fi · ARP scan · sniffer · Evil Twin
+│   ├── network/             ← radar Wi-Fi · escaneo · sniffer · Evil Twin · Bluetooth LE
 │   ├── geo/                 ← GeoPrecise · GeomapSentinel · KML · GeoJSON
 │   ├── forense/             ← EXIF · triaje móvil · stealth · panic
 │   ├── osint/               ← CVE lookup · geolocalización · reconocimiento
 │   ├── audit/               ← Rubber Ducky HID · credenciales
+│   ├── integrity/           ← hash-chain
 │   └── reporte/             ← exportación · timeline
 │
-└── plugins/                 ← módulos de terceros · hot-reload
-Características Principales
-🛡️ Tactical SOC (Security Orchestration, Automation and Response)
-Un motor de respuesta autónoma diseñado para operar en el borde (Edge SOAR).
+├── plugins/                 ← módulos de terceros (ver plugins/README.md)
+└── tests/                   ← pruebas sin hardware
+```
 
-Ingesta de eventos: Lee alertas de red (por ejemplo, eve.json de Suricata) mediante un offset para no consumir CPU ni batería de más.
+## Instalación
 
-Respuesta autónoma: Si detecta una amenaza crítica, bloquea la IP atacante vía iptables (en modo --live).
+**Requisitos:** Python 3.11 o superior. El RTL-SDR es opcional (sin él, el módulo RF puede trabajar en modo simulado).
 
-Guardrails: Cuenta con allowlist para IPs protegidas, cooldown anti-flapping y modo Dry-Run por defecto para evitar falsos positivos.
+### Auto-detect (recomendado)
 
-Asincronía: Usa un AsyncRuntime compartido para no asfixiar el procesador del CM4.
-
-⚖️ Cadena de Custodia y Forense Criptográfico
-Hashing en streaming: Cada archivo capturado (audio, IQ, logs) se hashea con SHA-256 durante su escritura sin cargarlo en RAM.
-
-Firmas Ed25519: El operador firma cada artefacto. Si alguien modifica un solo byte de la evidencia, la firma se rompe.
-
-Custody Log: Un registro inmutable (append-only) encadenado por hashes. Cada entrada incluye un prev_hash para detectar si alguien borró o alteró el historial.
-
-Vault de Evidencia: Cifrado en reposo usando Argon2id (ganador del PHC) y AES-GCM.
-
-Auto-Lockdown: Si el IntegrityMonitor detecta que los archivos del sistema (baseline) fueron modificados, bloquea la ejecución de comandos automáticamente.
-
-Instalación
-Auto-detect (recomendado)
-bash
-git clone https://github.com/bernalmariano457-hash/Sentinel-Anubis-os.git
+```bash
+git clone https://github.com/bernalmariano457-hash/Sentinel-Anubis-os-.git Sentinel-Anubis-os
 cd Sentinel-Anubis-os
 chmod +x install.sh && ./install.sh
-El script detecta la plataforma automáticamente — uConsole, Kali o Termux — e instala únicamente las dependencias disponibles para ese entorno.
+```
 
-Docker (Entornos aislados)
-bash
-# Construir la imagen
+El script detecta la plataforma (uConsole, Kali o Termux) e instala solo las dependencias de ese entorno.
+
+### Manual, por plataforma
+
+En Kali / Debian recientes usa un entorno virtual (`python -m venv .venv && source .venv/bin/activate`).
+
+| Plataforma | Instalación |
+|---|---|
+| **Kali / Debian** | `pip install -e ".[kali]"` (completa) o `pip install -e ".[network,rtlsdr]"` (mínima) |
+| **ClockworkPi uConsole** | `pip install -e ".[uconsole]"` — red, RTL-SDR, ADS-B, NOAA, Bluetooth, geo, OSINT, forense |
+| **Android (Termux)** | `pkg install python rtl-sdr` y luego `pip install -e ".[termux]" --break-system-packages` |
+| **Desarrollo** | `pip install -e ".[all]"` |
+
+Después, `python Main.py`. El primer arranque configura la contraseña maestra; las siguientes veces entra directo.
+
+### Docker
+
+```bash
 docker build -t anubis-os .
+docker run -it --rm anubis-os                                   # interfaz de terminal
+docker run -it --rm --cap-add=NET_ADMIN --cap-add=NET_RAW \
+           --network host anubis-os                             # SOC y escaneos
+```
 
-# Correr en modo interactivo (TUI)
-docker run -it --rm anubis-os
+> La imagen incluye `iptables`. Para que el SOC bloquee con nftables dentro del contenedor, añade el paquete `nftables` al `Dockerfile`.
 
-# Correr con permisos de red (para probar el SOC o escaneos)
-docker run -it --rm --cap-add=NET_ADMIN --cap-add=NET_RAW --network host anubis-os
-Por plataforma
-Linux / Kali / Debian:
+## Comandos
 
-bash
-pip install -e ".[network,rtlsdr]"
-python Main.py
-ClockworkPi uConsole:
+Escribe `help` (o `?`) dentro de Sentinel para ver el menú completo. Resumen:
 
-bash
-pip install -e ".[uconsole]"   # network + RTL-SDR + ADS-B + NOAA
-python Main.py
-Android (Termux):
+### Sistema
 
-bash
-pkg install python rtl-sdr
-pip install -e ".[termux]" --break-system-packages
-python Main.py
-El primer arranque configura la contraseña maestra. Después va directo a la interfaz.
+| Comando | Descripción |
+|---|---|
+| `help` / `?` | Menú de ayuda |
+| `status` | Estado del sistema y módulos cargados |
+| `logs` · `hora` · `files` | Historial de eventos · hora · explorar directorio |
+| `power` · `temp` · `bat` · `throttle on\|off` | Energía, temperatura, batería y *throttling* |
+| `clear` / `cls` · `exit` | Limpiar pantalla · cerrar Sentinel |
 
-Comandos
-Sistema y Seguridad
-Comando	Descripción
-help / ?	Menú de ayuda completo
-status	Estado del sistema y módulos cargados
-power	Estado de energía: temperatura, batería, SDR
-exit	Cerrar Sentinel
-SOC (Respuesta Autónoma)
-Comando	Descripción
-soc start --simulate	Inicia el SOC en modo prueba (ataques falsos, no bloquea)
-soc start --live	Inicia el SOC real (bloquea IPs vía iptables)
-soc stop	Detiene el monitor de red
-soc status	Muestra si el SOC está vigilando
-Forense y Cadena de Custodia
-Comando	Descripción
-geofoto	Extraer coordenadas GPS de fotos (EXIF)
-mobile / mobile-deep	Triaje de dispositivos móviles
-recover	File carving forense (.dd / .img o /dev/sdX)
-panic	Protocolo de emergencia — cifra todo y sale
-proyecto nuevo	Crear workspace de operación (agrupa evidencia)
-reporte	Generar reporte forense (con firmas criptográficas)
-Red y RF
-Comando	Descripción
-scan / advscan	Escaneo de red (ARP / Nmap)
-radar	Radar Wi-Fi por RSSI en tiempo real
-eviltwin	Portal cautivo para auditoría wireless (con captura forense)
-rfscan	Escaneo de frecuencias con detección de señales
-rfgrabar	Grabar señal IQ a archivo (firmado automáticamente)
-adsb / noaa	Decodificadores de satélites y aeronaves
-Seguridad
-bcrypt con salt autogenerado — migra desde SHA-256 legacy al primer login.
+### SOC (respuesta autónoma)
 
-Argon2id + AES-GCM — cifrado de evidencia en reposo.
+| Comando | Descripción |
+|---|---|
+| `soc start` | Monitorea el `eve.json` de Suricata y **solo avisa** (*dry-run*) |
+| `soc start --simulate` | Igual, con ataques falsos de prueba |
+| `soc start --live` | **Bloquea de verdad** las IP atacantes (nftables) |
+| `soc stop` · `soc status` | Detener · ver estado y contadores |
+| `soc bloqueos` | Lista las IP bloqueadas y cuánto les queda |
+| `soc desbloquear <ip>` | Quita el bloqueo de una IP (`--todo` para todas, pide confirmación) |
 
-Firmas Ed25519 — autenticidad e integridad de toda la evidencia capturada.
+### Red y Bluetooth
 
-Cadena de custodia (hash-chain) — registro inmutable que detecta cualquier alteración.
+| Comando | Descripción |
+|---|---|
+| `scan` · `advscan` | Escaneo ARP · escaneo avanzado (Nmap) |
+| `portscan` · `sweep` · `sniff` | Puertos TCP · barrido ICMP · captura de paquetes |
+| `radar` | Radar Wi-Fi por RSSI en tiempo real (salir con `q`, `Esc` o `Enter`) |
+| `wifitri` | Triangulación Wi-Fi por RSSI |
+| `btjumper` · `btmapa` | Escaneo BLE · mapa radar BLE en tiempo real |
 
-Auto-Lockdown — si el sistema es comprometido, se congela y bloquea comandos.
+### RF / SDR
 
-Modo systemd — autenticación no-interactiva para arranque desatendido.
+| Comando | Descripción |
+|---|---|
+| `spectrum` / `sa` | Analizador de espectro en tiempo real |
+| `rfscan` · `rfbarrido` · `rfbandas` | Escaneo de frecuencias · barrido por rango · todas las bandas |
+| `rfmenu` · `rfstats` · `rfstatus` | Menú RF · estadísticas · estado del hardware |
+| `radio` | Escuchar y demodular señal |
+| `rfgrabar` · `rfplay` | Grabar señal IQ (firmada automáticamente) · reproducirla |
+| `adsb` · `noaa` | Aeronaves (ADS-B) · imágenes de satélite NOAA APT 137 MHz |
 
-Hardware objetivo
-ClockworkPi uConsole + RTL-SDR V3
+### Auditoría ofensiva
 
-La uConsole es la razón por la que este proyecto tiene la forma que tiene. Terminal puro, teclado físico, cabe en una mochila. El puerto de expansión acepta el RTL-SDR directamente — sin adaptadores, sin hubs — lo que hace que el módulo RF corra en hardware real sin fricción.
+| Comando | Descripción |
+|---|---|
+| `audit` · `vulnscan` · `sqlcheck` | Credenciales · vulnerabilidades · inyección SQL |
+| `wifi` · `eviltwin` | Auditoría Wi-Fi · portal cautivo con captura forense |
+| `phishing` · `ducky` | Clonado de páginas · payloads USB tipo Rubber Ducky |
 
-Desarrollo actual: Termux / Windows con MockSDR y FeedSimulado para la parte RF y de red, esperando el hardware final.
+### Forense, proyectos e inteligencia
 
-Desarrollo y Tests
-bash
-# Setup completo para desarrollo
-git clone https://github.com/bernalmariano457-hash/Sentinel-Anubis-os.git
+| Comando | Descripción |
+|---|---|
+| `geofoto` · `locate` | GPS en fotos (EXIF) · localización por IP o GPS |
+| `mobile` · `mobile-deep` | Triaje de dispositivos móviles |
+| `recover` · `recover ver <id>` | *File carving* (`.dd` / `.img` o `/dev/sdX`) · resultados de un job |
+| `forense start\|stop\|status` | Captura de red con cadena de custodia |
+| `view` · `stealth` | Leer archivo forense · verificar identidad digital |
+| `panic` | Borrado de emergencia |
+| `proyecto nuevo\|cargar\|lista\|estado` | Gestión de workspaces de operación |
+| `reporte` | Reporte completo (con firmas criptográficas) |
+| `osint` · `cve` | Reconocimiento pasivo · búsqueda en CVE / NVD |
+| `jobs` · `plugins` · `plugins reload` | Cola de tareas · plugins cargados · recarga en caliente |
+
+## Tactical SOC en detalle
+
+### Modos de ejecución
+
+| Comando | Origen de las alertas | ¿Bloquea? |
+|---|---|---|
+| `soc start` | `eve.json` de Suricata (`/var/log/suricata/eve.json`) | No (*dry-run*) |
+| `soc start --simulate` | Alertas falsas de prueba | No |
+| `soc start --live` | `eve.json` de Suricata | **Sí** |
+| `soc start --live --simulate` | Alertas falsas de prueba | **Sí**, sobre IP de ejemplo (`192.168.1.100`, `10.0.0.50`). Úsalo solo para probar nftables |
+
+### Guardrails
+
+- **Dry-run por defecto.** Solo bloquea si pides `--live`.
+- **Solo severidad crítica** (Suricata severidad 1) dispara una respuesta.
+- **IP protegidas automáticamente:** loopback, las IP propias del equipo, la puerta de enlace, los servidores DNS y la IP desde la que estás conectado por SSH. Un atacante no puede usar un origen falsificado para dejarte sin red.
+- **Cooldown de 30 s** por IP.
+- **Bloqueos con caducidad en el kernel:** el *set* de nftables expira las entradas aunque Sentinel se detenga; las alertas que llegan mientras la IP ya está bloqueada no cuentan como reincidencia.
+- **Evidencia:** cada respuesta se firma y se sella en la cadena de custodia.
+
+### Requisitos para `--live`
+
+```bash
+sudo apt install nftables
+sudo visudo -f /etc/sudoers.d/sentinel
+# agrega (cambia <usuario> por el tuyo):
+#   <usuario> ALL=(root) NOPASSWD: /usr/sbin/nft
+```
+
+Sin ese permiso, `sudo` fallará con un aviso claro en lugar de quedarse esperando una contraseña. Si `nft` no está instalado se usa `iptables` como respaldo (sin caducidad automática).
+
+### Gestionar los bloqueos
+
+```text
+soc bloqueos                   # IP bloqueadas y tiempo restante
+soc desbloquear 203.0.113.9    # quitar una
+soc desbloquear --todo         # quitar todas (pide confirmación)
+```
+
+También puedes inspeccionarlos con nftables: `sudo nft list set inet sentinel_soc bloqueadas_v4`.
+
+## CLI forense
+
+El núcleo forense (`src/sentinel`) incluye su propia CLI para firmar, cifrar y empaquetar evidencia:
+
+```bash
+export PYTHONPATH=src            # solo si Python no encuentra el módulo `sentinel`
+
+python -m sentinel.cli keygen --name "Tu Nombre" --operator-id op-ejemplo --output operator.pub
+python -m sentinel.cli vault-setup --workspace ./workspace --operator-id op-ejemplo
+python -m sentinel.cli baseline create --workspace ./workspace --operator-id op-ejemplo
+python -m sentinel.cli lock   --workspace ./workspace --operator-id op-ejemplo   # cifra la evidencia
+python -m sentinel.cli unlock --workspace ./workspace --operator-id op-ejemplo
+python -m sentinel.cli pack   --workspace ./workspace --operator-id op-ejemplo \
+        --operation-id OP-001 --output evidencia.sae
+python -m sentinel.cli verify evidencia.sae --operator operator.pub
+```
+
+Otros comandos: `show-operator`, `status`, `report`. La llave privada se guarda en el *keyring* del sistema; la passphrase del vault debe tener al menos 16 caracteres. Para amenazas y modelo de datos, consulta [`docs/forensics`](docs/forensics).
+
+## Seguridad
+
+- **bcrypt** con *salt* autogenerado; migra desde SHA-256 legacy en el primer login.
+- **Lockout persistente** entre sesiones.
+- **Argon2id + AES-GCM:** cifrado de evidencia en reposo.
+- **Firmas Ed25519:** autenticidad e integridad de la evidencia capturada.
+- **Cadena de custodia (hash-chain):** registro que delata cualquier alteración.
+- **Auto-lockdown:** si el sistema se compromete, se congela y bloquea comandos.
+- **Modo systemd:** autenticación no interactiva para arranque desatendido.
+
+Para reportar una vulnerabilidad, lee [`security.md`](security.md).
+
+## Hardware objetivo
+
+**ClockworkPi uConsole + RTL-SDR V3.** La uConsole es la razón por la que este proyecto tiene la forma que tiene: terminal puro, teclado físico y cabe en una mochila. Su puerto de expansión acepta el RTL-SDR directamente, sin adaptadores ni hubs.
+
+Se desarrolla y prueba en la uConsole (CM4) con Kali Linux, y también en Termux y Windows usando `MockSDR` y `FeedSimulado` para las partes de RF y red.
+
+> **Nota sobre el radar:** usa caracteres Braille. Si ves cuadritos en lugar de puntos, instala fuentes con soporte Unicode (`sudo apt install fonts-dejavu fonts-noto-core`) y reabre la terminal.
+
+## Desarrollo y pruebas
+
+```bash
+git clone https://github.com/bernalmariano457-hash/Sentinel-Anubis-os-.git Sentinel-Anubis-os
 cd Sentinel-Anubis-os
 pip install -e ".[all]"
+```
 
-# Comandos disponibles
-make test          # tests sin hardware
-make check         # lint + tipos + tests — idéntico al CI
-make format        # corrige y formatea con ruff
-make run           # arrancar Sentinel
-Roadmap
-Completado
-☑ Autenticación bcrypt con migración desde SHA-256 legacy
-☑ Lockout persistente entre sesiones
-☑ ModuleRegistry — carga declarativa con fallback silencioso
-☑ Motor RF: FFT · waterfall · demodulación · ADS-B · MockSDR
-☑ SDRBroker — broker de acceso único al SDR con time-slicing
-☑ PowerManager — gestión térmica, batería y throttling
-☑ Núcleo Forense: Hashing SHA-256 + Firmas Ed25519
-☑ Vault de Evidencia: Cifrado en reposo con Argon2id
-☑ Auto-Lockdown: Monitor de integridad (baseline) con bloqueo automático
-☑ Cadena de Custodia: Log inmutable con hash-chain y firmas
-☑ Tactical SOC (SOAR): Ingesta de Suricata, respuesta autónoma (iptables) y evidencia forense
-☑ AsyncRuntime: Motor asíncrono compartido para CM4
-☑ Empaquetado: Archivos .sae verificables y reportes PDF
-☑ Docker: Despliegue aislado para entornos de prueba
-En progreso
-□ Arranque nativo en uConsole (reemplazar el login shell con la imagen oficial)
-□ Integración de la regla anti-flapping en el firewall del kernel
-Construido por @bernalmariano457-hash — feedback bienvenido, especialmente de alguien corriendo Python en hardware embebido.
+| Comando | Qué hace |
+|---|---|
+| `make test` | Pruebas sin hardware |
+| `make test-cov` | Pruebas con cobertura |
+| `make test-hardware` | Pruebas que requieren hardware |
+| `make lint` · `make typecheck` | Ruff · tipos |
+| `make format` | Corrige y formatea con Ruff |
+| `make check` | Lint + tipos + pruebas (equivalente al CI) |
+| `make run` | Arrancar Sentinel |
+
+## Roadmap
+
+**Completado**
+
+- [x] Autenticación bcrypt con migración desde SHA-256 legacy y *lockout* persistente
+- [x] `ModuleRegistry`: carga declarativa con *fallback* silencioso
+- [x] Motor RF: FFT, *waterfall*, demodulación, ADS-B y `MockSDR`
+- [x] `SDRBroker` (acceso único al SDR con *time-slicing*) y `PowerManager`
+- [x] Núcleo forense: SHA-256, firmas Ed25519, vault Argon2id y auto-lockdown
+- [x] Cadena de custodia con hash-chain y empaquetado `.sae` verificable
+- [x] Reportes JSON y PDF
+- [x] Tactical SOC (SOAR): ingesta de Suricata, respuesta autónoma y evidencia forense
+- [x] Anti-flapping en el firewall del kernel (nftables: caducidad, idempotencia y escalado en reincidentes)
+- [x] Gestión de bloqueos desde la interfaz (`soc bloqueos` / `soc desbloquear`)
+- [x] `AsyncRuntime` compartido para el CM4
+- [x] Radar Wi-Fi renovado (canvas Braille, barrido animado y panel lateral)
+- [x] Docker para entornos de prueba
+
+**En progreso**
+
+- [ ] Arranque nativo en la uConsole (reemplazar el login shell con la imagen oficial)
+
+## Uso responsable y licencia
+
+Sentinel-Anubis OS es una herramienta de seguridad **ofensiva y forense**. Úsala únicamente en sistemas y redes propios o con autorización expresa y por escrito. Lee [`LEGAL.md`](LEGAL.md) antes de usarla: describe las condiciones de uso y los límites de responsabilidad del autor.
+
+Distribuido bajo la **Modified MIT License (No Resale)**; consulta el archivo [`LICENSE`](LICENSE).
+
+---
+
+<div align="center">
+
+Construido por [@bernalmariano457-hash](https://github.com/bernalmariano457-hash) · feedback bienvenido, especialmente de quien corra Python en hardware embebido.
+
+</div>

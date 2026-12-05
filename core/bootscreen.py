@@ -151,10 +151,13 @@ COMANDOS_HELP: dict[str, list[tuple[str, str]]] = {
         ("exit",             "Cerrar Sentinel"),
     ],
     "SOC (RESPUESTA)": [
-        ("soc start",        "Iniciar monitor de red (modo simulación)"),
-        ("soc start --live", "Iniciar monitor de red (bloqueo real iptables)"),
+        ("soc start",        "Monitor de red sobre Suricata (solo avisa, no bloquea)"),
+        ("soc start --simulate", "Monitor con ataques falsos de prueba (no bloquea)"),
+        ("soc start --live", "Iniciar monitor de red (bloqueo real nftables)"),
         ("soc stop",         "Detener el monitor de red"),
         ("soc status",       "Ver estado del SOC táctico"),
+        ("soc bloqueos",     "Ver IP bloqueadas y cuánto les queda"),
+        ("soc desbloquear <ip>", "Quitar el bloqueo de una IP (--todo: todas)"),
     ],
     "RED": [
         ("scan",             "Escaneo ARP de red local"),

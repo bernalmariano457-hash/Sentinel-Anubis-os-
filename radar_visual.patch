@@ -1,0 +1,366 @@
+--- a/modules/network/RadarSentinel.py
++++ b/modules/network/RadarSentinel.py
+@@ -18,7 +18,8 @@
+ 
+ import requests
+ from rich import box
+-from rich.console import Console
++from rich.align import Align
++from rich.console import Console, ConsoleOptions, Group, RenderResult
+ from rich.layout import Layout
+ from rich.live import Live
+ from rich.panel import Panel
+@@ -344,6 +345,110 @@
+         return json_path, csv_path
+ 
+ 
++# ── Radar visual (canvas Braille) ───────────────────────────────────────────
++# Cada celda de terminal = 2x4 puntos Braille: resolución 8 veces mayor que
++# con caracteres normales y puntos cuadrados, así los círculos salen redondos.
++
++_BRAILLE_BASE = 0x2800
++_BRAILLE_BITS = ((0x01, 0x08), (0x02, 0x10), (0x04, 0x20), (0x40, 0x80))
++
++_C_GRID = "#1d4d2e"
++_C_GRID_OUT = "#2f8f4e"
++_C_RING_LABEL = "#4a9d68"
++_C_SWEEP = "#b6ffcf"
++_C_TRAIL = ("#3df27a", "#1fb554", "#128a3e", "#0b5d2a")
++_C_NIVEL = {
++    "CRITICO": "#ff3b3b",
++    "ALTO": "#ffb000",
++    "MEDIO": "#00d7ff",
++    "BAJO": "#5fd787",
++}
++
++_SWEEP_PERIODO = 4.0  # segundos por vuelta completa
++
++
++class _BrailleCanvas:
++
++    def __init__(self, cols: int, rows: int) -> None:
++        self.cols, self.rows = cols, rows
++        self.w, self.h = cols * 2, rows * 4
++        self._bits = [[0] * cols for _ in range(rows)]
++        self._lvl = [[0] * cols for _ in range(rows)]
++        self._sty = [[""] * cols for _ in range(rows)]
++
++    def plot(self, x: float, y: float, lvl: int, style: str) -> None:
++        xi, yi = int(round(x)), int(round(y))
++        if 0 <= xi < self.w and 0 <= yi < self.h:
++            cx, cy = xi >> 1, yi >> 2
++            self._bits[cy][cx] |= _BRAILLE_BITS[yi & 3][xi & 1]
++            if lvl >= self._lvl[cy][cx]:
++                self._lvl[cy][cx] = lvl
++                self._sty[cy][cx] = style
++
++    def line(self, x0: float, y0: float, x1: float, y1: float,
++             lvl: int, style: str) -> None:
++        n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
++        for i in range(n + 1):
++            t = i / n
++            self.plot(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, lvl, style)
++
++    def circle(self, cx: float, cy: float, r: float, lvl: int, style: str,
++               every: int = 1) -> None:
++        if r < 1:
++            self.plot(cx, cy, lvl, style)
++            return
++        n = max(12, int(2 * math.pi * r))
++        for i in range(0, n, every):
++            a = 2 * math.pi * i / n
++            self.plot(cx + r * math.cos(a), cy + r * math.sin(a), lvl, style)
++
++    def disk(self, cx: float, cy: float, r: int, lvl: int, style: str) -> None:
++        for dy in range(-r, r + 1):
++            for dx in range(-r, r + 1):
++                if dx * dx + dy * dy <= r * r + 1:
++                    self.plot(cx + dx, cy + dy, lvl, style)
++
++    def cells(self) -> list[list[list[str]]]:
++        out: list[list[list[str]]] = []
++        for y in range(self.rows):
++            out.append([
++                [chr(_BRAILLE_BASE + self._bits[y][x]) if self._bits[y][x] else " ",
++                 self._sty[y][x]]
++                for x in range(self.cols)
++            ])
++        return out
++
++
++class _RadarView:
++
++    def __init__(self, owner: RenderRadar,
++                 activos: dict[str, Dispositivo]) -> None:
++        self._o = owner
++        self._activos = activos
++
++    def __rich_console__(self, console: Console,
++                         options: ConsoleOptions) -> RenderResult:
++        width = options.max_width
++        rows = max(8, options.height or max(10, console.size.height - 4))
++        canvas_cols = min(rows * 2, width)
++        con_lateral = width >= canvas_cols + 30
++
++        radar_txt = self._o._dibujar(canvas_cols, rows, self._activos)
++        if not con_lateral:
++            yield Align.center(radar_txt)
++            return
++
++        side = Group(
++            self._o._tabla_lateral(self._activos, rows - 5),
++            self._o._leyenda(),
++        )
++        grid = Table.grid(padding=(0, 2), expand=True)
++        grid.add_column(width=canvas_cols)
++        grid.add_column(ratio=1)
++        grid.add_row(radar_txt, side)
++        yield grid
++
++
+ class RenderRadar:
+ 
+     SIMBOLO: ClassVar[dict[str, str]] = {
+@@ -354,66 +459,155 @@
+         self._barrido = 0.0
+ 
+     def tick(self) -> None:
+-        self._barrido = (self._barrido + 0.15) % (2 * math.pi)
++        # El barrido depende del reloj, no de las llamadas: va fluido
++        # sin importar cada cuánto se redibuje.
++        self._barrido = self._angulo_barrido()
+ 
+-    def render(self, targets: dict[str, Dispositivo]) -> Panel:
+-        gs = self.radius * 2 + 1
+-        grid: list[list[str]] = [[" " for _ in range(gs)] for _ in range(gs)]
+-        c = self.radius
+-
+-        for r in [4, 8, 12, self.radius]:
+-            for a in range(0, 360, 6):
+-                rad = math.radians(a)
+-                x = int(c + r * math.cos(rad))
+-                y = int(c + r * math.sin(rad))
+-                if 0 <= x < gs and 0 <= y < gs and grid[y][x] == " ":
+-                    grid[y][x] = "·" if r < self.radius else "+"
+-
+-        for r in range(1, self.radius + 1):
+-            for delta in [0, 0.05, 0.10]:
+-                ang = self._barrido - delta
+-                x = int(c + r * math.cos(ang))
+-                y = int(c + r * math.sin(ang))
+-                if 0 <= x < gs and 0 <= y < gs and grid[y][x] in (" ", "·", "+"):
+-                    grid[y][x] = "░"
+-
+-        for i in range(gs):
+-            if grid[c][i] == " ":
+-                grid[c][i] = "─"
+-            if grid[i][c] == " ":
+-                grid[i][c] = "│"
+-        grid[c][c] = "╋"
++    @staticmethod
++    def _angulo_barrido() -> float:
++        return (time.monotonic() % _SWEEP_PERIODO) / _SWEEP_PERIODO * 2 * math.pi
+ 
+-        activos = {m: d for m, d in targets.items() if d.activo}
+-        for _mac, dev in activos.items():
+-            x = int(c + dev.distancia_visual * math.cos(dev.angle))
+-            y = int(c + dev.distancia_visual * math.sin(dev.angle))
+-            if 0 <= x < gs and 0 <= y < gs:
+-                sym = self.SIMBOLO[dev.nivel_amenaza]
+-                grid[y][x] = f"[bold {dev.color_amenaza}]{sym}[/bold {dev.color_amenaza}]"
+-
+-        lines = []
+-        for row in grid:
+-            t = Text()
+-            for cell in row:
+-                if cell.startswith("["):
+-                    t.append_text(Text.from_markup(cell))
+-                elif cell in ("·", "+"):
+-                    t.append(cell, style="dim green")
+-                elif cell == "░":
+-                    t.append(cell, style="green")
+-                elif cell in ("─", "│", "╋"):
+-                    t.append(cell, style="dim green")
++    def _dibujar(self, cols: int, rows: int,
++                 activos: dict[str, Dispositivo]) -> Text:
++        cv = _BrailleCanvas(cols, rows)
++        cx, cy = cv.w / 2, cv.h / 2
++        R = min(cv.w, cv.h) / 2 - 2
++        sweep = self._angulo_barrido()
++        self._barrido = sweep
++
++        # Anillos (cada uno = una distancia/RSSI aproximada) y ejes.
++        fracs = (0.25, 0.5, 0.75, 1.0)
++        for f in fracs[:-1]:
++            cv.circle(cx, cy, R * f, 1, _C_GRID, every=3)
++        cv.circle(cx, cy, R, 1, _C_GRID_OUT)
++        cv.line(cx - R, cy, cx + R, cy, 1, _C_GRID)
++        cv.line(cx, cy - R, cx, cy + R, 1, _C_GRID)
++        for deg in range(0, 360, 30):
++            a = math.radians(deg)
++            cv.line(cx + (R - 4) * math.cos(a), cy + (R - 4) * math.sin(a),
++                    cx + R * math.cos(a), cy + R * math.sin(a), 1, _C_GRID_OUT)
++
++        # Barrido con estela que se desvanece.
++        for k in range(24):
++            a = sweep - k * 0.03
++            if k == 0:
++                lvl, sty = 6, _C_SWEEP
++            elif k < 5:
++                lvl, sty = 5, _C_TRAIL[0]
++            elif k < 11:
++                lvl, sty = 4, _C_TRAIL[1]
++            elif k < 17:
++                lvl, sty = 3, _C_TRAIL[2]
++            else:
++                lvl, sty = 2, _C_TRAIL[3]
++            cv.line(cx, cy, cx + R * math.cos(a), cy + R * math.sin(a), lvl, sty)
++
++        # Dispositivos: brillan al pasar el barrido y se apagan después.
++        blips: list[tuple[Dispositivo, float, float]] = []
++        for dev in activos.values():
++            dist = dev.distancia_visual / RADAR_RADIUS * R
++            bx = cx + dist * math.cos(dev.angle)
++            by = cy + dist * math.sin(dev.angle)
++            nivel = dev.nivel_amenaza
++            color = _C_NIVEL[nivel]
++            edad = ((sweep - dev.angle) % (2 * math.pi)) / (2 * math.pi) * _SWEEP_PERIODO
++            estilo = f"bold {color}" if edad < 1.2 else (
++                color if edad < 2.6 else f"dim {color}")
++            cv.disk(bx, by, 3 if nivel == "CRITICO" else 2, 8, estilo)
++            if edad < 0.9:
++                cv.circle(bx, by, 5 + edad / 0.9 * 6, 7, color)
++            blips.append((dev, bx, by))
++
++        cv.disk(cx, cy, 1, 9, _C_SWEEP)
++
++        celdas = cv.cells()
++
++        ocupado: set[tuple[int, int]] = set()
++
++        def poner(row: int, col: int, texto: str, estilo: str) -> bool:
++            if not (0 <= row < rows) or col < 0 or col + len(texto) > cols:
++                return False
++            if any((row, col + i) in ocupado for i in range(len(texto) + 1)):
++                return False
++            for i, ch in enumerate(texto):
++                celdas[row][col + i] = [ch, estilo]
++                ocupado.add((row, col + i))
++            return True
++
++        # Etiquetas de anillos (dBm aproximados) sobre el eje vertical.
++        for f in fracs:
++            rssi = -int(round(25 + 4 * self.radius * f))
++            poner(int((cy - R * f) // 4), int(cx // 2) + 1, str(rssi), _C_RING_LABEL)
++
++        # Nombre de los dispositivos más cercanos junto a su punto.
++        cercanos = sorted(
++            (b for b in blips if b[0].nivel_amenaza in ("CRITICO", "ALTO")),
++            key=lambda b: b[0].rssi, reverse=True)[:4]
++        for dev, bx, by in cercanos:
++            nombre = dev.ssid if dev.ssid not in ("", "Oculto") else dev.mac[-8:]
++            nombre = nombre[:12]
++            fila, col = int(by // 4), int(bx // 2)
++            sty = f"bold {_C_NIVEL[dev.nivel_amenaza]}"
++            if not poner(fila, col + 3, nombre, sty):
++                poner(fila, col - 3 - len(nombre), nombre, sty)
++
++        # Compactar celdas contiguas del mismo estilo.
++        txt = Text(no_wrap=True)
++        for r, fila in enumerate(celdas):
++            run, run_sty = "", None
++            for ch, sty in fila:
++                if sty == run_sty:
++                    run += ch
+                 else:
+-                    t.append(cell)
+-            lines.append(t)
++                    if run:
++                        txt.append(run, style=run_sty or "")
++                    run, run_sty = ch, sty
++            if run:
++                txt.append(run, style=run_sty or "")
++            if r < rows - 1:
++                txt.append("\n")
++        return txt
++
++    def _tabla_lateral(self, activos: dict[str, Dispositivo], max_filas: int) -> Table:
++        tb = Table(box=box.SIMPLE_HEAD, header_style="bold green",
++                   show_edge=False, expand=True, padding=(0, 1))
++        tb.add_column("", width=1, no_wrap=True)
++        tb.add_column("SSID", ratio=1, no_wrap=True, overflow="ellipsis")
++        tb.add_column("MAC", no_wrap=True, style="dim")
++        tb.add_column("dBm", justify="right", no_wrap=True)
++        orden = sorted(activos.values(), key=lambda d: d.rssi, reverse=True)
++        for dev in orden[:max(1, max_filas)]:
++            color = _C_NIVEL[dev.nivel_amenaza]
++            tb.add_row(
++                Text(self.SIMBOLO[dev.nivel_amenaza], style=f"bold {color}"),
++                dev.ssid or "Oculto",
++                dev.mac[-8:],
++                Text(str(dev.rssi), style=color),
++            )
++        if len(orden) > max_filas:
++            tb.add_row("", Text(f"+{len(orden) - max_filas} más…", style="dim"), "", "")
++        if not orden:
++            tb.add_row("", Text("sin señales…", style="dim"), "", "")
++        return tb
++
++    def _leyenda(self) -> Text:
++        t = Text()
++        t.append("\n")
++        for nivel, rango in (("CRITICO", "> -45"), ("ALTO", "> -60"),
++                             ("MEDIO", "> -75"), ("BAJO", "resto")):
++            t.append(f" {self.SIMBOLO[nivel]} ", style=f"bold {_C_NIVEL[nivel]}")
++            t.append(f"{nivel.lower():<8}", style=_C_NIVEL[nivel])
++            t.append(f"{rango}\n", style="dim")
++        t.append(" anillos = dBm aprox.", style="dim")
++        return t
+ 
+-        contenido = Text("\n").join(lines)
++    def render(self, targets: dict[str, Dispositivo]) -> Panel:
++        activos = {m: d for m, d in targets.items() if d.activo}
+         n_criticos = sum(1 for d in activos.values()
+                          if d.nivel_amenaza == "CRITICO")
+         sub = f"nodos: [green]{len(activos)}[/green]  críticos: [red]{n_criticos}[/red]"
+         return Panel(
+-            contenido,
++            _RadarView(self, activos),
+             title="[bold green]◈ RADAR Wi-Fi[/bold green]",
+             subtitle=sub,
+             border_style="green",
+--- a/core/cmd_network.py
++++ b/core/cmd_network.py
+@@ -4,6 +4,7 @@
+ import time
+ 
+ from rich import box
++from rich.live import Live
+ from rich.panel import Panel
+ from rich.prompt import Prompt
+ from rich.table import Table
+@@ -119,13 +120,18 @@
+             return
+         s._limpiar()
+         s.geomap.abrir_mapa()
++        ultimo_mapa = 0.0
+         try:
+-            while True:
+-                panel_radar = s.radar.render_radar()
+-                s.geomap.generar_mapa(s.radar.targets)
+-                s._limpiar()
+-                self.console.print(panel_radar)
+-                time.sleep(2)
++            # Live redibuja en el mismo lugar (sin parpadeo) y el barrido
++            # del radar se mueve fluido; el mapa se regenera cada 2 s.
++            with Live(console=self.console, screen=True,
++                      auto_refresh=False) as live:
++                while True:
++                    if time.monotonic() - ultimo_mapa >= 2.0:
++                        s.geomap.generar_mapa(s.radar.targets)
++                        ultimo_mapa = time.monotonic()
++                    live.update(s.radar.render_radar(), refresh=True)
++                    time.sleep(0.12)
+         except KeyboardInterrupt:
+             self.console.print("\n[yellow][!] Radar detenido.[/yellow]")
+ 

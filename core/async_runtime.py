@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 from typing import Any, Callable, Coroutine
+
+logger = logging.getLogger("apex_sentinel_runtime")
 
 
 class AsyncRuntime:
@@ -13,6 +16,7 @@ class AsyncRuntime:
         self._thread: threading.Thread | None = None
         self._lock = threading.Lock()
         self._tareas: dict[str, asyncio.Task[Any]] = {}
+        self._errores: dict[str, BaseException] = {}
 
     @property
     def activo(self) -> bool:
@@ -26,6 +30,10 @@ class AsyncRuntime:
     def tarea_activa(self, nombre: str) -> bool:
         tarea = self._tareas.get(nombre)
         return tarea is not None and not tarea.done()
+
+    def error_de(self, nombre: str) -> BaseException | None:
+        """Excepción que terminó la tarea (None si no falló o sigue viva)."""
+        return self._errores.get(nombre)
 
     def iniciar(self) -> None:
 
@@ -71,6 +79,19 @@ class AsyncRuntime:
         def _crear() -> None:
             tarea = self._loop.create_task(coro_factory())
             self._tareas[nombre] = tarea
+            self._errores.pop(nombre, None)
+
+            def _al_terminar(t: asyncio.Task[Any]) -> None:
+                # Sin esto, una tarea que revienta muere en silencio.
+                if t.cancelled():
+                    return
+                exc = t.exception()
+                if exc is not None:
+                    self._errores[nombre] = exc
+                    logger.error("La tarea '%s' terminó con error", nombre,
+                                 exc_info=exc)
+
+            tarea.add_done_callback(_al_terminar)
 
         self._loop.call_soon_threadsafe(_crear)
 
@@ -84,6 +105,10 @@ class AsyncRuntime:
             try:
                 await tarea
             except asyncio.CancelledError:
+                pass
+            except Exception:
+                # La tarea ya había fallado: el error quedó registrado por
+                # el callback de lanzar_tarea; detener no debe relanzarlo.
                 pass
 
         self.ejecutar_ahora(_cancelar(), timeout=timeout)

@@ -223,7 +223,7 @@ class _ShutdownCoordinator:
 
 class ApexSentinel:
 
-    VERSION = "2.3"
+    VERSION = "2.4.0"
     NOMBRE = "ApexSentinel"
 
     def __init__(self) -> None:
@@ -575,6 +575,10 @@ class ApexSentinel:
                 self.soc.iniciar(dry_run=not live, simular=simular)
             elif sub in ("stop", "detener", "off"):
                 self.soc.detener()
+            elif sub in ("bloqueos", "blocks", "bans"):
+                self.soc.bloqueos()
+            elif sub in ("desbloquear", "unblock"):
+                self.soc.desbloquear(args[1:])
             else:
                 self.soc.estado()
 

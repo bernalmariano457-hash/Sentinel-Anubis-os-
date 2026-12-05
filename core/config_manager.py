@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 log = logging.getLogger("sentinel.config")
 
 _CONFIG_PATH = Path("config.json")
-_DEFAULT_VERSION = "2.3"
+_DEFAULT_VERSION = "2.4.0"
 
 
 class ConfigManager:
