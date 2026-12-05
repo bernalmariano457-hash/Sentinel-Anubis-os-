@@ -564,6 +564,29 @@ class ApexSentinel:
                 pass
             BLEMapaRadar(self.bt).iniciar(duracion_seg=duracion)
 
+        def _btjam(args: list[str]) -> None:
+            if not self._modulo_ok("bt"):
+                return
+            
+            subcomando = args[0] if args else "start"
+            
+            if subcomando == "stop":
+                self.bt.jam_stop()
+            else:
+                # Duración por defecto: 5 segundos para no quemar el chip
+                duracion = 5 
+                target = None
+                
+                if len(args) > 1 and ":" in args[1]:
+                    target = args[1]
+                
+                if len(args) > 1 and args[1].isdigit():
+                    duracion = int(args[1])
+                elif len(args) > 2 and args[2].isdigit():
+                    duracion = int(args[2])
+
+                self.bt.jam_start(duracion_seg=duracion, target_mac=target)
+
         def _locate(args: list[str]) -> None:
             (c.locate_p if "-p" in args else c.locate)()
 
@@ -612,6 +635,7 @@ class ApexSentinel:
             "btjumper": lambda args: (
                 self.bt.iniciar_jumper() if self._modulo_ok("bt") else None),
             "btmapa":      _btmapa,
+            "btjam":       _btjam,  # <-- NUEVO COMANDO AQUÍ
             "rfscan": lambda args: c.rfscan(),
             "rfmenu": lambda args: c.rfmenu(),
             "rfbarrido": lambda args: c.rfbarrido(),
