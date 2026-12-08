@@ -1,0 +1,777 @@
+--- a/tests/test_kernel_firewall.py
++++ b/tests/test_kernel_firewall.py
+@@ -8,7 +8,9 @@
+ import pytest
+ 
+ from core.kernel_firewall import (
+-    FirewallError, KernelFirewall, PoliticaBloqueo,
++    FirewallError,
++    KernelFirewall,
++    PoliticaBloqueo,
+ )
+ 
+ 
+--- a/core/tactical_soc.py
++++ b/core/tactical_soc.py
+@@ -1,15 +1,16 @@
+ from __future__ import annotations
+ 
+ import asyncio
+-import ipaddress
+ import json
+ import logging
++import re
+ import subprocess
+ import tempfile
+ import time
++from collections.abc import AsyncIterator, Callable
+ from dataclasses import dataclass, field
+ from pathlib import Path
+-from typing import Any, AsyncIterator, Callable
++from typing import Any
+ 
+ from core.evidence_bridge import register_evidence
+ from core.kernel_firewall import FirewallError, KernelFirewall, normalizar_ip
+@@ -17,6 +18,43 @@
+ logger = logging.getLogger("apex_sentinel_soc")
+ 
+ 
++
++# Patrones de argumentos de línea de comandos que suelen llevar un secreto.
++# El snapshot de "ps aux" es evidencia forense legítima (qué corría al
++# momento del ataque), pero la línea de comandos de un proceso puede
++# incluir contraseñas o tokens en texto plano (p. ej. "mysql -pSECRETO",
++# "curl -H Authorization: Bearer xxx"). Se redacta el valor, no el proceso
++# entero, para no perder la pista de qué programa se ejecutó.
++_PATRONES_SECRETO: tuple[tuple[re.Pattern[str], object], ...] = (
++    # --password=valor / --password valor / -p=valor. "auth" se deja fuera
++    # a propósito: es también el nombre de banderas SIN valor (p. ej.
++    # "mongodb --auth"), y redactar la palabra siguiente borraría datos que
++    # no son un secreto.
++    (re.compile(r"(--?(?:password|passwd|pass|pwd|secret|token|api[-_]?key|"
++                r"access[-_]?key|credentials?)s?)(=|\s+)(\S+)", re.I),
++     r"\1\2[REDACTADO]"),
++    # mysql/psql -pSECRETO (pegado, sin espacio ni "="; "-p 2222" de ssh no
++    # entra aquí porque ese caso ya lo captura el patrón de arriba con espacio)
++    (re.compile(r"(?<!\S)(-p)([^\s=-]\S*)"), r"\1[REDACTADO]"),
++    # KEY=valor en variables de entorno inline (AWS_SECRET_ACCESS_KEY=..., PGPASSWORD=...)
++    (re.compile(r"\b([A-Z0-9_]*(?:PASSWORD|SECRET|TOKEN|API_KEY|ACCESS_KEY)[A-Z0-9_]*)=(\S+)", re.I),
++     r"\1=[REDACTADO]"),
++    # Authorization: Bearer xxx / Authorization: Basic xxx / Authorization: xxx
++    # — el esquema (Bearer/Basic) se conserva, solo se tapa el token real.
++    (re.compile(r"(Authorization\s*:?\s*)(?:(Bearer|Basic)\s+)?(\S+)", re.I),
++     lambda m: f"{m.group(1)}{m.group(2) + ' ' if m.group(2) else ''}[REDACTADO]"),
++    # usuario:contraseña en una URL (http://user:pass@host)
++    (re.compile(r"(://[^:/\s]+:)([^@\s]+)(@)"), r"\1[REDACTADO]\3"),
++)
++
++
++def _redactar_secretos(linea: str) -> str:
++    """Reemplaza por [REDACTADO] cualquier valor que luzca como secreto."""
++    for patron, reemplazo in _PATRONES_SECRETO:
++        linea = patron.sub(reemplazo, linea)
++    return linea
++
++
+ class IngestaSuricata:
+     """Sigue ``eve.json`` como un ``tail -F``.
+ 
+@@ -107,7 +145,7 @@
+     def __init__(
+         self,
+         ingesta: IngestaSuricata | FeedSimulado,
+-        playbook: "ResponsePlaybook",
++        playbook: ResponsePlaybook,
+         regla: ReglaRespuesta,
+         on_alerta: Callable[[dict[str, Any]], None] | None = None,
+     ) -> None:
+@@ -282,7 +320,11 @@
+             try:
+                 resultado = subprocess.run(
+                     comando, capture_output=True, text=True, timeout=5, check=False)
+-                snapshot[clave] = resultado.stdout
++                salida = resultado.stdout
++                if clave == "procesos":
++                    salida = "\n".join(
++                        _redactar_secretos(linea) for linea in salida.splitlines())
++                snapshot[clave] = salida
+             except Exception as exc:
+                 snapshot[clave] = f"<no disponible: {exc}>"
+         return snapshot
+--- a/core/async_runtime.py
++++ b/core/async_runtime.py
+@@ -3,7 +3,8 @@
+ import asyncio
+ import logging
+ import threading
+-from typing import Any, Callable, Coroutine
++from collections.abc import Callable, Coroutine
++from typing import Any
+ 
+ logger = logging.getLogger("apex_sentinel_runtime")
+ 
+--- a/Makefile
++++ b/Makefile
+@@ -37,14 +37,14 @@
+ 
+ test:
+ 	$(PYTEST) \
+-		test_sentinel.py tools/test_sentinel.py tools/test_rfscanner.py \
++		--ignore=tests/test_bootscreen.py \
+ 		-m "not hardware and not root" \
+ 		-k "not RealHardware" \
+ 		--tb=short -q
+ 
+ test-cov:
+ 	$(PYTEST) \
+-		test_sentinel.py tools/test_sentinel.py tools/test_rfscanner.py \
++		--ignore=tests/test_bootscreen.py \
+ 		-m "not hardware and not root" \
+ 		-k "not RealHardware" \
+ 		--cov=core --cov=modules \
+@@ -56,14 +56,13 @@
+ test-hardware:
+ 	@echo "⚠ Requiere RTL-SDR conectado"
+ 	$(PYTEST) \
+-		tools/test_rfscanner.py \
++		tests/test_rfscanner.py \
+ 		-k "RealHardware" \
+ 		-m "hardware" \
+ 		--tb=short -v
+ 
+ test-all:
+ 	$(PYTEST) \
+-		test_sentinel.py tools/test_sentinel.py tools/test_rfscanner.py \
+ 		--tb=short -q
+ 
+ lint:
+--- a/core/bootscreen.py
++++ b/core/bootscreen.py
+@@ -219,6 +219,8 @@
+         ("jobs",             "Ver cola de tareas asíncronas"),
+         ("plugins",          "Listar plugins cargados"),
+         ("plugins reload",   "Recargar plugins en caliente"),
++        ("plugins confiar <archivo>", "Aprobar un plugin nuevo o modificado"),
++        ("plugins revocar <archivo>", "Quitar la aprobación de un plugin"),
+     ],
+     "POWER / SDR": [
+         ("power",            "Estado de energía, temperatura y SDR"),
+--- a/modules/network/RadarSentinel.py
++++ b/modules/network/RadarSentinel.py
+@@ -29,7 +29,6 @@
+ try:
+     from scapy.all import Dot11, Dot11Elt
+     from scapy.all import sniff as scapy_sniff
+-
+     from scapy.layers.inet import IP as ScapyIP
+     _SCAPY_OK = True
+ except ImportError:
+@@ -377,7 +376,7 @@
+         self._sty = [[""] * cols for _ in range(rows)]
+ 
+     def plot(self, x: float, y: float, lvl: int, style: str) -> None:
+-        xi, yi = int(round(x)), int(round(y))
++        xi, yi = round(x), round(y)
+         if 0 <= xi < self.w and 0 <= yi < self.h:
+             cx, cy = xi >> 1, yi >> 2
+             self._bits[cy][cx] |= _BRAILLE_BITS[yi & 3][xi & 1]
+@@ -536,7 +535,7 @@
+ 
+         # Etiquetas de anillos (dBm aproximados) sobre el eje vertical.
+         for f in fracs:
+-            rssi = -int(round(25 + 4 * self.radius * f))
++            rssi = -round(25 + 4 * self.radius * f)
+             poner(int((cy - R * f) // 4), int(cx // 2) + 1, str(rssi), _C_RING_LABEL)
+ 
+         # Nombre de los dispositivos más cercanos junto a su punto.
+--- a/README.md
++++ b/README.md
+@@ -19,7 +19,7 @@
+ 
+ ## Contenido
+ 
+-[Vista previa](#vista-previa) · [¿Qué es?](#qué-es) · [Características](#características) · [Arquitectura](#arquitectura) · [Instalación](#instalación) · [Comandos](#comandos) · [Tactical SOC](#tactical-soc-en-detalle) · [CLI forense](#cli-forense) · [Seguridad](#seguridad) · [Hardware](#hardware-objetivo) · [Desarrollo](#desarrollo-y-pruebas) · [Roadmap](#roadmap) · [Uso responsable y licencia](#uso-responsable-y-licencia)
++[Vista previa](#vista-previa) · [¿Qué es?](#qué-es) · [Características](#características) · [Arquitectura](#arquitectura) · [Instalación](#instalación) · [Comandos](#comandos) · [Tactical SOC](#tactical-soc-en-detalle) · [CLI forense](#cli-forense) · [Seguridad](#seguridad) · [Hardware](#hardware-objetivo) · [Desarrollo](#desarrollo-y-pruebas) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md) · [Uso responsable y licencia](#uso-responsable-y-licencia)
+ 
+ ---
+ 
+--- a/core/soc_manager.py
++++ b/core/soc_manager.py
+@@ -10,9 +10,18 @@
+ 
+ from core.async_runtime import AsyncRuntime
+ from core.kernel_firewall import (
+-    FirewallError, KernelFirewall, descubrir_ips_criticas, normalizar_ip,
++    FirewallError,
++    KernelFirewall,
++    descubrir_ips_criticas,
++    normalizar_ip,
++)
++from core.tactical_soc import (
++    FeedSimulado,
++    IngestaSuricata,
++    ReglaRespuesta,
++    ResponsePlaybook,
++    TacticalSOC,
+ )
+-from core.tactical_soc import FeedSimulado, IngestaSuricata, ReglaRespuesta, ResponsePlaybook, TacticalSOC
+ 
+ 
+ class SOCManager:
+--- a/core/PluginSystem.py
++++ b/core/PluginSystem.py
+@@ -1,7 +1,11 @@
+ from __future__ import annotations
+ 
++import hashlib
+ import importlib.util
++import json
+ import logging
++import sys
++from datetime import UTC, datetime
+ from pathlib import Path
+ from typing import TYPE_CHECKING, ClassVar
+ 
+@@ -16,6 +20,11 @@
+ log = logging.getLogger("sentinel.plugins")
+ 
+ _PLUGINS_PATH = Path("plugins")
++_ARCHIVO_CONFIANZA = _PLUGINS_PATH / ".confianza.json"
++
++
++def _sha256_archivo(ruta: Path) -> str:
++    return hashlib.sha256(ruta.read_bytes()).hexdigest()
+ 
+ _PLUGIN_EJEMPLO = '''\
+ from core.PluginSystem import PluginBase
+@@ -77,8 +86,130 @@
+         self._plugins:  dict[str, PluginBase] = {}
+         self._comandos: dict[str, PluginBase] = {}
+         _PLUGINS_PATH.mkdir(parents=True, exist_ok=True)
++        primera_vez = not _ARCHIVO_CONFIANZA.exists()
++        self._confianza: dict[str, dict[str, str]] = self._cargar_confianza()
++        if primera_vez:
++            # Primera vez que corre este control de confianza en este
++            # repo/instalación: lo que YA estaba en la carpeta ya se venía
++            # ejecutando sin preguntar (modelo anterior), así que se hereda
++            # como confiable en bloque — esto no baja el nivel de seguridad
++            # respecto a antes. Solo lo que se agregue o modifique desde
++            # ahora pedirá confirmación.
++            for archivo in sorted(_PLUGINS_PATH.glob("*.py")):
++                if not archivo.name.startswith("_"):
++                    self._aprobar(archivo.name, _sha256_archivo(archivo),
++                                  "preexistente al activar el control de confianza")
+         self._crear_readme_plugins()
+ 
++    # ── confianza de plugins (anti supply-chain) ─────────────────────────
++    # El código de un plugin corre con los mismos permisos que Sentinel
++    # (acceso al vault, a las llaves, al micrófono…). Antes se ejecutaba
++    # cualquier .py colocado en la carpeta sin preguntar. Ahora cada archivo
++    # se identifica por el hash de su contenido: si es nuevo o cambió desde
++    # la última vez, hace falta una confirmación explícita del operador
++    # antes de ejecutarlo. Esto NO es una sandbox — un plugin aprobado sigue
++    # teniendo acceso total — pero cierra la puerta de "lo dejé caer en la
++    # carpeta y se ejecutó solo", que es el vector más barato de abusar.
++    @staticmethod
++    def _cargar_confianza() -> dict[str, dict[str, str]]:
++        if not _ARCHIVO_CONFIANZA.exists():
++            return {}
++        try:
++            datos = json.loads(_ARCHIVO_CONFIANZA.read_text(encoding="utf-8"))
++            if not isinstance(datos, dict):
++                raise ValueError("formato inesperado")
++            return datos
++        except (OSError, ValueError, UnicodeDecodeError) as e:
++            # Si el archivo de confianza está corrupto, se trata como vacío
++            # (todo vuelve a pedir aprobación) en vez de confiar en todo o
++            # reventar el arranque.
++            log.warning(f"No se pudo leer {_ARCHIVO_CONFIANZA.name}: {e}")
++            return {}
++
++    def _guardar_confianza(self) -> None:
++        try:
++            _ARCHIVO_CONFIANZA.write_text(
++                json.dumps(self._confianza, indent=2, ensure_ascii=False),
++                encoding="utf-8")
++        except OSError as e:
++            log.warning(f"No se pudo guardar {_ARCHIVO_CONFIANZA.name}: {e}")
++
++    def _aprobar(self, nombre_archivo: str, sha256: str, motivo: str) -> None:
++        self._confianza[nombre_archivo] = {
++            "sha256": sha256,
++            "aprobado_en": datetime.now(UTC).isoformat(timespec="seconds"),
++            "aprobado_por": getattr(self.sentinel, "operator_id", "desconocido"),
++            "motivo": motivo,
++        }
++        self._guardar_confianza()
++
++    def confiar(self, nombre_archivo: str) -> bool:
++        """Aprueba un plugin SIN ejecutarlo. Usa 'plugins reload' después."""
++        ruta = _PLUGINS_PATH / nombre_archivo
++        if not ruta.is_file():
++            self._console.print(
++                f"[red][!] No existe 'plugins/{nombre_archivo}'.[/red]")
++            return False
++        self._aprobar(nombre_archivo, _sha256_archivo(ruta), "aprobado manualmente")
++        self._console.print(
++            f"[green][+] '{nombre_archivo}' aprobado.[/green] "
++            f"Usa [bold white]plugins reload[/bold white] para cargarlo.")
++        return True
++
++    def revocar(self, nombre_archivo: str) -> bool:
++        """Quita la aprobación. El plugin seguirá cargado hasta 'plugins reload'."""
++        if self._confianza.pop(nombre_archivo, None) is None:
++            self._console.print(
++                f"[yellow][!] '{nombre_archivo}' no estaba aprobado.[/yellow]")
++            return False
++        self._guardar_confianza()
++        self._console.print(
++            f"[green][+] Confianza revocada para '{nombre_archivo}'.[/green] "
++            f"Usa [bold white]plugins reload[/bold white] para quitarlo de memoria.")
++        return True
++
++    def _autorizado(self, ruta: Path) -> bool:
++        actual = _sha256_archivo(ruta)
++        previo = self._confianza.get(ruta.name)
++        if previo is not None and previo.get("sha256") == actual:
++            return True
++
++        es_nuevo = previo is None
++        self._console.print(Panel(
++            (f"[yellow]'{ruta.name}' es un plugin nuevo.[/yellow]" if es_nuevo else
++             f"[red]'{ruta.name}' CAMBIÓ[/red] desde que fue aprobado "
++             f"({previo.get('aprobado_en', '?')}).") + "\n\n"
++            f"sha256: [dim]{actual}[/dim]\n\n"
++            "Un plugin corre con los mismos permisos que Sentinel "
++            "(vault, llaves, red). Revísalo antes de confiar en él.",
++            title="[bold red]PLUGIN SIN APROBAR[/bold red]", border_style="red",
++        ))
++
++        if not sys.stdin.isatty():
++            log.warning(
++                f"Plugin '{ruta.name}' omitido: no aprobado y no hay "
++                f"terminal interactiva para preguntar.")
++            self._console.print(
++                f"[yellow][!] Omitido (sin terminal interactiva). Apruébalo con "
++                f"[bold white]plugins confiar {ruta.name}[/bold white].[/yellow]")
++            return False
++
++        try:
++            resp = self._console.input(
++                "[bold yellow]¿Confías en este plugin y lo ejecutas? (s/N): "
++                "[/bold yellow]").strip().lower()
++        except (KeyboardInterrupt, EOFError):
++            resp = ""
++
++        if resp not in ("s", "si", "sí", "y", "yes"):
++            self._console.print(f"[dim]'{ruta.name}' no cargado.[/dim]")
++            return False
++
++        self._aprobar(ruta.name, actual,
++                      "aprobado interactivamente al cargar" if es_nuevo else
++                      "re-aprobado tras un cambio")
++        return True
++
+     def cargar_todos(self) -> int:
+         cargados = con_error = 0
+         for archivo in sorted(_PLUGINS_PATH.glob("*.py")):
+@@ -100,6 +231,8 @@
+ 
+     def _cargar_archivo(self, ruta: Path) -> bool:
+         nombre_modulo = ruta.stem
++        if not self._autorizado(ruta):
++            return False
+         try:
+             spec = importlib.util.spec_from_file_location(nombre_modulo, ruta)
+             modulo = importlib.util.module_from_spec(spec)
+@@ -213,3 +346,16 @@
+         ejemplo = _PLUGINS_PATH / "ejemplo_plugin.py"
+         if not ejemplo.exists():
+             ejemplo.write_text(_PLUGIN_EJEMPLO, encoding="utf-8")
++
++        # El de ejemplo lo escribe el propio Sentinel, no es una adición de
++        # terceros: se aprueba solo para no interrumpir el arranque. Esto
++        # cubre tanto la instalación nueva (recién escrito arriba) como una
++        # actualización sobre un repo que ya traía el archivo de antes. Si
++        # alguien editó ese archivo, su contenido ya no coincide con la
++        # plantilla y SÍ se le preguntará, como a cualquier otro plugin.
++        if ejemplo.name not in self._confianza:
++            es_la_plantilla_original = (
++                ejemplo.read_text(encoding="utf-8", errors="ignore") == _PLUGIN_EJEMPLO)
++            if es_la_plantilla_original:
++                self._aprobar(ejemplo.name, _sha256_archivo(ejemplo),
++                              "plugin de ejemplo incluido con Sentinel")
+--- a/core/cmd_network.py
++++ b/core/cmd_network.py
+@@ -20,7 +20,6 @@
+ from core.validators import Validador
+ 
+ 
+-
+ @contextlib.contextmanager
+ def _teclado_sin_eco() -> Iterator[int | None]:
+     """Pone la terminal en modo cbreak para leer teclas sueltas y la restaura.
+--- a/core/cmd_sistema.py
++++ b/core/cmd_sistema.py
+@@ -65,5 +65,12 @@
+             else:
+                 self.console.print(
+                     f"[red][!] Plugin '{args[1]}' no encontrado.[/red]")
++        elif sub == "confiar" and len(args) > 1:
++            s.plugins.confiar(args[1])
++        elif sub == "revocar" and len(args) > 1:
++            s.plugins.revocar(args[1])
++        elif sub in ("confiar", "revocar"):
++            self.console.print(
++                f"[orange3]Uso: plugins {sub} <archivo.py>[/orange3]")
+         else:
+             s.plugins.listar()
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -2,9 +2,9 @@
+ 
+ on:
+   push:
+-    branches: [main, develop]
++    branches: [master, main, develop]
+   pull_request:
+-    branches: [main]
++    branches: [master, main]
+ 
+ concurrency:
+   group: ${{ github.workflow }}-${{ github.ref }}
+@@ -82,7 +82,7 @@
+       - name: Pytest — tests de CI
+         run: |
+           pytest \
+-            test_sentinel.py tools/test_sentinel.py tools/test_rfscanner.py \
++            --ignore=tests/test_bootscreen.py \
+             -m "not hardware and not root" \
+             -k "not RealHardware" \
+             --tb=short \
+--- a/tests/test_tactical_soc.py
++++ b/tests/test_tactical_soc.py
+@@ -3,7 +3,6 @@
+ 
+ import asyncio
+ import json
+-import logging
+ import types
+ from pathlib import Path
+ from typing import Any
+@@ -149,7 +148,7 @@
+ 
+ # ── TacticalSOC ────────────────────────────────────────────────────────
+ def test_evento_mal_formado_no_tumba_el_soc() -> None:
+-    spy, soc, _ = correr_soc([
++    spy, _soc, _ = correr_soc([
+         {"event_type": "alert", "src_ip": "1.1.1.1", "alert": "texto"},
+         "ni siquiera es un dict",
+         alerta("203.0.113.5"),
+@@ -177,7 +176,7 @@
+ def test_si_falla_el_aviso_visual_igual_se_responde() -> None:
+     def roto(ev: dict[str, Any]) -> None:
+         raise RuntimeError("fallo al pintar")
+-    spy, soc, _ = correr_soc([alerta("203.0.113.7")], on_alerta=roto)
++    spy, _soc, _ = correr_soc([alerta("203.0.113.7")], on_alerta=roto)
+     assert spy.ips == ["203.0.113.7"]
+ 
+ 
+--- a/tests/test_plugin_trust.py
++++ b/tests/test_plugin_trust.py
+@@ -0,0 +1,183 @@
++"""Pruebas del control de confianza de plugins (core/PluginSystem.py).
++
++Un plugin corre con los mismos permisos que Sentinel, así que estos casos
++verifican que: (1) un plugin nuevo o modificado nunca se ejecuta sin que
++alguien lo apruebe explícitamente, (2) sin terminal interactiva se rechaza
++por defecto en vez de preguntar indefinidamente, y (3) una instalación o
++repo que ya tenía plugins de antes de este control no se rompe ni te hace
++re-aprobar todo lo que ya se venía ejecutando.
++"""
++from __future__ import annotations
++
++import types
++from pathlib import Path
++from typing import Any
++
++import pytest
++from rich.console import Console
++
++import core.PluginSystem as ps
++
++
++def _escribir_plugin(ruta: Path, nombre: str, comando: str = "x",
++                      extra: str = "") -> None:
++    ruta.write_text(
++        "from core.PluginSystem import PluginBase\n"
++        "class P(PluginBase):\n"
++        f"    NOMBRE = {nombre!r}\n"
++        f"    COMANDOS = [{comando!r}]\n"
++        "    def ejecutar(self, comando, args=None):\n"
++        "        pass\n"
++        f"{extra}",
++        encoding="utf-8",
++    )
++
++
++@pytest.fixture()
++def entorno(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
++    carpeta = tmp_path / "plugins"
++    monkeypatch.setattr(ps, "_PLUGINS_PATH", carpeta)
++    monkeypatch.setattr(ps, "_ARCHIVO_CONFIANZA", carpeta / ".confianza.json")
++    consola = Console(record=True, width=100, force_terminal=False)
++    sentinel = types.SimpleNamespace(console=consola, operator_id="op-test")
++    return carpeta, consola, sentinel
++
++
++def _responder(consola: Console, respuesta: str) -> list[int]:
++    llamadas: list[int] = []
++
++    def _input(*a: Any, **k: Any) -> str:
++        llamadas.append(1)
++        return respuesta
++
++    consola.input = _input  # type: ignore[method-assign]
++    return llamadas
++
++
++def _sin_tty(monkeypatch: pytest.MonkeyPatch) -> None:
++    monkeypatch.setattr(ps.sys.stdin, "isatty", lambda: False, raising=False)
++
++
++def _con_tty(monkeypatch: pytest.MonkeyPatch) -> None:
++    # pytest captura stdin, así que sin esto toda prueba "interactiva" se
++    # comportaría como si no hubiera terminal (fail-closed) y nunca
++    # llegaría a preguntar.
++    monkeypatch.setattr(ps.sys.stdin, "isatty", lambda: True, raising=False)
++
++
++def test_plugin_nuevo_rechazado_no_se_ejecuta(entorno, monkeypatch: pytest.MonkeyPatch) -> None:
++    _con_tty(monkeypatch)
++    carpeta, consola, sentinel = entorno
++    _responder(consola, "n")
++    gp = ps.GestorPlugins(sentinel)
++    _escribir_plugin(carpeta / "malicioso.py", "malicioso.py")
++    gp.cargar_todos()
++    assert "malicioso.py" not in gp._plugins
++    assert "PLUGIN SIN APROBAR" in consola.export_text()
++
++
++def test_plugin_nuevo_aceptado_queda_cargado_y_no_vuelve_a_preguntar(entorno, monkeypatch: pytest.MonkeyPatch) -> None:
++    _con_tty(monkeypatch)
++    carpeta, consola, sentinel = entorno
++    llamadas = _responder(consola, "s")
++    gp = ps.GestorPlugins(sentinel)
++    _escribir_plugin(carpeta / "bueno.py", "bueno.py", "saludar")
++    gp.cargar_todos()
++    assert "bueno.py" in gp._plugins and gp.tiene_comando("saludar")
++
++    gp2 = ps.GestorPlugins(sentinel)      # un "reinicio" del programa
++    gp2.cargar_todos()
++    assert "bueno.py" in gp2._plugins
++    assert len(llamadas) == 1             # solo preguntó la primera vez
++
++
++def test_plugin_modificado_tras_ser_aprobado_vuelve_a_preguntar(entorno, monkeypatch: pytest.MonkeyPatch) -> None:
++    _con_tty(monkeypatch)
++    carpeta, consola, sentinel = entorno
++    _responder(consola, "s")
++    gp = ps.GestorPlugins(sentinel)
++    _escribir_plugin(carpeta / "p.py", "p.py", "cmd_a")
++    gp.cargar_todos()
++
++    _escribir_plugin(carpeta / "p.py", "p.py", "cmd_b")   # alguien lo editó
++    llamadas = _responder(consola, "s")
++    gp2 = ps.GestorPlugins(sentinel)
++    gp2.cargar_todos()
++    assert len(llamadas) == 1
++    assert "CAMBIÓ" in consola.export_text()
++
++
++def test_sin_terminal_interactiva_rechaza_por_defecto(entorno, monkeypatch) -> None:
++    carpeta, consola, sentinel = entorno
++    _sin_tty(monkeypatch)
++
++    def _no_debe_llamarse(*a: Any, **k: Any) -> str:
++        raise AssertionError("no debía intentar preguntar sin tty")
++    consola.input = _no_debe_llamarse  # type: ignore[method-assign]
++
++    gp = ps.GestorPlugins(sentinel)
++    _escribir_plugin(carpeta / "otro.py", "otro.py")
++    gp.cargar_todos()
++    assert "otro.py" not in gp._plugins
++
++
++def test_archivo_de_confianza_corrupto_no_revienta(entorno) -> None:
++    carpeta, consola, sentinel = entorno
++    carpeta.mkdir(parents=True, exist_ok=True)
++    ps._ARCHIVO_CONFIANZA.write_text("esto no es json {{{", encoding="utf-8")
++    _responder(consola, "n")
++    gp = ps.GestorPlugins(sentinel)       # no debe lanzar excepción
++    assert isinstance(gp._confianza, dict)
++
++
++def test_comandos_confiar_y_revocar(entorno) -> None:
++    carpeta, _consola, sentinel = entorno
++    gp = ps.GestorPlugins(sentinel)
++    _escribir_plugin(carpeta / "z.py", "z.py")
++
++    assert gp.confiar("z.py") is True
++    assert "z.py" not in gp._plugins      # aprobar no ejecuta nada
++    gp.cargar_todos()
++    assert "z.py" in gp._plugins          # ahora sí, sin preguntar
++
++    assert gp.revocar("z.py") is True
++    assert "z.py" not in gp._confianza
++    assert gp.confiar("no-existe.py") is False
++
++
++def test_plugin_de_ejemplo_se_autoaprueba_en_instalacion_nueva(entorno, monkeypatch: pytest.MonkeyPatch) -> None:
++    _con_tty(monkeypatch)
++    _carpeta, consola, sentinel = entorno
++
++    def _no_debe_llamarse(*a: Any, **k: Any) -> str:
++        raise AssertionError("instalación nueva no debía preguntar")
++    consola.input = _no_debe_llamarse  # type: ignore[method-assign]
++
++    gp = ps.GestorPlugins(sentinel)
++    assert gp.cargar_todos() == 1
++    assert "ejemplo" in gp._plugins
++
++
++def test_migracion_hereda_plugins_preexistentes_sin_preguntar(entorno, monkeypatch: pytest.MonkeyPatch) -> None:
++    _con_tty(monkeypatch)
++    """Repo/instalación de ANTES de este control: no vuelve a preguntar por
++    lo que ya se venía ejecutando (no empeora la seguridad respecto a antes),
++    pero cualquier archivo nuevo o modificado desde ahora sí lo hace."""
++    carpeta, consola, sentinel = entorno
++    carpeta.mkdir(parents=True, exist_ok=True)
++    _escribir_plugin(carpeta / "ejemplo_plugin.py", "ejemplo",
++                      extra="# generado por una versión anterior\n")
++    _escribir_plugin(carpeta / "propio_del_usuario.py", "propio_del_usuario.py", "miquid")
++
++    def _no_debe_llamarse(*a: Any, **k: Any) -> str:
++        raise AssertionError("no debía preguntar durante la migración")
++    consola.input = _no_debe_llamarse  # type: ignore[method-assign]
++
++    gp = ps.GestorPlugins(sentinel)
++    assert gp.cargar_todos() == 2
++    assert "propio_del_usuario.py" in gp._plugins
++
++    _escribir_plugin(carpeta / "nuevo_tras_migrar.py", "nuevo_tras_migrar.py")
++    llamadas = _responder(consola, "n")
++    gp.cargar_todos()
++    assert len(llamadas) == 1             # lo de antes se heredó; esto sí pregunta
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -0,0 +1,109 @@
++# Changelog
++
++Todos los cambios notables de este proyecto se documentan aquí.
++
++El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
++versionado, [SemVer](https://semver.org/lang/es/). Este archivo empieza a llevarse
++a partir de la versión 2.4.0; el historial anterior puede consultarse con
++`git log`.
++
++## [Sin publicar]
++
++### Added
++
++- Control de confianza para plugins de terceros: un plugin nuevo o modificado
++  (identificado por su hash SHA-256) pide confirmación explícita antes de
++  ejecutarse; sin terminal interactiva se rechaza por defecto. Nuevos
++  comandos `plugins confiar <archivo>` y `plugins revocar <archivo>`.
++  Los plugins que ya existían antes de este control se heredan como
++  confiables al activarlo por primera vez, para no romper instalaciones ya
++  en marcha.
++
++### Fixed
++
++- `make test`, `make test-cov`, `make test-all` y el job `test` del CI
++  apuntaban a archivos de pruebas que ya no existen
++  (`test_sentinel.py`, `tools/test_sentinel.py`, `tools/test_rfscanner.py`);
++  las pruebas se movieron a `tests/` hace tiempo y esas rutas nunca se
++  actualizaron. `make test-hardware` tenía el mismo problema con
++  `tools/test_rfscanner.py` → `tests/test_rfscanner.py`.
++- El workflow de CI (`.github/workflows/ci.yml`) solo se disparaba en
++  `main`/`develop`; el repositorio usa `master`, así que nunca se había
++  ejecutado en la rama real.
++
++### Security
++
++- La evidencia del SOC táctico (`snapshot_sistema.procesos`, salida de
++  `ps aux`) ahora redacta valores que lucen como contraseñas o tokens en la
++  línea de comandos de otros procesos (`--password=`, `-p` de `mysql`,
++  `Authorization: Bearer`, `usuario:clave@` en URLs, variables de entorno
++  `*_SECRET`/`*_TOKEN`) antes de firmarla y sellarla en la cadena de
++  custodia.
++
++### Known issues
++
++- `tests/test_bootscreen.py` no se puede importar (`_ARTE_ANUBIS_FILAS` y
++  otros símbolos privados que probaba ya no existen en
++  `core/bootscreen.py`); de momento el CI lo excluye explícitamente
++  (`--ignore`) para que el resto de la batería sí corra.
++- Una vez que el CI corre en la rama correcta, sigue en rojo por un número
++  importante de pruebas en `tests/test_sentinel.py` y `tests/test_rfscanner.py`
++  que no coinciden con el código actual (nombres de atributos privados
++  renombrados, un import sin el prefijo del paquete, parámetros de
++  `DspConfig` renombrados). Son fallas preexistentes, confirmadas también
++  sobre una copia sin ningún cambio de esta serie de parches; arreglarlas es
++  un trabajo aparte, pendiente de priorizar.
++
++## [2.4.0] - 2026-12-04
++
++### Added
++
++- **Tactical SOC (SOAR):** ingesta de `eve.json` de Suricata tipo `tail -F`
++  (sin reprocesar el historial al arrancar, sin perder líneas escritas a
++  medias, detecta rotación del log), motor de alertas resistente a eventos
++  mal formados, y respuesta autónoma que bloquea al atacante.
++- **Firewall del kernel con anti-flapping** (`core/kernel_firewall.py`):
++  bloqueos en nftables con caducidad, idempotentes y con duración creciente
++  en reincidentes (5 min → 15 min → 45 min, hasta 24 h). IP protegidas
++  (propias, gateway, DNS, sesión SSH activa) aplicadas también en el kernel.
++- Comandos `soc bloqueos` y `soc desbloquear <ip> [--todo]` para gestionar
++  los bloqueos sin salir a `nft` a mano; `soc status` ahora muestra
++  contadores (alertas, respondidas, protegidas, en cooldown, errores) y
++  si el SOC se detuvo por un error, lo dice.
++- Radar Wi-Fi renovado (`modules/network/RadarSentinel.py`): círculo
++  dibujado con caracteres Braille, barrido animado con estela, los
++  dispositivos brillan al pasar el barrido, panel lateral con la lista
++  ordenada por señal. El comando `radar` ya no parpadea (usa `Live`) y se
++  puede salir con `q` / `Esc` / `Enter` sin apagar todo el sistema.
++- Deduplicación de dispositivos BLE por MAC en `modules/network/bt_module.py`
++  (antes la tabla mostraba decenas de filas repetidas del mismo dispositivo).
++
++### Fixed
++
++- `core/ModuleRegistry.py` importaba una función inexistente de
++  `PluginSystem`, lo que impedía que el sistema de plugins arrancara.
++- `RFScanner.py` seguía usando los nombres de API en español
++  (`escanear_frecuencia`, `configurar_ganancia`…) mientras `rf_module.py`
++  llamaba a los nuevos nombres en inglés; se agregaron alias para que ambas
++  formas funcionen.
++- `dsp.py`: `cfar_guard`/`cfar_ref` no coincidían con los nombres reales de
++  configuración (`cfar_guard_bins`/`cfar_reference_bins`).
++- Import roto de `adsb_decoder` en `adsb_monitor.py`.
++- `AsyncRuntime`: una tarea que terminaba con una excepción moría en
++  silencio; ahora queda registrada (`error_de(nombre)`) y `detener()` ya no
++  vuelve a lanzar esa excepción.
++
++### Security
++
++- Las IP protegidas del SOC se normalizan antes de compararse
++  (`::1` vs `0:0:0:0:0:0:0:1`, `::ffff:10.0.0.1` vs `10.0.0.1`), para que un
++  atacante no pueda evitar la protección escribiendo la misma IP distinto.
++- Un `src_ip` que no es una IP válida (incluyendo números JSON crudos) se
++  descarta en vez de bloquearse.
++
++## Versiones anteriores
++
++El trabajo previo a esta fecha (autenticación bcrypt, núcleo forense con
++firmas Ed25519 y cadena de custodia, motor RF con `MockSDR`, gestión
++térmica, etc.) no se reconstruye aquí para no describirlo de memoria;
++consulta `git log` o el [`README`](README.md#roadmap) para ese historial.

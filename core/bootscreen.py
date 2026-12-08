@@ -219,6 +219,8 @@ COMANDOS_HELP: dict[str, list[tuple[str, str]]] = {
         ("jobs",             "Ver cola de tareas asíncronas"),
         ("plugins",          "Listar plugins cargados"),
         ("plugins reload",   "Recargar plugins en caliente"),
+        ("plugins confiar <archivo>", "Aprobar un plugin nuevo o modificado"),
+        ("plugins revocar <archivo>", "Quitar la aprobación de un plugin"),
     ],
     "POWER / SDR": [
         ("power",            "Estado de energía, temperatura y SDR"),

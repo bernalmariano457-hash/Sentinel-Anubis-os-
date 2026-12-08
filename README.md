@@ -19,7 +19,7 @@ Sin GUI, sin mouse: Python, hardware RF y un teclado.
 
 ## Contenido
 
-[Vista previa](#vista-previa) · [¿Qué es?](#qué-es) · [Características](#características) · [Arquitectura](#arquitectura) · [Instalación](#instalación) · [Comandos](#comandos) · [Tactical SOC](#tactical-soc-en-detalle) · [CLI forense](#cli-forense) · [Seguridad](#seguridad) · [Hardware](#hardware-objetivo) · [Desarrollo](#desarrollo-y-pruebas) · [Roadmap](#roadmap) · [Uso responsable y licencia](#uso-responsable-y-licencia)
+[Vista previa](#vista-previa) · [¿Qué es?](#qué-es) · [Características](#características) · [Arquitectura](#arquitectura) · [Instalación](#instalación) · [Comandos](#comandos) · [Tactical SOC](#tactical-soc-en-detalle) · [CLI forense](#cli-forense) · [Seguridad](#seguridad) · [Hardware](#hardware-objetivo) · [Desarrollo](#desarrollo-y-pruebas) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md) · [Uso responsable y licencia](#uso-responsable-y-licencia)
 
 ---
 

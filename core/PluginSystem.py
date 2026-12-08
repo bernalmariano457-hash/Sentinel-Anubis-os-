@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 import logging
+import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
@@ -16,6 +20,11 @@ if TYPE_CHECKING:
 log = logging.getLogger("sentinel.plugins")
 
 _PLUGINS_PATH = Path("plugins")
+_ARCHIVO_CONFIANZA = _PLUGINS_PATH / ".confianza.json"
+
+
+def _sha256_archivo(ruta: Path) -> str:
+    return hashlib.sha256(ruta.read_bytes()).hexdigest()
 
 _PLUGIN_EJEMPLO = '''\
 from core.PluginSystem import PluginBase
@@ -77,7 +86,129 @@ class GestorPlugins:
         self._plugins:  dict[str, PluginBase] = {}
         self._comandos: dict[str, PluginBase] = {}
         _PLUGINS_PATH.mkdir(parents=True, exist_ok=True)
+        primera_vez = not _ARCHIVO_CONFIANZA.exists()
+        self._confianza: dict[str, dict[str, str]] = self._cargar_confianza()
+        if primera_vez:
+            # Primera vez que corre este control de confianza en este
+            # repo/instalación: lo que YA estaba en la carpeta ya se venía
+            # ejecutando sin preguntar (modelo anterior), así que se hereda
+            # como confiable en bloque — esto no baja el nivel de seguridad
+            # respecto a antes. Solo lo que se agregue o modifique desde
+            # ahora pedirá confirmación.
+            for archivo in sorted(_PLUGINS_PATH.glob("*.py")):
+                if not archivo.name.startswith("_"):
+                    self._aprobar(archivo.name, _sha256_archivo(archivo),
+                                  "preexistente al activar el control de confianza")
         self._crear_readme_plugins()
+
+    # ── confianza de plugins (anti supply-chain) ─────────────────────────
+    # El código de un plugin corre con los mismos permisos que Sentinel
+    # (acceso al vault, a las llaves, al micrófono…). Antes se ejecutaba
+    # cualquier .py colocado en la carpeta sin preguntar. Ahora cada archivo
+    # se identifica por el hash de su contenido: si es nuevo o cambió desde
+    # la última vez, hace falta una confirmación explícita del operador
+    # antes de ejecutarlo. Esto NO es una sandbox — un plugin aprobado sigue
+    # teniendo acceso total — pero cierra la puerta de "lo dejé caer en la
+    # carpeta y se ejecutó solo", que es el vector más barato de abusar.
+    @staticmethod
+    def _cargar_confianza() -> dict[str, dict[str, str]]:
+        if not _ARCHIVO_CONFIANZA.exists():
+            return {}
+        try:
+            datos = json.loads(_ARCHIVO_CONFIANZA.read_text(encoding="utf-8"))
+            if not isinstance(datos, dict):
+                raise ValueError("formato inesperado")
+            return datos
+        except (OSError, ValueError, UnicodeDecodeError) as e:
+            # Si el archivo de confianza está corrupto, se trata como vacío
+            # (todo vuelve a pedir aprobación) en vez de confiar en todo o
+            # reventar el arranque.
+            log.warning(f"No se pudo leer {_ARCHIVO_CONFIANZA.name}: {e}")
+            return {}
+
+    def _guardar_confianza(self) -> None:
+        try:
+            _ARCHIVO_CONFIANZA.write_text(
+                json.dumps(self._confianza, indent=2, ensure_ascii=False),
+                encoding="utf-8")
+        except OSError as e:
+            log.warning(f"No se pudo guardar {_ARCHIVO_CONFIANZA.name}: {e}")
+
+    def _aprobar(self, nombre_archivo: str, sha256: str, motivo: str) -> None:
+        self._confianza[nombre_archivo] = {
+            "sha256": sha256,
+            "aprobado_en": datetime.now(UTC).isoformat(timespec="seconds"),
+            "aprobado_por": getattr(self.sentinel, "operator_id", "desconocido"),
+            "motivo": motivo,
+        }
+        self._guardar_confianza()
+
+    def confiar(self, nombre_archivo: str) -> bool:
+        """Aprueba un plugin SIN ejecutarlo. Usa 'plugins reload' después."""
+        ruta = _PLUGINS_PATH / nombre_archivo
+        if not ruta.is_file():
+            self._console.print(
+                f"[red][!] No existe 'plugins/{nombre_archivo}'.[/red]")
+            return False
+        self._aprobar(nombre_archivo, _sha256_archivo(ruta), "aprobado manualmente")
+        self._console.print(
+            f"[green][+] '{nombre_archivo}' aprobado.[/green] "
+            f"Usa [bold white]plugins reload[/bold white] para cargarlo.")
+        return True
+
+    def revocar(self, nombre_archivo: str) -> bool:
+        """Quita la aprobación. El plugin seguirá cargado hasta 'plugins reload'."""
+        if self._confianza.pop(nombre_archivo, None) is None:
+            self._console.print(
+                f"[yellow][!] '{nombre_archivo}' no estaba aprobado.[/yellow]")
+            return False
+        self._guardar_confianza()
+        self._console.print(
+            f"[green][+] Confianza revocada para '{nombre_archivo}'.[/green] "
+            f"Usa [bold white]plugins reload[/bold white] para quitarlo de memoria.")
+        return True
+
+    def _autorizado(self, ruta: Path) -> bool:
+        actual = _sha256_archivo(ruta)
+        previo = self._confianza.get(ruta.name)
+        if previo is not None and previo.get("sha256") == actual:
+            return True
+
+        es_nuevo = previo is None
+        self._console.print(Panel(
+            (f"[yellow]'{ruta.name}' es un plugin nuevo.[/yellow]" if es_nuevo else
+             f"[red]'{ruta.name}' CAMBIÓ[/red] desde que fue aprobado "
+             f"({previo.get('aprobado_en', '?')}).") + "\n\n"
+            f"sha256: [dim]{actual}[/dim]\n\n"
+            "Un plugin corre con los mismos permisos que Sentinel "
+            "(vault, llaves, red). Revísalo antes de confiar en él.",
+            title="[bold red]PLUGIN SIN APROBAR[/bold red]", border_style="red",
+        ))
+
+        if not sys.stdin.isatty():
+            log.warning(
+                f"Plugin '{ruta.name}' omitido: no aprobado y no hay "
+                f"terminal interactiva para preguntar.")
+            self._console.print(
+                f"[yellow][!] Omitido (sin terminal interactiva). Apruébalo con "
+                f"[bold white]plugins confiar {ruta.name}[/bold white].[/yellow]")
+            return False
+
+        try:
+            resp = self._console.input(
+                "[bold yellow]¿Confías en este plugin y lo ejecutas? (s/N): "
+                "[/bold yellow]").strip().lower()
+        except (KeyboardInterrupt, EOFError):
+            resp = ""
+
+        if resp not in ("s", "si", "sí", "y", "yes"):
+            self._console.print(f"[dim]'{ruta.name}' no cargado.[/dim]")
+            return False
+
+        self._aprobar(ruta.name, actual,
+                      "aprobado interactivamente al cargar" if es_nuevo else
+                      "re-aprobado tras un cambio")
+        return True
 
     def cargar_todos(self) -> int:
         cargados = con_error = 0
@@ -100,6 +231,8 @@ class GestorPlugins:
 
     def _cargar_archivo(self, ruta: Path) -> bool:
         nombre_modulo = ruta.stem
+        if not self._autorizado(ruta):
+            return False
         try:
             spec = importlib.util.spec_from_file_location(nombre_modulo, ruta)
             modulo = importlib.util.module_from_spec(spec)
@@ -213,3 +346,16 @@ class GestorPlugins:
         ejemplo = _PLUGINS_PATH / "ejemplo_plugin.py"
         if not ejemplo.exists():
             ejemplo.write_text(_PLUGIN_EJEMPLO, encoding="utf-8")
+
+        # El de ejemplo lo escribe el propio Sentinel, no es una adición de
+        # terceros: se aprueba solo para no interrumpir el arranque. Esto
+        # cubre tanto la instalación nueva (recién escrito arriba) como una
+        # actualización sobre un repo que ya traía el archivo de antes. Si
+        # alguien editó ese archivo, su contenido ya no coincide con la
+        # plantilla y SÍ se le preguntará, como a cualquier otro plugin.
+        if ejemplo.name not in self._confianza:
+            es_la_plantilla_original = (
+                ejemplo.read_text(encoding="utf-8", errors="ignore") == _PLUGIN_EJEMPLO)
+            if es_la_plantilla_original:
+                self._aprobar(ejemplo.name, _sha256_archivo(ejemplo),
+                              "plugin de ejemplo incluido con Sentinel")

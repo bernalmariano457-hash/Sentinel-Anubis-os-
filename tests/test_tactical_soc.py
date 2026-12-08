@@ -1,9 +1,7 @@
-"""Pruebas del SOC táctico: ingesta de eve.json, motor de alertas y estado."""
 from __future__ import annotations
 
 import asyncio
 import json
-import logging
 import types
 from pathlib import Path
 from typing import Any
@@ -53,7 +51,6 @@ def correr_soc(eventos: list[Any], regla: ts.ReglaRespuesta | None = None,
     return spy, soc, None
 
 
-# ── IngestaSuricata ────────────────────────────────────────────────────
 def leer(ing: ts.IngestaSuricata, acciones) -> list[str]:
     """Ejecuta la ingesta mientras `acciones(esperar)` modifica el archivo."""
     vistos: list[str] = []
@@ -80,7 +77,8 @@ def test_ingesta_ignora_el_historial_al_arrancar(tmp_path: Path) -> None:
             fh.write(linea(alerta("198.51.100.1")))
         await esperar()
 
-    assert leer(ts.IngestaSuricata(f, poll_interval=0.02), acciones) == ["198.51.100.1"]
+    assert leer(ts.IngestaSuricata(f, poll_interval=0.02),
+                acciones) == ["198.51.100.1"]
 
 
 def test_ingesta_desde_inicio_relee_todo(tmp_path: Path) -> None:
@@ -90,7 +88,8 @@ def test_ingesta_desde_inicio_relee_todo(tmp_path: Path) -> None:
     async def acciones(esperar) -> None:
         await esperar()
 
-    assert leer(ts.IngestaSuricata(f, 0.02, desde_inicio=True), acciones) == ["203.0.113.1"]
+    assert leer(ts.IngestaSuricata(f, 0.02, desde_inicio=True),
+                acciones) == ["203.0.113.1"]
 
 
 def test_ingesta_no_pierde_lineas_escritas_a_medias(tmp_path: Path) -> None:
@@ -107,7 +106,8 @@ def test_ingesta_no_pierde_lineas_escritas_a_medias(tmp_path: Path) -> None:
             fh.write(completa[20:])
         await esperar()
 
-    assert leer(ts.IngestaSuricata(f, poll_interval=0.02), acciones) == ["198.51.100.9"]
+    assert leer(ts.IngestaSuricata(f, poll_interval=0.02),
+                acciones) == ["198.51.100.9"]
 
 
 def test_ingesta_detecta_rotacion(tmp_path: Path) -> None:
@@ -117,10 +117,12 @@ def test_ingesta_detecta_rotacion(tmp_path: Path) -> None:
     async def acciones(esperar) -> None:
         await esperar()
         f.rename(tmp_path / "eve.json.1")
-        f.write_text(linea(alerta("198.51.100.2")))      # archivo nuevo, más corto
+        # archivo nuevo, más corto
+        f.write_text(linea(alerta("198.51.100.2")))
         await esperar()
 
-    assert leer(ts.IngestaSuricata(f, poll_interval=0.02), acciones) == ["198.51.100.2"]
+    assert leer(ts.IngestaSuricata(f, poll_interval=0.02),
+                acciones) == ["198.51.100.2"]
 
 
 def test_ingesta_archivo_que_aparece_despues_se_lee_completo(tmp_path: Path) -> None:
@@ -131,7 +133,8 @@ def test_ingesta_archivo_que_aparece_despues_se_lee_completo(tmp_path: Path) -> 
         f.write_text(linea(alerta("198.51.100.3")))
         await esperar()
 
-    assert leer(ts.IngestaSuricata(f, poll_interval=0.02), acciones) == ["198.51.100.3"]
+    assert leer(ts.IngestaSuricata(f, poll_interval=0.02),
+                acciones) == ["198.51.100.3"]
 
 
 def test_ingesta_ignora_json_invalido(tmp_path: Path) -> None:
@@ -144,12 +147,12 @@ def test_ingesta_ignora_json_invalido(tmp_path: Path) -> None:
             fh.write("esto no es json\n" + linea(alerta("198.51.100.4")))
         await esperar()
 
-    assert leer(ts.IngestaSuricata(f, poll_interval=0.02), acciones) == ["198.51.100.4"]
+    assert leer(ts.IngestaSuricata(f, poll_interval=0.02),
+                acciones) == ["198.51.100.4"]
 
 
-# ── TacticalSOC ────────────────────────────────────────────────────────
 def test_evento_mal_formado_no_tumba_el_soc() -> None:
-    spy, soc, _ = correr_soc([
+    spy, _soc, _ = correr_soc([
         {"event_type": "alert", "src_ip": "1.1.1.1", "alert": "texto"},
         "ni siquiera es un dict",
         alerta("203.0.113.5"),
@@ -177,12 +180,13 @@ def test_ips_protegidas_se_comparan_en_forma_canonica() -> None:
 def test_si_falla_el_aviso_visual_igual_se_responde() -> None:
     def roto(ev: dict[str, Any]) -> None:
         raise RuntimeError("fallo al pintar")
-    spy, soc, _ = correr_soc([alerta("203.0.113.7")], on_alerta=roto)
+    spy, _soc, _ = correr_soc([alerta("203.0.113.7")], on_alerta=roto)
     assert spy.ips == ["203.0.113.7"]
 
 
 def test_severidad_invalida_o_baja_no_responde() -> None:
-    spy, soc, _ = correr_soc([alerta("203.0.113.1", sev=3), alerta("203.0.113.2", sev="x")])
+    spy, soc, _ = correr_soc(
+        [alerta("203.0.113.1", sev=3), alerta("203.0.113.2", sev="x")])
     assert spy.ips == []
     assert soc.estadisticas["bajo_umbral"] == 2
 
@@ -190,8 +194,8 @@ def test_severidad_invalida_o_baja_no_responde() -> None:
 def test_cooldown_por_ip(monkeypatch: pytest.MonkeyPatch) -> None:
     import time as _time
 
-    class RelojFalso:                 # solo para el módulo del SOC (no para asyncio)
-        monotonic = staticmethod(lambda: 5.0)   # equipo recién arrancado
+    class RelojFalso:
+        monotonic = staticmethod(lambda: 5.0)
 
         def __getattr__(self, nombre: str) -> Any:
             return getattr(_time, nombre)
@@ -200,7 +204,6 @@ def test_cooldown_por_ip(monkeypatch: pytest.MonkeyPatch) -> None:
     regla = ts.ReglaRespuesta(dry_run=False, cooldown_seg=30)
     spy, soc, _ = correr_soc([alerta("203.0.113.1"), alerta("203.0.113.1"),
                               alerta("203.0.113.2")], regla)
-    # La primera alerta NO se descarta aunque monotonic() sea < cooldown.
     assert spy.ips == ["203.0.113.1", "203.0.113.2"]
     assert soc.estadisticas["cooldown"] == 1
 
@@ -215,7 +218,8 @@ def test_normalizar_ip() -> None:
 
 def test_descubrir_ips_criticas(tmp_path: Path) -> None:
     resolv = tmp_path / "resolv.conf"
-    resolv.write_text("# comentario\nnameserver 1.1.1.1\nnameserver 2606:4700:4700::1111\n")
+    resolv.write_text(
+        "# comentario\nnameserver 1.1.1.1\nnameserver 2606:4700:4700::1111\n")
     salidas = {
         ("ip", "-j", "addr"): json.dumps(
             [{"addr_info": [{"local": "192.168.1.50"}, {"local": "fe80::1%wlan0"}]}]),
@@ -224,7 +228,8 @@ def test_descubrir_ips_criticas(tmp_path: Path) -> None:
         ("ip", "-j", "-6", "route", "show", "default"): "[]",
     }
     ips = descubrir_ips_criticas(lambda a: salidas[tuple(a)], resolv)
-    assert ips == {"192.168.1.50", "fe80::1", "192.168.1.1", "1.1.1.1", "2606:4700:4700::1111"}
+    assert ips == {"192.168.1.50", "fe80::1",
+                   "192.168.1.1", "1.1.1.1", "2606:4700:4700::1111"}
 
 
 def test_descubrir_ips_criticas_tolera_que_falte_todo(tmp_path: Path) -> None:
@@ -233,7 +238,6 @@ def test_descubrir_ips_criticas_tolera_que_falte_todo(tmp_path: Path) -> None:
     assert descubrir_ips_criticas(falla, tmp_path / "no-existe") == set()
 
 
-# ── AsyncRuntime / SOCManager ─────────────────────────────────────────
 def test_runtime_expone_el_error_de_una_tarea() -> None:
     rt = AsyncRuntime()
     rt.iniciar()
@@ -262,7 +266,7 @@ def test_soc_arranca_en_dry_run_y_el_estado_muestra_contadores(tmp_path: Path, m
     monkeypatch.setattr(ts, "register_evidence", lambda **k: None)
     mgr, rt, consola = _manager(tmp_path)
     try:
-        mgr.iniciar(dry_run=True, simular=True)         # recorre todo el arranque
+        mgr.iniciar(dry_run=True, simular=True)
         for _ in range(100):
             if mgr._soc is not None:
                 break
@@ -295,7 +299,8 @@ def test_estado_informa_si_el_soc_murio_por_un_error(tmp_path: Path) -> None:
 def test_aviso_si_falta_eve_json(tmp_path: Path) -> None:
     mgr, rt, consola = _manager(tmp_path)
     try:
-        mgr.iniciar(ruta_eve_json=str(tmp_path / "no-existe.json"), dry_run=True)
+        mgr.iniciar(ruta_eve_json=str(
+            tmp_path / "no-existe.json"), dry_run=True)
         assert "no existe todavía" in consola.export_text()
     finally:
         rt.detener()
@@ -310,7 +315,8 @@ def test_aviso_visual_no_rompe_con_corchetes_en_la_firma(tmp_path: Path, monkeyp
         mgr.iniciar(ruta_eve_json=str(f), dry_run=True)
         asyncio.run(asyncio.sleep(0.4))
         with f.open("a") as fh:
-            fh.write(linea(alerta("203.0.113.9", firma="ET POLICY [/etc/passwd] [PTsecurity]")))
+            fh.write(
+                linea(alerta("203.0.113.9", firma="ET POLICY [/etc/passwd] [PTsecurity]")))
         for _ in range(100):
             if mgr._soc is not None and mgr._soc.estadisticas["alertas"]:
                 break

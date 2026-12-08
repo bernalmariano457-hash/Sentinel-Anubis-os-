@@ -1,0 +1,819 @@
+--- a/core/kernel_firewall.py
++++ b/core/kernel_firewall.py
+@@ -27,6 +27,7 @@
+ import time
+ from collections.abc import Callable, Iterable
+ from dataclasses import dataclass, field
++from pathlib import Path
+ from typing import Any
+ 
+ logger = logging.getLogger("apex_sentinel_soc")
+@@ -36,6 +37,68 @@
+ FAMILIA = "inet"
+ 
+ 
++def normalizar_ip(valor: Any) -> str | None:
++    """Forma canónica de una IP, o None si no es una cadena con una IP válida.
++
++    Evita que una IP protegida se "salte" con otra escritura de la misma
++    dirección (IPv6 larga, ``::ffff:10.0.0.1``, ``fe80::1%eth0``…) y que un
++    número JSON (``3232235876``) se tome como IP.
++    """
++    if not isinstance(valor, str):
++        return None
++    try:
++        ip = ipaddress.ip_address(valor.strip().split("%", 1)[0])
++    except ValueError:
++        return None
++    if ip.version == 6 and ip.ipv4_mapped is not None:
++        ip = ip.ipv4_mapped
++    return str(ip)
++
++
++def descubrir_ips_criticas(
++    ejecutar: Callable[[list[str]], str] | None = None,
++    resolv_conf: Path = Path("/etc/resolv.conf"),
++) -> set[str]:
++    """IP propias, puertas de enlace y servidores DNS.
++
++    Un atacante puede falsificar el origen de un paquete con la IP de tu
++    router; si el SOC la bloqueara te dejaría sin red. Se protegen siempre.
++    Todo es "mejor esfuerzo": si algo no está disponible simplemente se omite.
++    """
++    def _por_defecto(args: list[str]) -> str:
++        return subprocess.run(args, capture_output=True, text=True,
++                              timeout=5, check=False).stdout
++
++    run = ejecutar or _por_defecto
++    halladas: set[str] = set()
++
++    def _anadir(valor: Any) -> None:
++        ip = normalizar_ip(valor)
++        if ip:
++            halladas.add(ip)
++
++    try:
++        for iface in json.loads(run(["ip", "-j", "addr"]) or "[]"):
++            for info in iface.get("addr_info", []):
++                _anadir(info.get("local"))
++    except (OSError, ValueError, subprocess.SubprocessError, AttributeError, TypeError):
++        pass
++    for familia in (["-4"], ["-6"]):
++        try:
++            for ruta in json.loads(run(["ip", "-j", *familia, "route", "show", "default"]) or "[]"):
++                _anadir(ruta.get("gateway"))
++        except (OSError, ValueError, subprocess.SubprocessError, AttributeError, TypeError):
++            pass
++    try:
++        for linea in resolv_conf.read_text(encoding="utf-8", errors="ignore").splitlines():
++            partes = linea.split()
++            if len(partes) >= 2 and partes[0] == "nameserver":
++                _anadir(partes[1])
++    except OSError:
++        pass
++    return halladas
++
++
+ class FirewallError(RuntimeError):
+     """Fallo al hablar con nftables (no instalado, sin permisos, etc.)."""
+ 
+@@ -96,6 +159,8 @@
+ 
+     @staticmethod
+     def _parsear_ip(valor: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
++        if not isinstance(valor, str):
++            raise FirewallError(f"IP inválida: {valor!r}")
+         try:
+             ip = ipaddress.ip_address(valor.strip())
+         except ValueError as exc:
+@@ -140,12 +205,13 @@
+         v4: list[str] = []
+         v6: list[str] = []
+         for crudo in ips_protegidas:
+-            try:
+-                ip = ipaddress.ip_address(str(crudo).strip())
+-            except ValueError:
++            canon = normalizar_ip(crudo)
++            if canon is None:
+                 logger.warning("IP protegida ignorada (inválida): %r", crudo)
+                 continue
+-            (v4 if ip.version == 4 else v6).append(str(ip))
++            destino = v4 if ipaddress.ip_address(canon).version == 4 else v6
++            if canon not in destino:
++                destino.append(canon)
+ 
+         t = f"{FAMILIA} {TABLA}"
+         lineas = [
+--- a/core/tactical_soc.py
++++ b/core/tactical_soc.py
+@@ -12,36 +12,71 @@
+ from typing import Any, AsyncIterator, Callable
+ 
+ from core.evidence_bridge import register_evidence
+-from core.kernel_firewall import FirewallError, KernelFirewall
++from core.kernel_firewall import FirewallError, KernelFirewall, normalizar_ip
+ 
+ logger = logging.getLogger("apex_sentinel_soc")
+ 
+ 
+ class IngestaSuricata:
+-    def __init__(self, ruta_eve_json: str | Path, poll_interval: float = 1.0) -> None:
++    """Sigue ``eve.json`` como un ``tail -F``.
++
++    * Por defecto arranca al FINAL del archivo: no reprocesa (ni bloquea)
++      alertas viejas del historial. ``desde_inicio=True`` lo relee entero.
++    * Solo entrega líneas completas: si Suricata está a mitad de escribir
++      una alerta, espera al resto en vez de perderla.
++    * Detecta rotación (archivo nuevo o más pequeño) y reinicia el offset.
++    """
++
++    _CHUNK = 1 << 20  # 1 MiB por lectura
++
++    def __init__(self, ruta_eve_json: str | Path, poll_interval: float = 1.0,
++                 desde_inicio: bool = False) -> None:
+         self._ruta = Path(ruta_eve_json)
+         self._poll_interval = poll_interval
+-        self._offset = 0
++        self._offset: int | None = 0 if desde_inicio else None
++        self._inode: int | None = None
++        self._avisado_faltante = False
+ 
+     async def eventos(self) -> AsyncIterator[dict[str, Any]]:
+         while True:
+             try:
+-                tam_actual = self._ruta.stat().st_size
+-                if tam_actual < self._offset:
++                st = self._ruta.stat()
++                self._avisado_faltante = False
++                if self._offset is None:
++                    self._offset = st.st_size        # solo lo que llegue desde ahora
++                elif self._inode is not None and (
++                        st.st_ino != self._inode or st.st_size < self._offset):
++                    logger.info("Rotación detectada en %s; leyendo desde el inicio.", self._ruta)
+                     self._offset = 0
+-                if tam_actual > self._offset:
+-                    with self._ruta.open("r", encoding="utf-8") as fh:
++                self._inode = st.st_ino
++
++                while st.st_size > self._offset:
++                    with self._ruta.open("rb") as fh:
+                         fh.seek(self._offset)
+-                        for linea in fh:
+-                            linea = linea.strip()
+-                            if linea:
+-                                try:
+-                                    yield json.loads(linea)
+-                                except json.JSONDecodeError:
+-                                    pass
+-                        self._offset = fh.tell()
++                        datos = fh.read(self._CHUNK)
++                    fin = datos.rfind(b"\n")
++                    if fin == -1:
++                        if len(datos) >= self._CHUNK:      # línea absurdamente larga
++                            logger.warning("Línea > %d bytes descartada.", self._CHUNK)
++                            self._offset += len(datos)
++                            continue
++                        break                              # línea incompleta: esperar
++                    bloque = datos[:fin + 1]
++                    self._offset += len(bloque)
++                    for linea in bloque.splitlines():
++                        linea = linea.strip()
++                        if not linea:
++                            continue
++                        try:
++                            yield json.loads(linea)
++                        except json.JSONDecodeError:
++                            logger.debug("Línea JSON inválida ignorada.")
+             except FileNotFoundError:
+-                pass
++                if self._offset is None:
++                    self._offset = 0     # si aparece después, leerlo completo
++                if not self._avisado_faltante:
++                    logger.warning("No existe %s: esperando a que Suricata lo cree.", self._ruta)
++                    self._avisado_faltante = True
+             except OSError as exc:
+                 logger.warning("Error leyendo %s: %s", self._ruta, exc)
+             await asyncio.sleep(self._poll_interval)
+@@ -67,6 +102,8 @@
+ 
+ 
+ class TacticalSOC:
++    _MAX_HISTORIAL = 4096
++
+     def __init__(
+         self,
+         ingesta: IngestaSuricata | FeedSimulado,
+@@ -79,42 +116,76 @@
+         self._regla = regla
+         self._on_alerta = on_alerta
+         self._ultimo_bloqueo: dict[str, float] = {}
++        # Se comparan en forma canónica (IPv6 largo, ::ffff:a.b.c.d, etc.).
++        self._protegidas = frozenset(
++            n for n in map(normalizar_ip, regla.ips_protegidas) if n)
++        self.estadisticas: dict[str, int] = {
++            "alertas": 0, "bajo_umbral": 0, "ip_invalida": 0, "protegidas": 0,
++            "cooldown": 0, "respondidas": 0, "errores": 0,
++        }
+ 
+     async def ejecutar(self) -> None:
+         async for evento in self._ingesta.eventos():
+-            if evento.get("event_type") != "alert":
++            if not isinstance(evento, dict) or evento.get("event_type") != "alert":
+                 continue
+-            await self._procesar_alerta(evento)
++            try:
++                await self._procesar_alerta(evento)
++            except asyncio.CancelledError:
++                raise
++            except Exception:
++                # Un evento raro no puede tumbar el SOC entero.
++                self.estadisticas["errores"] += 1
++                logger.exception("Error procesando una alerta; el SOC sigue activo.")
+ 
+     async def _procesar_alerta(self, evento: dict[str, Any]) -> None:
+-        alerta = evento.get("alert", {})
+-        severidad = alerta.get("severity", 3)
+-        ip_origen = evento.get("src_ip")
++        self.estadisticas["alertas"] += 1
++        alerta = evento.get("alert")
++        if not isinstance(alerta, dict):
++            alerta = {}
++        try:
++            severidad = int(alerta.get("severity", 3))
++        except (TypeError, ValueError):
++            severidad = 3
+ 
+         if self._on_alerta is not None:
+-            self._on_alerta(evento)
++            try:
++                self._on_alerta(evento)
++            except Exception:
++                # Si falla la pantalla, la respuesta debe ejecutarse igual.
++                logger.exception("Falló el aviso visual de la alerta.")
+ 
+         if severidad > self._regla.severidad_minima:
++            self.estadisticas["bajo_umbral"] += 1
+             return
+-        if not ip_origen or not self._ip_valida(ip_origen):
++        ip_origen = normalizar_ip(evento.get("src_ip"))
++        if ip_origen is None:
++            self.estadisticas["ip_invalida"] += 1
+             return
+-        if ip_origen in self._regla.ips_protegidas:
++        if ip_origen in self._protegidas:
++            self.estadisticas["protegidas"] += 1
+             return
+ 
+         ahora = time.monotonic()
+-        if ahora - self._ultimo_bloqueo.get(ip_origen, 0.0) < self._regla.cooldown_seg:
++        ultimo = self._ultimo_bloqueo.get(ip_origen)
++        if ultimo is not None and ahora - ultimo < self._regla.cooldown_seg:
++            self.estadisticas["cooldown"] += 1
+             return
+         self._ultimo_bloqueo[ip_origen] = ahora
++        self._podar_historial(ahora)
+ 
++        self.estadisticas["respondidas"] += 1
+         await self._playbook.responder(evento, ip_origen, dry_run=self._regla.dry_run)
+ 
++    def _podar_historial(self, ahora: float) -> None:
++        if len(self._ultimo_bloqueo) <= self._MAX_HISTORIAL:
++            return
++        limite = ahora - max(self._regla.cooldown_seg * 10, 3600.0)
++        self._ultimo_bloqueo = {
++            ip: t for ip, t in self._ultimo_bloqueo.items() if t >= limite}
++
+     @staticmethod
+     def _ip_valida(valor: str) -> bool:
+-        try:
+-            ipaddress.ip_address(valor)
+-            return True
+-        except ValueError:
+-            return False
++        return normalizar_ip(valor) is not None
+ 
+ 
+ class ResponsePlaybook:
+--- a/core/soc_manager.py
++++ b/core/soc_manager.py
+@@ -5,10 +5,13 @@
+ from typing import Any
+ 
+ from rich import box
++from rich.markup import escape
+ from rich.table import Table
+ 
+ from core.async_runtime import AsyncRuntime
+-from core.kernel_firewall import FirewallError, KernelFirewall
++from core.kernel_firewall import (
++    FirewallError, KernelFirewall, descubrir_ips_criticas, normalizar_ip,
++)
+ from core.tactical_soc import FeedSimulado, IngestaSuricata, ReglaRespuesta, ResponsePlaybook, TacticalSOC
+ 
+ 
+@@ -20,6 +23,8 @@
+         self._sentinel = sentinel
+         self._runtime = runtime
+         self._fw: KernelFirewall | None = None
++        self._soc: TacticalSOC | None = None
++        self._modo = ""
+ 
+     def _firewall(self) -> KernelFirewall:
+         # Una sola instancia: el SOC y los comandos comparten el historial
+@@ -52,29 +57,49 @@
+             c.print(
+                 "[cyan][*] Usando FeedSimulado (inyectando ataques de prueba)...[/cyan]")
+         else:
+-            ingesta = IngestaSuricata(
+-                Path(ruta_eve_json) if ruta_eve_json else self.RUTA_EVE_JSON_DEFAULT)
+-            c.print(
+-                f"[cyan][*] Leyendo logs de Suricata en: {ruta_eve_json or self.RUTA_EVE_JSON_DEFAULT}[/cyan]")
++            ruta = Path(ruta_eve_json) if ruta_eve_json else self.RUTA_EVE_JSON_DEFAULT
++            ingesta = IngestaSuricata(ruta)
++            c.print(f"[cyan][*] Leyendo logs de Suricata en: {escape(str(ruta))} "
++                    f"(solo alertas nuevas)[/cyan]")
++            if not ruta.exists():
++                c.print(f"[orange3][!] {escape(str(ruta))} no existe todavía: el SOC "
++                        f"esperará a que Suricata lo cree "
++                        f"(¿está instalado y en marcha?).[/orange3]")
+ 
+         def _alerta_visual(evento: dict[str, Any]) -> None:
+-            alerta = evento.get("alert", {})
+-            ip = evento.get("src_ip", "Desconocida")
+-            firma = alerta.get("signature", "Ataque detectado")
+-
++            alerta = evento.get("alert")
++            alerta = alerta if isinstance(alerta, dict) else {}
++            # Lo que viene del log nunca se interpreta como markup de rich.
++            ip = escape(str(evento.get("src_ip", "Desconocida")))
++            firma = escape(str(alerta.get("signature", "Ataque detectado")))
++            try:
++                sev = int(alerta.get("severity", 3))
++            except (TypeError, ValueError):
++                sev = 3
++            etiqueta, color = {
++                1: ("ALERTA CRÍTICA", "bold red"),
++                2: ("ALERTA", "bold orange3"),
++            }.get(sev, ("aviso", "dim"))
+             self._sentinel.console.print(
+-                f"\n[bold red]⚠️ [SOC] ALERTA CRÍTICA:[/bold red] "
++                f"\n[{color}]\\[SOC] {etiqueta}:[/{color}] "
+                 f"[yellow]{firma}[/yellow] desde [bold white]{ip}[/bold white]"
+             )
+ 
+         # Nunca bloquear la IP desde la que estás administrando el equipo.
+         ssh_ip = (os.environ.get("SSH_CLIENT") or "").split()[:1]
++        # Y tampoco las propias, el gateway y el DNS: un atacante podría
++        # falsificar su origen con ellas para que el SOC te desconecte.
++        criticas = descubrir_ips_criticas()
++        protegidas = frozenset(
++            n for n in map(normalizar_ip, {"127.0.0.1", "::1", *ssh_ip, *criticas}) if n)
+         regla = ReglaRespuesta(
+             severidad_minima=1,
+             cooldown_seg=30.0,
+-            ips_protegidas=frozenset({"127.0.0.1", *ssh_ip}),
++            ips_protegidas=protegidas,
+             dry_run=dry_run,
+         )
++        c.print(f"[dim][*] {len(protegidas)} IP protegidas automáticamente "
++                f"(propias, gateway, DNS, tu sesión SSH).[/dim]")
+         usar_nft = (not dry_run) and KernelFirewall.disponible()
+ 
+         workspace = getattr(self._sentinel, "workspace", Path.cwd())
+@@ -100,15 +125,18 @@
+             )
+             soc = TacticalSOC(ingesta, playbook, regla,
+                               on_alerta=_alerta_visual)
++            self._soc = soc
+             await soc.ejecutar()
+ 
+-        self._runtime.lanzar_tarea(self.NOMBRE_TAREA, _fabrica_tarea)
+         if dry_run:
+             modo = "DRY-RUN (simulando bloqueo)"
+         elif usar_nft:
+             modo = "AUTÓNOMO (bloqueo nftables en el kernel, con caducidad)"
+         else:
+             modo = "AUTÓNOMO (bloqueo iptables real)"
++        self._modo = modo
++        self._soc = None
++        self._runtime.lanzar_tarea(self.NOMBRE_TAREA, _fabrica_tarea)
+         c.print(
+             f"[sea_green3][+] SOC táctico activo[/sea_green3] — modo: [bold]{modo}[/bold]")
+         self._sentinel.log.info(
+@@ -126,10 +154,25 @@
+     def estado(self) -> None:
+         c = self._sentinel.console
+         if not self.activo:
++            error = self._runtime.error_de(self.NOMBRE_TAREA)
++            if error is not None:
++                c.print(f"[red][soc] Se detuvo por un error: "
++                        f"{escape(type(error).__name__)}: {escape(str(error))}[/red]")
++                return
+             c.print(
+                 "[dim][soc] Inactivo. Usa [bold white]soc start[/bold white] para iniciarlo.[/dim]")
+             return
+-        c.print("[sea_green3][soc] Activo[/sea_green3] — vigilando alertas de red.")
++        c.print(f"[sea_green3][soc] Activo[/sea_green3] — {escape(self._modo)}")
++        st = self._soc.estadisticas if self._soc is not None else None
++        if st is None:
++            return
++        c.print(
++            f"[dim]  alertas: [white]{st['alertas']}[/white]  ·  "
++            f"respondidas: [white]{st['respondidas']}[/white]  ·  "
++            f"bajo umbral: {st['bajo_umbral']}  ·  protegidas: {st['protegidas']}  ·  "
++            f"en cooldown: {st['cooldown']}  ·  IP inválida: {st['ip_invalida']}  ·  "
++            f"errores: {'[red]' if st['errores'] else ''}{st['errores']}"
++            f"{'[/red]' if st['errores'] else ''}[/dim]")
+ 
+     # ── gestión manual de bloqueos ───────────────────────────────────────
+     @staticmethod
+--- a/core/async_runtime.py
++++ b/core/async_runtime.py
+@@ -1,9 +1,12 @@
+ from __future__ import annotations
+ 
+ import asyncio
++import logging
+ import threading
+ from typing import Any, Callable, Coroutine
+ 
++logger = logging.getLogger("apex_sentinel_runtime")
++
+ 
+ class AsyncRuntime:
+ 
+@@ -13,6 +16,7 @@
+         self._thread: threading.Thread | None = None
+         self._lock = threading.Lock()
+         self._tareas: dict[str, asyncio.Task[Any]] = {}
++        self._errores: dict[str, BaseException] = {}
+ 
+     @property
+     def activo(self) -> bool:
+@@ -27,6 +31,10 @@
+         tarea = self._tareas.get(nombre)
+         return tarea is not None and not tarea.done()
+ 
++    def error_de(self, nombre: str) -> BaseException | None:
++        """Excepción que terminó la tarea (None si no falló o sigue viva)."""
++        return self._errores.get(nombre)
++
+     def iniciar(self) -> None:
+ 
+         with self._lock:
+@@ -71,6 +79,19 @@
+         def _crear() -> None:
+             tarea = self._loop.create_task(coro_factory())
+             self._tareas[nombre] = tarea
++            self._errores.pop(nombre, None)
++
++            def _al_terminar(t: asyncio.Task[Any]) -> None:
++                # Sin esto, una tarea que revienta muere en silencio.
++                if t.cancelled():
++                    return
++                exc = t.exception()
++                if exc is not None:
++                    self._errores[nombre] = exc
++                    logger.error("La tarea '%s' terminó con error", nombre,
++                                 exc_info=exc)
++
++            tarea.add_done_callback(_al_terminar)
+ 
+         self._loop.call_soon_threadsafe(_crear)
+ 
+@@ -85,6 +106,10 @@
+                 await tarea
+             except asyncio.CancelledError:
+                 pass
++            except Exception:
++                # La tarea ya había fallado: el error quedó registrado por
++                # el callback de lanzar_tarea; detener no debe relanzarlo.
++                pass
+ 
+         self.ejecutar_ahora(_cancelar(), timeout=timeout)
+ 
+--- a/tests/test_tactical_soc.py
++++ b/tests/test_tactical_soc.py
+@@ -0,0 +1,322 @@
++"""Pruebas del SOC táctico: ingesta de eve.json, motor de alertas y estado."""
++from __future__ import annotations
++
++import asyncio
++import json
++import logging
++import types
++from pathlib import Path
++from typing import Any
++
++import pytest
++from rich.console import Console
++
++import core.tactical_soc as ts
++from core.async_runtime import AsyncRuntime
++from core.kernel_firewall import descubrir_ips_criticas, normalizar_ip
++from core.soc_manager import SOCManager
++
++
++def alerta(ip: Any, sev: Any = 1, firma: str = "ET TEST") -> dict[str, Any]:
++    return {"event_type": "alert", "src_ip": ip,
++            "alert": {"severity": sev, "signature": firma}}
++
++
++def linea(ev: dict[str, Any]) -> str:
++    return json.dumps(ev) + "\n"
++
++
++class PlaybookEspia:
++    def __init__(self) -> None:
++        self.ips: list[str] = []
++
++    async def responder(self, evento: dict[str, Any], ip: str, dry_run: bool) -> None:
++        self.ips.append(ip)
++
++
++def correr_soc(eventos: list[Any], regla: ts.ReglaRespuesta | None = None,
++               on_alerta=None) -> tuple[PlaybookEspia, ts.TacticalSOC, asyncio.Task | None]:
++    spy = PlaybookEspia()
++    regla = regla or ts.ReglaRespuesta(dry_run=False, cooldown_seg=0)
++
++    async def _go() -> tuple[ts.TacticalSOC, BaseException | None]:
++        soc = ts.TacticalSOC(ts.FeedSimulado(eventos, intervalo=0.001), spy, regla,
++                             on_alerta=on_alerta)
++        tarea = asyncio.create_task(soc.ejecutar())
++        await asyncio.sleep(0.15)
++        err = tarea.exception() if tarea.done() and not tarea.cancelled() else None
++        tarea.cancel()
++        return soc, err
++
++    soc, err = asyncio.run(_go())
++    assert err is None, f"el SOC se cayó: {err!r}"
++    return spy, soc, None
++
++
++# ── IngestaSuricata ────────────────────────────────────────────────────
++def leer(ing: ts.IngestaSuricata, acciones) -> list[str]:
++    """Ejecuta la ingesta mientras `acciones(esperar)` modifica el archivo."""
++    vistos: list[str] = []
++
++    async def _go() -> None:
++        async def consumir() -> None:
++            async for e in ing.eventos():
++                vistos.append(e["src_ip"])
++        t = asyncio.create_task(consumir())
++        await acciones(lambda s=0.15: asyncio.sleep(s))
++        t.cancel()
++
++    asyncio.run(_go())
++    return vistos
++
++
++def test_ingesta_ignora_el_historial_al_arrancar(tmp_path: Path) -> None:
++    f = tmp_path / "eve.json"
++    f.write_text("".join(linea(alerta(f"203.0.113.{i}")) for i in range(1, 4)))
++
++    async def acciones(esperar) -> None:
++        await esperar()
++        with f.open("a") as fh:
++            fh.write(linea(alerta("198.51.100.1")))
++        await esperar()
++
++    assert leer(ts.IngestaSuricata(f, poll_interval=0.02), acciones) == ["198.51.100.1"]
++
++
++def test_ingesta_desde_inicio_relee_todo(tmp_path: Path) -> None:
++    f = tmp_path / "eve.json"
++    f.write_text(linea(alerta("203.0.113.1")))
++
++    async def acciones(esperar) -> None:
++        await esperar()
++
++    assert leer(ts.IngestaSuricata(f, 0.02, desde_inicio=True), acciones) == ["203.0.113.1"]
++
++
++def test_ingesta_no_pierde_lineas_escritas_a_medias(tmp_path: Path) -> None:
++    f = tmp_path / "eve.json"
++    f.write_text("")
++    completa = linea(alerta("198.51.100.9"))
++
++    async def acciones(esperar) -> None:
++        await esperar()
++        with f.open("a") as fh:
++            fh.write(completa[:20])
++        await esperar()
++        with f.open("a") as fh:
++            fh.write(completa[20:])
++        await esperar()
++
++    assert leer(ts.IngestaSuricata(f, poll_interval=0.02), acciones) == ["198.51.100.9"]
++
++
++def test_ingesta_detecta_rotacion(tmp_path: Path) -> None:
++    f = tmp_path / "eve.json"
++    f.write_text(linea(alerta("203.0.113.1")) * 5)
++
++    async def acciones(esperar) -> None:
++        await esperar()
++        f.rename(tmp_path / "eve.json.1")
++        f.write_text(linea(alerta("198.51.100.2")))      # archivo nuevo, más corto
++        await esperar()
++
++    assert leer(ts.IngestaSuricata(f, poll_interval=0.02), acciones) == ["198.51.100.2"]
++
++
++def test_ingesta_archivo_que_aparece_despues_se_lee_completo(tmp_path: Path) -> None:
++    f = tmp_path / "eve.json"                            # todavía no existe
++
++    async def acciones(esperar) -> None:
++        await esperar()
++        f.write_text(linea(alerta("198.51.100.3")))
++        await esperar()
++
++    assert leer(ts.IngestaSuricata(f, poll_interval=0.02), acciones) == ["198.51.100.3"]
++
++
++def test_ingesta_ignora_json_invalido(tmp_path: Path) -> None:
++    f = tmp_path / "eve.json"
++    f.write_text("")
++
++    async def acciones(esperar) -> None:
++        await esperar()
++        with f.open("a") as fh:
++            fh.write("esto no es json\n" + linea(alerta("198.51.100.4")))
++        await esperar()
++
++    assert leer(ts.IngestaSuricata(f, poll_interval=0.02), acciones) == ["198.51.100.4"]
++
++
++# ── TacticalSOC ────────────────────────────────────────────────────────
++def test_evento_mal_formado_no_tumba_el_soc() -> None:
++    spy, soc, _ = correr_soc([
++        {"event_type": "alert", "src_ip": "1.1.1.1", "alert": "texto"},
++        "ni siquiera es un dict",
++        alerta("203.0.113.5"),
++    ])
++    assert spy.ips == ["1.1.1.1", "203.0.113.5"] or spy.ips == ["203.0.113.5"]
++    assert "203.0.113.5" in spy.ips
++
++
++@pytest.mark.parametrize("ip", [3232235876, None, ["1.2.3.4"], "no-es-ip", "", "1.2.3.4; reboot"])
++def test_src_ip_que_no_es_una_ip_valida_se_descarta(ip: Any) -> None:
++    spy, soc, _ = correr_soc([alerta(ip)])
++    assert spy.ips == []
++    assert soc.estadisticas["ip_invalida"] == 1
++
++
++def test_ips_protegidas_se_comparan_en_forma_canonica() -> None:
++    regla = ts.ReglaRespuesta(dry_run=False, cooldown_seg=0,
++                              ips_protegidas=frozenset({"::1", "10.0.0.1"}))
++    spy, soc, _ = correr_soc([alerta("0:0:0:0:0:0:0:1"), alerta("::ffff:10.0.0.1"),
++                              alerta("203.0.113.5")], regla)
++    assert spy.ips == ["203.0.113.5"]
++    assert soc.estadisticas["protegidas"] == 2
++
++
++def test_si_falla_el_aviso_visual_igual_se_responde() -> None:
++    def roto(ev: dict[str, Any]) -> None:
++        raise RuntimeError("fallo al pintar")
++    spy, soc, _ = correr_soc([alerta("203.0.113.7")], on_alerta=roto)
++    assert spy.ips == ["203.0.113.7"]
++
++
++def test_severidad_invalida_o_baja_no_responde() -> None:
++    spy, soc, _ = correr_soc([alerta("203.0.113.1", sev=3), alerta("203.0.113.2", sev="x")])
++    assert spy.ips == []
++    assert soc.estadisticas["bajo_umbral"] == 2
++
++
++def test_cooldown_por_ip(monkeypatch: pytest.MonkeyPatch) -> None:
++    import time as _time
++
++    class RelojFalso:                 # solo para el módulo del SOC (no para asyncio)
++        monotonic = staticmethod(lambda: 5.0)   # equipo recién arrancado
++
++        def __getattr__(self, nombre: str) -> Any:
++            return getattr(_time, nombre)
++
++    monkeypatch.setattr(ts, "time", RelojFalso())
++    regla = ts.ReglaRespuesta(dry_run=False, cooldown_seg=30)
++    spy, soc, _ = correr_soc([alerta("203.0.113.1"), alerta("203.0.113.1"),
++                              alerta("203.0.113.2")], regla)
++    # La primera alerta NO se descarta aunque monotonic() sea < cooldown.
++    assert spy.ips == ["203.0.113.1", "203.0.113.2"]
++    assert soc.estadisticas["cooldown"] == 1
++
++
++# ── IP críticas ────────────────────────────────────────────────────────
++def test_normalizar_ip() -> None:
++    assert normalizar_ip("0:0:0:0:0:0:0:1") == "::1"
++    assert normalizar_ip("::ffff:10.0.0.1") == "10.0.0.1"
++    assert normalizar_ip("fe80::1%eth0") == "fe80::1"
++    assert normalizar_ip(3232235876) is None and normalizar_ip("x") is None
++
++
++def test_descubrir_ips_criticas(tmp_path: Path) -> None:
++    resolv = tmp_path / "resolv.conf"
++    resolv.write_text("# comentario\nnameserver 1.1.1.1\nnameserver 2606:4700:4700::1111\n")
++    salidas = {
++        ("ip", "-j", "addr"): json.dumps(
++            [{"addr_info": [{"local": "192.168.1.50"}, {"local": "fe80::1%wlan0"}]}]),
++        ("ip", "-j", "-4", "route", "show", "default"): json.dumps(
++            [{"dst": "default", "gateway": "192.168.1.1"}]),
++        ("ip", "-j", "-6", "route", "show", "default"): "[]",
++    }
++    ips = descubrir_ips_criticas(lambda a: salidas[tuple(a)], resolv)
++    assert ips == {"192.168.1.50", "fe80::1", "192.168.1.1", "1.1.1.1", "2606:4700:4700::1111"}
++
++
++def test_descubrir_ips_criticas_tolera_que_falte_todo(tmp_path: Path) -> None:
++    def falla(args: list[str]) -> str:
++        raise FileNotFoundError
++    assert descubrir_ips_criticas(falla, tmp_path / "no-existe") == set()
++
++
++# ── AsyncRuntime / SOCManager ─────────────────────────────────────────
++def test_runtime_expone_el_error_de_una_tarea() -> None:
++    rt = AsyncRuntime()
++    rt.iniciar()
++    try:
++        async def revienta() -> None:
++            raise ValueError("boom")
++        rt.lanzar_tarea("t", revienta)
++        for _ in range(50):
++            if rt.error_de("t"):
++                break
++            asyncio.run(asyncio.sleep(0.02))
++        assert isinstance(rt.error_de("t"), ValueError)
++    finally:
++        rt.detener()
++
++
++def _manager(tmp_path: Path):
++    consola = Console(record=True, width=120, force_terminal=False)
++    sent = types.SimpleNamespace(console=consola, workspace=tmp_path, operator_id="op-test",
++                                 log=types.SimpleNamespace(info=lambda *a, **k: None))
++    rt = AsyncRuntime()
++    return SOCManager(sent, rt), rt, consola
++
++
++def test_soc_arranca_en_dry_run_y_el_estado_muestra_contadores(tmp_path: Path, monkeypatch) -> None:
++    monkeypatch.setattr(ts, "register_evidence", lambda **k: None)
++    mgr, rt, consola = _manager(tmp_path)
++    try:
++        mgr.iniciar(dry_run=True, simular=True)         # recorre todo el arranque
++        for _ in range(100):
++            if mgr._soc is not None:
++                break
++            asyncio.run(asyncio.sleep(0.02))
++        mgr.estado()
++        out = consola.export_text()
++        assert "DRY-RUN" in out and "protegidas automáticamente" in out
++        assert "alertas:" in out and "respondidas:" in out
++    finally:
++        rt.detener()
++
++
++def test_estado_informa_si_el_soc_murio_por_un_error(tmp_path: Path) -> None:
++    mgr, rt, consola = _manager(tmp_path)
++    rt.iniciar()
++    try:
++        async def revienta() -> None:
++            raise RuntimeError("falló la ingesta")
++        rt.lanzar_tarea(SOCManager.NOMBRE_TAREA, revienta)
++        for _ in range(50):
++            if rt.error_de(SOCManager.NOMBRE_TAREA):
++                break
++            asyncio.run(asyncio.sleep(0.02))
++        mgr.estado()
++        assert "Se detuvo por un error" in consola.export_text()
++    finally:
++        rt.detener()
++
++
++def test_aviso_si_falta_eve_json(tmp_path: Path) -> None:
++    mgr, rt, consola = _manager(tmp_path)
++    try:
++        mgr.iniciar(ruta_eve_json=str(tmp_path / "no-existe.json"), dry_run=True)
++        assert "no existe todavía" in consola.export_text()
++    finally:
++        rt.detener()
++
++
++def test_aviso_visual_no_rompe_con_corchetes_en_la_firma(tmp_path: Path, monkeypatch) -> None:
++    monkeypatch.setattr(ts, "register_evidence", lambda **k: None)
++    mgr, rt, consola = _manager(tmp_path)
++    f = tmp_path / "eve.json"
++    f.write_text("")
++    try:
++        mgr.iniciar(ruta_eve_json=str(f), dry_run=True)
++        asyncio.run(asyncio.sleep(0.4))
++        with f.open("a") as fh:
++            fh.write(linea(alerta("203.0.113.9", firma="ET POLICY [/etc/passwd] [PTsecurity]")))
++        for _ in range(100):
++            if mgr._soc is not None and mgr._soc.estadisticas["alertas"]:
++                break
++            asyncio.run(asyncio.sleep(0.05))
++        out = consola.export_text()
++        assert "[/etc/passwd]" in out and "[SOC]" in out
++        assert mgr._soc.estadisticas["errores"] == 0
++    finally:
++        rt.detener()

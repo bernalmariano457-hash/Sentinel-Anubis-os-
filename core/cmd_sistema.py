@@ -65,5 +65,12 @@ class SistemaCommands(_DomainBase):
             else:
                 self.console.print(
                     f"[red][!] Plugin '{args[1]}' no encontrado.[/red]")
+        elif sub == "confiar" and len(args) > 1:
+            s.plugins.confiar(args[1])
+        elif sub == "revocar" and len(args) > 1:
+            s.plugins.revocar(args[1])
+        elif sub in ("confiar", "revocar"):
+            self.console.print(
+                f"[orange3]Uso: plugins {sub} <archivo.py>[/orange3]")
         else:
             s.plugins.listar()

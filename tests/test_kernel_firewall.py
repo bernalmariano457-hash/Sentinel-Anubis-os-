@@ -1,4 +1,3 @@
-"""Pruebas del firewall del kernel con un nft simulado (no requiere root)."""
 from __future__ import annotations
 
 import json
@@ -8,15 +7,17 @@ import subprocess
 import pytest
 
 from core.kernel_firewall import (
-    FirewallError, KernelFirewall, PoliticaBloqueo,
+    FirewallError,
+    KernelFirewall,
+    PoliticaBloqueo,
 )
 
 
 class NftFalso:
-    """Imita lo justo de nft: sets con elementos y el código de salida."""
 
     def __init__(self) -> None:
-        self.sets: dict[str, dict[str, int]] = {"bloqueadas_v4": {}, "bloqueadas_v6": {}}
+        self.sets: dict[str, dict[str, int]] = {
+            "bloqueadas_v4": {}, "bloqueadas_v6": {}}
         self.llamadas: list[list[str]] = []
         self.scripts: list[str] = []
         self.tabla = True
@@ -29,7 +30,8 @@ class NftFalso:
         if self.error:
             return subprocess.CompletedProcess(args, 1, "", self.error)
         ok = subprocess.CompletedProcess(args, 0, "", "")
-        no = subprocess.CompletedProcess(args, 1, "", "No such file or directory")
+        no = subprocess.CompletedProcess(
+            args, 1, "", "No such file or directory")
         if a[:2] == ["-f", "-"]:
             self.scripts.append(entrada or "")
             return ok
@@ -163,7 +165,6 @@ def test_errores_de_permisos_no_se_disfrazan_de_no_encontrado(
         fw.tabla_existe()
 
 
-# ── comandos "soc bloqueos" / "soc desbloquear" ─────────────────────────
 import types  # noqa: E402
 
 from rich.console import Console  # noqa: E402
@@ -173,15 +174,18 @@ from core.soc_manager import SOCManager  # noqa: E402
 
 @pytest.fixture()
 def soc(fw: KernelFirewall, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(KernelFirewall, "disponible", staticmethod(lambda: True))
+    monkeypatch.setattr(KernelFirewall, "disponible",
+                        staticmethod(lambda: True))
     consola = Console(record=True, width=100, force_terminal=False)
     logs: list[str] = []
     sentinel = types.SimpleNamespace(
         console=consola, log=types.SimpleNamespace(info=lambda m, *a: logs.append(m)))
     mgr = SOCManager(sentinel, runtime=None)  # type: ignore[arg-type]
     mgr._fw = fw
-    mgr.salida = lambda: consola.export_text()          # type: ignore[attr-defined]
-    mgr.logs = logs                                      # type: ignore[attr-defined]
+    # type: ignore[attr-defined]
+    mgr.salida = lambda: consola.export_text()
+    # type: ignore[attr-defined]
+    mgr.logs = logs
     return mgr
 
 
@@ -207,7 +211,8 @@ def test_desbloquear_ip_y_reinicia_escalado(soc, fw: KernelFirewall, nft: NftFal
     fw.bloquear("203.0.113.9")
     soc.desbloquear(["203.0.113.9"])
     assert "desbloqueada" in soc.salida()
-    assert fw.bloquear("203.0.113.9").reincidencias == 1      # historial limpio
+    # historial limpio
+    assert fw.bloquear("203.0.113.9").reincidencias == 1
     assert any("desbloqueada manualmente" in m for m in soc.logs)
 
 

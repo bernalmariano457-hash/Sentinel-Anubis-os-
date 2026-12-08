@@ -20,14 +20,8 @@ from core._base import _DomainBase
 from core.validators import Validador
 
 
-
 @contextlib.contextmanager
 def _teclado_sin_eco() -> Iterator[int | None]:
-    """Pone la terminal en modo cbreak para leer teclas sueltas y la restaura.
-
-    Devuelve el descriptor de stdin, o None si no hay TTY / no es Unix.
-    Ctrl+C sigue funcionando igual que antes.
-    """
     try:
         import termios
         import tty
@@ -47,7 +41,6 @@ def _teclado_sin_eco() -> Iterator[int | None]:
 
 
 def _esperar_tecla(fd: int | None, timeout: float) -> str | None:
-    """Espera hasta `timeout` s y devuelve lo tecleado, o None si nada."""
     if fd is None:
         time.sleep(timeout)
         return None
@@ -58,7 +51,6 @@ def _esperar_tecla(fd: int | None, timeout: float) -> str | None:
 
 
 def _es_salida(entrada: str) -> bool:
-    # Esc solo (no flechas, que empiezan con Esc + más caracteres).
     return entrada == "\x1b" or any(c in entrada for c in "qQxX\r\n")
 
 
@@ -125,7 +117,8 @@ class NetworkCommands(_DomainBase):
                     if sock.connect_ex((objetivo, puerto)) == 0:
                         tabla.add_row(str(puerto), servicio,
                                       "[green]ABIERTO[/green]")
-                        abiertos.append({"puerto": puerto, "servicio": servicio})
+                        abiertos.append(
+                            {"puerto": puerto, "servicio": servicio})
             except OSError:
                 pass
         self.console.print(tabla)
@@ -170,7 +163,8 @@ class NetworkCommands(_DomainBase):
         s._limpiar()
         s.geomap.abrir_mapa()
         ultimo_mapa = 0.0
-        ayuda = Text(" [q] / Esc / Enter  →  volver al menú", style="dim green")
+        ayuda = Text(" [q] / Esc / Enter  →  volver al menú",
+                     style="dim green")
         try:
             # Live redibuja en el mismo lugar (sin parpadeo) y el barrido
             # del radar se mueve fluido; el mapa se regenera cada 2 s.

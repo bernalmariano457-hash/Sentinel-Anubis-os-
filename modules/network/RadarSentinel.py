@@ -29,7 +29,6 @@ from rich.text import Text
 try:
     from scapy.all import Dot11, Dot11Elt
     from scapy.all import sniff as scapy_sniff
-
     from scapy.layers.inet import IP as ScapyIP
     _SCAPY_OK = True
 except ImportError:
@@ -345,10 +344,6 @@ class ExportadorSesion:
         return json_path, csv_path
 
 
-# ── Radar visual (canvas Braille) ───────────────────────────────────────────
-# Cada celda de terminal = 2x4 puntos Braille: resolución 8 veces mayor que
-# con caracteres normales y puntos cuadrados, así los círculos salen redondos.
-
 _BRAILLE_BASE = 0x2800
 _BRAILLE_BITS = ((0x01, 0x08), (0x02, 0x10), (0x04, 0x20), (0x40, 0x80))
 
@@ -364,7 +359,7 @@ _C_NIVEL = {
     "BAJO": "#5fd787",
 }
 
-_SWEEP_PERIODO = 4.0  # segundos por vuelta completa
+_SWEEP_PERIODO = 4.0
 
 
 class _BrailleCanvas:
@@ -377,7 +372,7 @@ class _BrailleCanvas:
         self._sty = [[""] * cols for _ in range(rows)]
 
     def plot(self, x: float, y: float, lvl: int, style: str) -> None:
-        xi, yi = int(round(x)), int(round(y))
+        xi, yi = round(x), round(y)
         if 0 <= xi < self.w and 0 <= yi < self.h:
             cx, cy = xi >> 1, yi >> 2
             self._bits[cy][cx] |= _BRAILLE_BITS[yi & 3][xi & 1]
@@ -459,8 +454,6 @@ class RenderRadar:
         self._barrido = 0.0
 
     def tick(self) -> None:
-        # El barrido depende del reloj, no de las llamadas: va fluido
-        # sin importar cada cuánto se redibuje.
         self._barrido = self._angulo_barrido()
 
     @staticmethod
@@ -475,7 +468,6 @@ class RenderRadar:
         sweep = self._angulo_barrido()
         self._barrido = sweep
 
-        # Anillos (cada uno = una distancia/RSSI aproximada) y ejes.
         fracs = (0.25, 0.5, 0.75, 1.0)
         for f in fracs[:-1]:
             cv.circle(cx, cy, R * f, 1, _C_GRID, every=3)
@@ -487,7 +479,6 @@ class RenderRadar:
             cv.line(cx + (R - 4) * math.cos(a), cy + (R - 4) * math.sin(a),
                     cx + R * math.cos(a), cy + R * math.sin(a), 1, _C_GRID_OUT)
 
-        # Barrido con estela que se desvanece.
         for k in range(24):
             a = sweep - k * 0.03
             if k == 0:
@@ -500,7 +491,8 @@ class RenderRadar:
                 lvl, sty = 3, _C_TRAIL[2]
             else:
                 lvl, sty = 2, _C_TRAIL[3]
-            cv.line(cx, cy, cx + R * math.cos(a), cy + R * math.sin(a), lvl, sty)
+            cv.line(cx, cy, cx + R * math.cos(a),
+                    cy + R * math.sin(a), lvl, sty)
 
         # Dispositivos: brillan al pasar el barrido y se apagan después.
         blips: list[tuple[Dispositivo, float, float]] = []
@@ -510,7 +502,8 @@ class RenderRadar:
             by = cy + dist * math.sin(dev.angle)
             nivel = dev.nivel_amenaza
             color = _C_NIVEL[nivel]
-            edad = ((sweep - dev.angle) % (2 * math.pi)) / (2 * math.pi) * _SWEEP_PERIODO
+            edad = ((sweep - dev.angle) % (2 * math.pi)) / \
+                (2 * math.pi) * _SWEEP_PERIODO
             estilo = f"bold {color}" if edad < 1.2 else (
                 color if edad < 2.6 else f"dim {color}")
             cv.disk(bx, by, 3 if nivel == "CRITICO" else 2, 8, estilo)
@@ -534,17 +527,17 @@ class RenderRadar:
                 ocupado.add((row, col + i))
             return True
 
-        # Etiquetas de anillos (dBm aproximados) sobre el eje vertical.
         for f in fracs:
-            rssi = -int(round(25 + 4 * self.radius * f))
-            poner(int((cy - R * f) // 4), int(cx // 2) + 1, str(rssi), _C_RING_LABEL)
+            rssi = -round(25 + 4 * self.radius * f)
+            poner(int((cy - R * f) // 4), int(cx // 2) +
+                  1, str(rssi), _C_RING_LABEL)
 
-        # Nombre de los dispositivos más cercanos junto a su punto.
         cercanos = sorted(
             (b for b in blips if b[0].nivel_amenaza in ("CRITICO", "ALTO")),
             key=lambda b: b[0].rssi, reverse=True)[:4]
         for dev, bx, by in cercanos:
-            nombre = dev.ssid if dev.ssid not in ("", "Oculto") else dev.mac[-8:]
+            nombre = dev.ssid if dev.ssid not in (
+                "", "Oculto") else dev.mac[-8:]
             nombre = nombre[:12]
             fila, col = int(by // 4), int(bx // 2)
             sty = f"bold {_C_NIVEL[dev.nivel_amenaza]}"
@@ -585,7 +578,8 @@ class RenderRadar:
                 Text(str(dev.rssi), style=color),
             )
         if len(orden) > max_filas:
-            tb.add_row("", Text(f"+{len(orden) - max_filas} más…", style="dim"), "", "")
+            tb.add_row(
+                "", Text(f"+{len(orden) - max_filas} más…", style="dim"), "", "")
         if not orden:
             tb.add_row("", Text("sin señales…", style="dim"), "", "")
         return tb
@@ -595,7 +589,8 @@ class RenderRadar:
         t.append("\n")
         for nivel, rango in (("CRITICO", "> -45"), ("ALTO", "> -60"),
                              ("MEDIO", "> -75"), ("BAJO", "resto")):
-            t.append(f" {self.SIMBOLO[nivel]} ", style=f"bold {_C_NIVEL[nivel]}")
+            t.append(f" {self.SIMBOLO[nivel]} ",
+                     style=f"bold {_C_NIVEL[nivel]}")
             t.append(f"{nivel.lower():<8}", style=_C_NIVEL[nivel])
             t.append(f"{rango}\n", style="dim")
         t.append(" anillos = dBm aprox.", style="dim")
@@ -919,7 +914,6 @@ class RadarSentinel:
             mac_completa, oui, ssid, base_rssi = macs_demo[idx % len(
                 macs_demo)]
             rssi = base_rssi + random.randint(-5, 5)
-            # FIX (MEDIO): construye la MAC con el OUI real del fabricante
             mac = f"{oui}:{mac_completa[-8:]}"
             self._registrar(mac, rssi, ssid)
             if idx % 3 == 0:

@@ -37,14 +37,14 @@ _dirs:
 
 test:
 	$(PYTEST) \
-		test_sentinel.py tools/test_sentinel.py tools/test_rfscanner.py \
+		--ignore=tests/test_bootscreen.py \
 		-m "not hardware and not root" \
 		-k "not RealHardware" \
 		--tb=short -q
 
 test-cov:
 	$(PYTEST) \
-		test_sentinel.py tools/test_sentinel.py tools/test_rfscanner.py \
+		--ignore=tests/test_bootscreen.py \
 		-m "not hardware and not root" \
 		-k "not RealHardware" \
 		--cov=core --cov=modules \
@@ -56,14 +56,13 @@ test-cov:
 test-hardware:
 	@echo "⚠ Requiere RTL-SDR conectado"
 	$(PYTEST) \
-		tools/test_rfscanner.py \
+		tests/test_rfscanner.py \
 		-k "RealHardware" \
 		-m "hardware" \
 		--tb=short -v
 
 test-all:
 	$(PYTEST) \
-		test_sentinel.py tools/test_sentinel.py tools/test_rfscanner.py \
 		--tb=short -q
 
 lint:
