@@ -46,7 +46,6 @@ _SRC_DIR = _HERE / "src"
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
-
 try:
     from core.bootscreen import (
         COMANDOS_HELP,
@@ -77,9 +76,7 @@ except ImportError:
         def __init__(self, *a: Any, **kw: Any) -> None: pass
         def solicitar_acceso(self) -> bool: return True
 
-
 ManejadorComando = Callable[[list[str]], None]
-
 
 _WORK_DIRS: tuple[str, ...] = (
     "data/logs", "data/evidence", "data/evidence/rf",
@@ -238,8 +235,6 @@ class ApexSentinel:
         self._initialized: bool = False
         self.console = Console(highlight=False)
         self.log = LogSistema(self.console)
-        # Identidad y permisos de la sesión. Sin login no hay identidad y todo
-        # lo sensible queda denegado (falla cerrado).
         self.acceso = ControlAcceso(self.console, self.log)
 
         self.workspace = Path.cwd()
@@ -584,7 +579,6 @@ class ApexSentinel:
             if subcomando == "stop":
                 self.bt.jam_stop()
             else:
-                # Duración por defecto: 5 segundos para no quemar el chip
                 duracion = 5 
                 target = None
                 
@@ -597,6 +591,21 @@ class ApexSentinel:
                     duracion = int(args[2])
 
                 self.bt.jam_start(duracion_seg=duracion, target_mac=target)
+
+        def _rfjam(args: list[str]) -> None:
+            from core.esp32_bridge import ESP32Jammer
+            
+            self.console.print("\n[bold red][!] Conectando con módulo externo de RF (ESP32)...[/bold red]")
+            
+            puerto = args[0] if args else "/dev/ttyUSB0"
+            
+            jammer = ESP32Jammer(port=puerto)
+            exito = jammer.disparar(duracion_seg=5)
+            
+            if exito:
+                self.console.print("[green][+] Ataque de RF por hardware completado.[/green]")
+            else:
+                self.console.print("[bold red][-] No se pudo comunicar con la ESP32. Revisa el cable USB.[/bold red]")
 
         def _locate(args: list[str]) -> None:
             (c.locate_p if "-p" in args else c.locate)()
@@ -649,7 +658,8 @@ class ApexSentinel:
             "btjumper": lambda args: (
                 self.bt.iniciar_jumper() if self._modulo_ok("bt") else None),
             "btmapa":      _btmapa,
-            "btjam":       _btjam,  # <-- NUEVO COMANDO AQUÍ
+            "btjam":       _btjam,
+            "rfjam":       _rfjam,
             "rfscan": lambda args: c.rfscan(),
             "rfmenu": lambda args: c.rfmenu(),
             "rfbarrido": lambda args: c.rfbarrido(),
@@ -696,7 +706,6 @@ class ApexSentinel:
             "recover": lambda args: c.recover(args),
         }
 
-    # ── identidad y permisos ─────────────────────────────────────────────
     def puede(self, permiso: Permission) -> bool:
         return self.acceso.puede(permiso)
 
@@ -709,7 +718,6 @@ class ApexSentinel:
         return p.role.value if p else "-"
 
     def _identificar_operador(self) -> bool:
-        """Fija quién es el operador de la sesión. False = acceso denegado."""
         try:
             principal = identificar(
                 OperatorStore(),
