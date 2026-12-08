@@ -451,7 +451,7 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
     ) -> Path:
         timestamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
         seed = f"{signature.name}:{absolute_start}:{job_counter}:{time.time_ns()}".encode()
-        digest = hashlib.md5(seed).hexdigest()[:12]
+        digest = hashlib.md5(seed, usedforsecurity=False).hexdigest()[:12]  # solo nombre único
         filename = f"{signature.name.lower()}_{timestamp}_{digest}{signature.extension}"
         return output_dir / filename
 

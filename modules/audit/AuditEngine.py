@@ -12,6 +12,10 @@ from rich.panel import Panel
 log = logging.getLogger(__name__)
 
 
+def _opcion_msf_segura(valor: object) -> bool:
+    return not any(ord(c) < 32 or ord(c) == 127 for c in str(valor))
+
+
 @dataclass
 class AuditResult:
     fase: str
@@ -171,6 +175,17 @@ class AuditEngine:
             self.console.print(
                 "[red][!] Primero debes conectar con Metasploit (conectar_metasploit).[/red]"
             )
+            return None
+
+        invalidas = [k for k, v in opciones.items()
+                     if not _opcion_msf_segura(k) or not _opcion_msf_segura(v)]
+        if invalidas:
+            self.console.print(
+                f"[red][!] Opciones rechazadas (caracteres de control): "
+                f"{', '.join(map(str, invalidas))}[/red]"
+            )
+            log.warning(
+                "Opciones MSF rechazadas por caracteres de control: %s", invalidas)
             return None
 
         try:

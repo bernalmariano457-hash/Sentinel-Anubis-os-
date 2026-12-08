@@ -29,7 +29,7 @@ from sentinel.packaging.sae import (
 )
 from sentinel.reporting.json_report import generate_report
 from sentinel.reporting.pdf_report import generate_pdf_report
-from sentinel.security import Lockdown, LockState, StateError, read_state
+from sentinel.security import Lockdown, LockState, StateError, read_state, vault
 from sentinel.security.state import STATE_FILENAME
 
 console = Console()
@@ -240,6 +240,56 @@ def vault_setup(workspace: Path, operator_id: str, passphrase: str) -> None:
         err_console.print(f"[red]error:[/red] {e}")
         sys.exit(2)
     console.print(f"[green]vault ready[/green] in {workspace}")
+
+
+@main.command("vault-recovery-create")
+@_WORKSPACE_OPTION
+@click.option("--passphrase", prompt=True, hide_input=True)
+def vault_recovery_create(workspace: Path, passphrase: str) -> None:
+    """Create (or rotate) the recovery key. It is shown only once."""
+    try:
+        key = vault.create_recovery_key(workspace, passphrase)
+    except (SentinelError, ValueError) as e:
+        err_console.print(f"[red]error:[/red] {e}")
+        sys.exit(2)
+    console.print(Panel(f"[bold]{key}[/bold]", title="RECOVERY KEY"))
+    console.print(
+        "Write it down and store it OFFLINE, away from this workspace. "
+        "It is not saved anywhere and cannot be shown again. "
+        "Running this command again invalidates the previous key."
+    )
+
+
+@main.command("vault-recover")
+@_WORKSPACE_OPTION
+@click.option("--recovery-key", prompt=True, hide_input=True)
+@click.option("--new-passphrase", prompt=True, hide_input=True, confirmation_prompt=True)
+def vault_recover(workspace: Path, recovery_key: str, new_passphrase: str) -> None:
+    """Set a new passphrase using the recovery key."""
+    try:
+        vault.recover_passphrase(workspace, recovery_key, new_passphrase)
+    except (SentinelError, ValueError) as e:
+        err_console.print(f"[red]error:[/red] {e}")
+        sys.exit(2)
+    console.print("[green]passphrase reset[/green]; the recovery key is still valid")
+
+
+@main.command("vault-backup")
+@_WORKSPACE_OPTION
+@click.option(
+    "--dest",
+    required=True,
+    type=click.Path(),  # str on purpose: a trailing "/" means "directory"
+    help="File or directory (keep it outside the workspace) for the metadata copy.",
+)
+def vault_backup(workspace: Path, dest: str) -> None:
+    """Copy .sentinel-vault.json (wrapped keys only) to a safe place."""
+    try:
+        target = vault.backup_meta(workspace, dest)
+    except (SentinelError, ValueError) as e:
+        err_console.print(f"[red]error:[/red] {e}")
+        sys.exit(2)
+    console.print(f"[green]vault metadata saved[/green] to {target}")
 
 
 @main.command("lock")

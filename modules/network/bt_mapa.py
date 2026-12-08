@@ -172,7 +172,7 @@ class DeviceTrack:
 # HELPERS GEOMÉTRICOS
 
 def _mac_angulo(address: str) -> float:
-    digest = int(hashlib.md5(address.encode()).hexdigest()[:8], 16)
+    digest = int(hashlib.md5(address.encode(), usedforsecurity=False).hexdigest()[:8], 16)
     return (digest % 360) * math.pi / 180
 
 def _rssi_a_radio(rssi: int) -> float:

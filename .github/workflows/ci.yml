@@ -5,6 +5,10 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main]
+  # Las vulnerabilidades nuevas aparecen sin que cambie tu código: se revisa cada lunes.
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -111,3 +115,29 @@ jobs:
           scandir: "."
           pattern: "*.sh"
           severity: warning
+
+  security:
+    name: Seguridad (pip-audit + bandit)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Instalar herramientas de auditoría
+        run: pip install "pip-audit>=2.7,<3" "bandit>=1.7,<2" --quiet
+
+      # Resuelve base + extras de pyproject.toml y falla si alguna versión tiene una
+      # vulnerabilidad conocida (salvo las de security/audit-ignores.txt, que caducan).
+      - name: pip-audit — dependencias
+        run: python -m tools.security_audit
+
+      # Falla con hallazgos MEDIUM o superiores; los LOW (subprocess, etc.) no bloquean.
+      - name: Bandit — código propio
+        run: python -m bandit -c pyproject.toml -r core modules src tools Main.py -ll -ii -q

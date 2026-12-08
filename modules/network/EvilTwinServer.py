@@ -55,7 +55,8 @@ def _verificar_puerto(host: str, port: int) -> None:
 
 class EvilTwinServer:
 
-    DEFAULT_HOST = "0.0.0.0"
+    # el portal cautivo debe escuchar en todas las interfaces del AP
+    DEFAULT_HOST = "0.0.0.0"  # nosec B104
     DEFAULT_PORT = 80
 
     def __init__(

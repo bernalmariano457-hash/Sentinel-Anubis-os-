@@ -1,6 +1,6 @@
 .PHONY: install install-dev install-uconsole install-termux \
         test test-all test-hardware test-cov \
-        lint format typecheck check \
+        lint format typecheck audit audit-deps audit-code audit-code-all check \
         clean clean-pyc run help
 
 PYTHON   := python3
@@ -74,6 +74,21 @@ format:
 
 typecheck:
 	$(PYRIGHT) --warnings
+
+## audit: dependencias con vulnerabilidades conocidas + seguridad del código
+audit: audit-deps audit-code
+
+## audit-deps: pip-audit sobre pyproject (base + extras); necesita red
+audit-deps:
+	$(PYTHON) -m tools.security_audit
+
+## audit-code: bandit, falla con hallazgos MEDIUM o superiores
+audit-code:
+	$(PYTHON) -m bandit -c pyproject.toml -r core modules src tools Main.py -ll -ii -q
+
+## audit-code-all: bandit con todos los niveles (informativo)
+audit-code-all:
+	-$(PYTHON) -m bandit -c pyproject.toml -r core modules src tools Main.py -q
 
 check: lint typecheck test
 	@echo "✓ Todo en orden — el CI pasará"

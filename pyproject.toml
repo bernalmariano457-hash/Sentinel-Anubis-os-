@@ -27,8 +27,8 @@ dependencies = [
     "urllib3>=2.2,<3",            # Pool HTTP para CVEMatcher (requests ya la incluye,
                                   # pero CVEMatcher importa urllib3.util.retry directo)
     "bcrypt>=4.1,<5",             # Hashing de contraseñas (auth.py)
-    "cryptography>=44,<46",       # Fernet (Security.py) + Argon2id (sentinel.security.vault)
-    "Pillow>=10.2,<12",           # EXIF + NOAADecoder image output
+    "cryptography>=50,<52",       # Fernet (Security.py) + Argon2id (sentinel.security.vault)
+    "Pillow>=13,<14",             # EXIF + NOAADecoder image output
     "piexif>=1.1,<2",             # EXIF writer — ExifAnalyzer.py (import duro)
     "python-whois>=0.9,<1",       # WHOIS lookups (OSINTEngine)
     "python-dotenv>=1.0,<2",      # Variables de entorno
@@ -96,7 +96,7 @@ adsb = [
 noaa = [
     "scipy>=1.12,<2",             # filtros FIR / demodulación AM
     "numpy>=1.26,<3",
-    "Pillow>=10.2,<12",           # ya en base, aquí por claridad
+    "Pillow>=13,<14",             # ya en base, aquí por claridad
     # NOTA: se quitó "apt3>=0.1" — ese paquete no existe en PyPI (verificado).
     # El decodificador NOAA-APT del proyecto ya maneja su ausencia con try/except,
     # así que no bloquea la carga del módulo. Si encuentras el paquete correcto
@@ -148,6 +148,8 @@ dev = [
     "pytest-mock>=3.14,<4",
     "pyright>=1.1.390,<2",
     "ruff>=0.4,<1",
+    "pip-audit>=2.7,<3",          # vulnerabilidades conocidas en dependencias (tools/security_audit.py)
+    "bandit>=1.7,<2",             # análisis estático de seguridad del código propio
 ]
 
 # ── Todo (CI / desarrollo local completo) ─────────────────────────────
@@ -239,3 +241,12 @@ fail_under   = 60
 
 #  PYRIGHT — type checker
 #  Nota: pyrightconfig.json tiene precedencia; mantenido aquí para CI.
+
+
+#  BANDIT — seguridad del código propio
+#  El CI falla con hallazgos de severidad y confianza MEDIA o superior (-ll -ii).
+#  Las llamadas a subprocess (B404/B603/B607) son LOW y se esperan en una
+#  herramienta de campo que lanza nmap, iw, etc.; se revisan con `make audit-code-all`.
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", "venv", "build", "dist"]

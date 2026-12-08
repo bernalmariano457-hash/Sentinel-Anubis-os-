@@ -355,7 +355,8 @@ class SignalDB:
         counts: dict[str, int] = {}
         for table in ("sessions", "signals", "sweeps", "iq_recordings"):
             counts[table] = conn.execute(
-                f"SELECT COUNT(*) FROM {table}"
+                # table sale de una tupla constante
+                f"SELECT COUNT(*) FROM {table}"  # nosec B608
             ).fetchone()[0]
         db_size_mb = (
             round(self._db_path.stat().st_size / 1e6, 2)

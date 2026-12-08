@@ -12,6 +12,7 @@ from core.async_runtime import AsyncRuntime
 from core.kernel_firewall import (
     FirewallError, KernelFirewall, descubrir_ips_criticas, normalizar_ip,
 )
+from core.roles import Permission
 from core.tactical_soc import FeedSimulado, IngestaSuricata, ReglaRespuesta, ResponsePlaybook, TacticalSOC
 
 
@@ -37,8 +38,17 @@ class SOCManager:
     def activo(self) -> bool:
         return self._runtime.tarea_activa(self.NOMBRE_TAREA)
 
+    def _permitido(self, permiso: Permission, accion: str) -> bool:
+        # Defensa en profundidad: el despachador ya filtra, pero estas acciones
+        # también pueden llegar por otra vía. Si el sentinel no tiene control de
+        # acceso (dobles de prueba) no se restringe nada.
+        requiere = getattr(self._sentinel, "requiere", None)
+        return True if requiere is None else bool(requiere(permiso, accion))
+
     def iniciar(self, ruta_eve_json: str | None = None, dry_run: bool = True, simular: bool = False) -> None:
         c = self._sentinel.console
+        if not self._permitido(Permission.SOC_START, "soc start"):
+            return
         if self.activo:
             c.print("[orange3][!] El SOC táctico ya está en ejecución.[/orange3]")
             return
@@ -144,6 +154,8 @@ class SOCManager:
 
     def detener(self) -> None:
         c = self._sentinel.console
+        if not self._permitido(Permission.SOC_STOP, "soc stop"):
+            return
         if not self.activo:
             c.print("[orange3][!] El SOC táctico no está en ejecución.[/orange3]")
             return
@@ -221,6 +233,8 @@ class SOCManager:
 
     def desbloquear(self, args: list[str]) -> None:
         c = self._sentinel.console
+        if not self._permitido(Permission.IP_UNBLOCK, "soc desbloquear"):
+            return
         if not args:
             c.print("[orange3]Uso: soc desbloquear <ip>   |   "
                     "soc desbloquear --todo[/orange3]")

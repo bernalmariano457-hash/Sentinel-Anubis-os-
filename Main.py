@@ -25,6 +25,14 @@ from core.command_handler import CommandHandler
 from core.forensic_bridge import is_system_locked, start_integrity_monitor
 from core.log_sistema import LogSistema
 from core.ModuleRegistry import ModuleRegistry
+from core.roles import (
+    ControlAcceso,
+    OperatorError,
+    OperatorStore,
+    Permission,
+    identificar,
+    required_permission,
+)
 from core.sdr_broker import SDRBroker
 from core.sentinel_ui import animar_barra, mostrar_dashboard_exito
 from core.soc_manager import SOCManager
@@ -230,6 +238,9 @@ class ApexSentinel:
         self._initialized: bool = False
         self.console = Console(highlight=False)
         self.log = LogSistema(self.console)
+        # Identidad y permisos de la sesión. Sin login no hay identidad y todo
+        # lo sensible queda denegado (falla cerrado).
+        self.acceso = ControlAcceso(self.console, self.log)
 
         self.workspace = Path.cwd()
         self._async_runtime = AsyncRuntime()
@@ -614,6 +625,9 @@ class ApexSentinel:
                 " ".join(args) if args else None),
             "status": lambda args: c.status(),
             "soc":         _soc,
+            "operador": lambda args: c.operador(args),
+            "operadores": lambda args: c.operador(args),
+            "whoami": lambda args: c.operador(["yo"]),
             "hora": lambda args: self.console.print(
                 f"[steel_blue1]Hora:[/steel_blue1] {time.strftime('%H:%M:%S')}"),
             "clear":       _banner,
@@ -682,6 +696,42 @@ class ApexSentinel:
             "recover": lambda args: c.recover(args),
         }
 
+    # ── identidad y permisos ─────────────────────────────────────────────
+    def puede(self, permiso: Permission) -> bool:
+        return self.acceso.puede(permiso)
+
+    def requiere(self, permiso: Permission, accion: str = "") -> bool:
+        return self.acceso.requiere(permiso, accion)
+
+    @property
+    def operador_rol(self) -> str:
+        p = self.acceso.principal
+        return p.role.value if p else "-"
+
+    def _identificar_operador(self) -> bool:
+        """Fija quién es el operador de la sesión. False = acceso denegado."""
+        try:
+            principal = identificar(
+                OperatorStore(),
+                interactive=sys.stdin.isatty(),
+                legacy_id=self.operator_id,
+                ask_id=lambda: Prompt.ask("[?] Operador"),
+                ask_password=lambda: Prompt.ask("[?] Contraseña del operador", password=True),
+                say=lambda m: self.console.print(f"[red][!] {m}[/red]"),
+            )
+        except OperatorError as e:
+            self.console.print(f"[red][!] {e}[/red]")
+            return False
+        if principal is None:
+            self.log.warning("Login de operador fallido.", "RBAC")
+            return False
+        self.acceso.principal = principal
+        self.operator_id = principal.operator_id
+        self.log.info(
+            f"Sesión de {principal.operator_id} (rol: {principal.role.value}"
+            f"{', modo legado' if principal.legacy else ''}).", "RBAC")
+        return True
+
     def _despachar(self, entrada: str) -> bool:
 
         if is_system_locked(self.workspace):
@@ -696,6 +746,13 @@ class ApexSentinel:
             return True
 
         cmd, args = partes[0], partes[1:]
+
+        permiso = required_permission(cmd, args)
+        if permiso is not None:
+            if not self.requiere(permiso, " ".join(partes)):
+                return True
+            self.log.audit(
+                f"{self.operator_id} ejecuta '{' '.join(partes)}' ({permiso.value})", "RBAC")
 
         handler = self._command_map.get(cmd)
         if handler is not None:
@@ -720,6 +777,10 @@ class ApexSentinel:
                 "[red][!] Acceso denegado. Sistema bloqueado.[/red]")
             self.log.warning(
                 "Sistema bloqueado por intentos fallidos.", "GestorAuth")
+            return
+
+        if not self._identificar_operador():
+            self.console.print("[red][!] Acceso denegado.[/red]")
             return
 
         dependency_checker = getattr(self, "checker", None)

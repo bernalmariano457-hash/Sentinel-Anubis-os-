@@ -252,7 +252,10 @@ class _PyAudioBackend:
 
 class _AndroidBackend:
     def play(self, audio: np.ndarray, sample_rate: int) -> bool:
-        tmp_path = Path(tempfile.mktemp(suffix=".wav"))
+        # mkstemp crea el archivo de forma atómica (mktemp deja una ventana de carrera).
+        fd, tmp_name = tempfile.mkstemp(suffix=".wav")
+        os.close(fd)
+        tmp_path = Path(tmp_name)
         try:
             _write_wav_file(tmp_path, _encode_pcm16(audio), sample_rate)
             result = subprocess.run(

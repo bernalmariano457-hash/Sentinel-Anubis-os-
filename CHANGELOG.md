@@ -11,6 +11,42 @@ a partir de la versión 2.4.0; el historial anterior puede consultarse con
 
 ### Added
 
+- Multi-operador con roles (`core/roles.py`): cada operador tiene su propia
+  contraseña y un rol (`admin`, `operador`, `observador`). Las acciones
+  sensibles piden un permiso: `soc stop` y `soc desbloquear` y
+  `plugins confiar/revocar` solo para `admin`; `soc start` y las herramientas
+  ofensivas también para `operador`; `observador` es solo lectura. Nuevo
+  comando `operador` (`lista`, `yo`, `passwd`, `add`, `rol`, `quitar`,
+  `desactivar`, `activar`, `reset`); los cambios de acceso piden de nuevo la
+  contraseña de quien los hace y nunca dejan el sistema sin administrador.
+  Cinco fallos de clave bloquean al operador 5 minutos. Sin `operators.json`
+  todo funciona como antes (un solo operador `admin`). En modo no interactivo
+  el operador sale de `SENTINEL_OPERATOR`; si falta, queda como observador.
+  Es separación a nivel de aplicación, no aísla a usuarios del mismo usuario
+  de SO (ver docstring de `core/roles.py`).
+
+### Security
+
+- CI: nuevo job `security` (también cada lunes y a demanda) con **pip-audit**
+  sobre todo lo que declara `pyproject.toml` (base + extras, vía
+  `python -m tools.security_audit`) y **bandit** (falla con hallazgos MEDIUM o
+  superiores). Excepciones solo en `security/audit-ignores.txt`, con fecha de
+  caducidad y motivo. Local: `make audit`.
+- `cryptography` sube a `>=50,<52` y `Pillow` a `>=13,<14`: las versiones
+  permitidas hasta ahora (45.x y 11.x) tenían 89 vulnerabilidades conocidas
+  cuyo parche quedaba fuera del rango.
+- `pymetasploit3` (extra `audit`) tiene CVE-2026-5463 sin parche: se acepta
+  hasta 2027-03-07 y `ejecutar_modulo_msf` rechaza opciones con caracteres de
+  control.
+- `rf_demod`: `tempfile.mktemp` → `mkstemp`. MD5 usado solo para nombres
+  marcado `usedforsecurity=False`.
+
+### Changed
+
+- Un plugin nuevo o modificado ya no pregunta por su aprobación durante el
+  arranque (antes del login): se omite y un `admin` lo aprueba después con
+  `plugins confiar <archivo>`.
+
 - Control de confianza para plugins de terceros: un plugin nuevo o modificado
   (identificado por su hash SHA-256) pide confirmación explícita antes de
   ejecutarse; sin terminal interactiva se rechaza por defecto. Nuevos

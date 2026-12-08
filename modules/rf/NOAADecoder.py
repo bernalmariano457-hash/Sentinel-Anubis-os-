@@ -414,7 +414,8 @@ class TLEManager:
                 _CELESTRAK_TLE,
                 headers={"User-Agent": "SentinelNOAA/2.0"},
             )
-            with urllib.request.urlopen(req, timeout=5) as resp:
+            # URL constante https (_CELESTRAK_TLE)
+            with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310
                 lines = resp.read().decode().strip().splitlines()
             i = 0
             while i + 2 < len(lines):

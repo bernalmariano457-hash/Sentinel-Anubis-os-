@@ -192,6 +192,10 @@ class GestorAuth:
     def generar_hash(password: str) -> str:
         return _hash(password)
 
+    def hash_almacenado(self) -> str | None:
+        """Hash de la clave maestra (para inscribir al admin al activar multi-operador)."""
+        return self._creds.leer()
+
     def _modo_auth(self) -> str:
 
         modo = os.getenv("SENTINEL_AUTH_MODE", "").strip().lower()

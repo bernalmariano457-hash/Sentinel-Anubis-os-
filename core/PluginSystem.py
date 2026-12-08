@@ -143,8 +143,20 @@ class GestorPlugins:
         }
         self._guardar_confianza()
 
+    def _puede_aprobar(self, accion: str) -> bool:
+        """Solo quien tenga PLUGIN_TRUST aprueba o revoca. Antes del login no hay
+        identidad, así que nadie puede aprobar nada desde el teclado de arranque.
+        Un sentinel sin control de acceso (dobles de prueba) no se restringe."""
+        requiere = getattr(self.sentinel, "requiere", None)
+        if requiere is None:
+            return True
+        from core.roles import Permission
+        return bool(requiere(Permission.PLUGIN_TRUST, accion))
+
     def confiar(self, nombre_archivo: str) -> bool:
         """Aprueba un plugin SIN ejecutarlo. Usa 'plugins reload' después."""
+        if not self._puede_aprobar(f"plugins confiar {nombre_archivo}"):
+            return False
         ruta = _PLUGINS_PATH / nombre_archivo
         if not ruta.is_file():
             self._console.print(
@@ -158,6 +170,8 @@ class GestorPlugins:
 
     def revocar(self, nombre_archivo: str) -> bool:
         """Quita la aprobación. El plugin seguirá cargado hasta 'plugins reload'."""
+        if not self._puede_aprobar(f"plugins revocar {nombre_archivo}"):
+            return False
         if self._confianza.pop(nombre_archivo, None) is None:
             self._console.print(
                 f"[yellow][!] '{nombre_archivo}' no estaba aprobado.[/yellow]")
@@ -184,6 +198,18 @@ class GestorPlugins:
             "(vault, llaves, red). Revísalo antes de confiar en él.",
             title="[bold red]PLUGIN SIN APROBAR[/bold red]", border_style="red",
         ))
+
+        puede = getattr(self.sentinel, "puede", None)
+        if puede is not None:
+            from core.roles import Permission
+            if not puede(Permission.PLUGIN_TRUST):
+                # Sin permiso (o sin login todavía) ni siquiera se pregunta.
+                log.warning(f"Plugin '{ruta.name}' omitido: sin permiso para aprobarlo.")
+                self._console.print(
+                    f"[yellow][!] Omitido: un administrador debe aprobarlo con "
+                    f"[bold white]plugins confiar {ruta.name}[/bold white] "
+                    f"tras iniciar sesión.[/yellow]")
+                return False
 
         if not sys.stdin.isatty():
             log.warning(

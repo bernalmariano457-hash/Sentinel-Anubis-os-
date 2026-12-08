@@ -3,7 +3,8 @@ from __future__ import annotations
 import zlib
 from pathlib import Path
 
-from Crypto.Cipher import AES
+# es pycryptodome (extra 'forense'), no el abandonado pycrypto
+from Crypto.Cipher import AES  # nosec B413
 
 from core.evidence_bridge import register_evidence
 

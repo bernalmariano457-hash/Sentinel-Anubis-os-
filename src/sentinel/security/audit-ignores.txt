@@ -1,0 +1,10 @@
+# Excepciones de pip-audit (vulnerabilidades que se aceptan temporalmente).
+#
+# Formato, una por línea:   ID | AAAA-MM-DD | motivo
+#   ID     → el identificador que imprime pip-audit (PYSEC-…, CVE-…, GHSA-…)
+#   fecha  → caducidad: pasada esa fecha el CI vuelve a fallar y obliga a revisarla
+#   motivo → por qué no afecta o por qué no se puede actualizar todavía
+#
+# Una excepción sin fecha o sin motivo se rechaza.
+
+PYSEC-2026-500 | 2027-03-07 | pymetasploit3 <=1.0.6 (CVE-2026-5463) no tiene versión parcheada. El código no llama a console.run_module_with_output() y ejecutar_modulo_msf rechaza opciones con caracteres de control (modules/audit/AuditEngine.py). Revisar si ya hay parche o sustituir la librería.

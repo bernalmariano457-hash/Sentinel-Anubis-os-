@@ -385,8 +385,9 @@ class RFDatabase:
     ) -> list[dict[str, Any]]:
         where_clause, params = _build_where_clause(freq_min, freq_max, snr_min, banda, horas)
         params.append(limit)
+        # where_clause son fragmentos fijos con "?" y los valores van como parámetros.
         rows = self._pool.acquire().execute(
-            f"SELECT * FROM senales {where_clause} ORDER BY snr_db DESC LIMIT ?",
+            f"SELECT * FROM senales {where_clause} ORDER BY snr_db DESC LIMIT ?",  # nosec B608
             params,
         ).fetchall()
         return [dict(r) for r in rows]
@@ -402,7 +403,7 @@ class RFDatabase:
     ) -> Iterator[dict[str, Any]]:
         where_clause, params = _build_where_clause(freq_min, freq_max, snr_min, banda, horas)
         cursor = self._pool.acquire().execute(
-            f"SELECT * FROM senales {where_clause} ORDER BY snr_db DESC",
+            f"SELECT * FROM senales {where_clause} ORDER BY snr_db DESC",  # nosec B608
             params,
         )
         while True:

@@ -566,7 +566,8 @@ def _panel_hud(
 
 def _limpiar() -> None:
     if os.name == "nt":
-        subprocess.run(["cls"], shell=True, check=False)
+        # comando fijo; "cls" es interno de cmd.exe
+        subprocess.run(["cls"], shell=True, check=False)  # nosec B602
     else:
         subprocess.run(["clear"], check=False)
 
