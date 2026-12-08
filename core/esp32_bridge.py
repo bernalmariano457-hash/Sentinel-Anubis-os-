@@ -1,5 +1,3 @@
-# core/esp32_bridge.py
-from __future__ import annotations
 import serial
 import time
 import logging
@@ -12,30 +10,40 @@ class ESP32Jammer:
         self.baudrate = baudrate
 
     def disparar(self, duracion_seg: int = 5) -> bool:
-        """Envía la orden de jamming a la ESP32 por USB."""
         try:
             logger.info(f"Conectando con hardware externo en {self.port}...")
             
-            # Abre el puerto serie
-            with serial.Serial(self.port, self.baudrate, timeout=2) as esp:
-                time.sleep(2) # Espera crítica para que la ESP32 estabilice el USB
-                esp.reset_input_buffer() # Limpia mensajes viejos
+            # Abrimos el puerto desactivando el control de flujo y los pines DTR/RTS
+            esp = serial.Serial(
+                port=self.port, 
+                baudrate=self.baudrate, 
+                timeout=2,
+                dsrdtr=False,  # Evita el reinicio por DTR
+                rtscts=False   # Evita el reinicio por RTS
+            )
+            
+            # Nos aseguramos de que los pines estén bajos antes de enviar datos
+            esp.dtr = False
+            esp.rts = False
+            
+            time.sleep(1.5) # Le damos un respiro a la ESP32 para que se estabilice
+            esp.reset_input_buffer() # Limpiamos cualquier basura del buffer
+            
+            logger.info("Enviando comando START a la ESP32...")
+            esp.write(b"START\n")
+            
+            respuesta = esp.readline().decode('utf-8').strip()
+            
+            if respuesta == "JAMMING_ON":
+                logger.info("Hardware externo confirmó inicio de ataque.")
+                time.sleep(duracion_seg)
+                esp.close()
+                return True
+            else:
+                logger.warning(f"Respuesta inesperada de ESP32: {respuesta}")
+                esp.close()
+                return False
                 
-                # Envía la orden
-                esp.write(b"START\n")
-                logger.info("Orden START enviada a la ESP32.")
-                
-                # Lee la confirmación de la ESP32
-                respuesta = esp.readline().decode('utf-8').strip()
-                
-                if respuesta == "JAMMING_ON":
-                    logger.info("Hardware externo confirmó inicio de ataque.")
-                    time.sleep(duracion_seg) # Espera a que termine el ciclo en C++
-                    return True
-                else:
-                    logger.warning(f"Respuesta inesperada de ESP32: {respuesta}")
-                    return False
-                    
         except serial.SerialException as e:
             logger.error(f"Error de conexión con ESP32: {e}")
             return False
