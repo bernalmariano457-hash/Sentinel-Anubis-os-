@@ -13,35 +13,43 @@ class ESP32Jammer:
         try:
             logger.info(f"Conectando con hardware externo en {self.port}...")
             
-            # Abrimos el puerto desactivando el control de flujo y los pines DTR/RTS
             esp = serial.Serial(
-                port=self.port, 
-                baudrate=self.baudrate, 
+                port=self.port,
+                baudrate=self.baudrate,
                 timeout=2,
-                dsrdtr=False,  # Evita el reinicio por DTR
-                rtscts=False   # Evita el reinicio por RTS
+                dsrdtr=False,
+                rtscts=False
             )
             
-            # Nos aseguramos de que los pines estén bajos antes de enviar datos
             esp.dtr = False
             esp.rts = False
             
-            time.sleep(1.5) # Le damos un respiro a la ESP32 para que se estabilice
-            esp.reset_input_buffer() # Limpiamos cualquier basura del buffer
+            time.sleep(3)
+            esp.reset_input_buffer()
             
             logger.info("Enviando comando START a la ESP32...")
-            esp.write(b"START\n")
+            esp.write(b'START\n')
             
-            respuesta = esp.readline().decode('utf-8').strip()
+            inicio = time.time()
+            exito = False
             
-            if respuesta == "JAMMING_ON":
-                logger.info("Hardware externo confirmó inicio de ataque.")
-                time.sleep(duracion_seg)
-                esp.close()
+            while time.time() - inicio < (duracion_seg + 4):
+                if esp.in_waiting > 0:
+                    linea = esp.readline().decode('utf-8', errors='ignore').strip()
+                    
+                    if "JAMMING_ON" in linea:
+                        logger.info("Hardware externo confirmó inicio de ataque.")
+                        
+                    if "JAMMING_OFF" in linea:
+                        exito = True
+                        break
+                        
+            esp.close()
+            
+            if exito:
                 return True
             else:
-                logger.warning(f"Respuesta inesperada de ESP32: {respuesta}")
-                esp.close()
+                logger.warning("El ESP32 no confirmó el fin del ataque (JAMMING_OFF).")
                 return False
                 
         except serial.SerialException as e:
