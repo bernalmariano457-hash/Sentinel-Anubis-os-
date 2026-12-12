@@ -10,16 +10,13 @@ from collections.abc import Callable
 
 log = logging.getLogger("rfscanner.capture")
 
-# Centinela para indicar fin de stream
 _STOP_SENTINEL = None
-
-# THREAD DE CAPTURA (productor)
 
 
 class CaptureThread(threading.Thread):
     def __init__(
         self,
-        sdr_manager,              # instancia de SDRManager
+        sdr_manager,
         sample_queue: queue.Queue,
         freq_hz:      float,
         n_muestras:   int = 524_288,
@@ -75,12 +72,10 @@ class CaptureThread(threading.Thread):
                 )
                 self._samples_total += len(samples)
                 self._reads_ok += 1
-                fail_count = 0  # reset en éxito
-
+                fail_count = 0
                 try:
                     self._queue.put_nowait(samples)
                 except queue.Full:
-                    # Descartar el bloque más antiguo para hacer sitio
                     try:
                         self._queue.get_nowait()
                         self._queue.put_nowait(samples)
@@ -101,7 +96,6 @@ class CaptureThread(threading.Thread):
                     self._running.clear()
                     break
 
-                # Esperar y reconectar
                 time.sleep(self._reconnect_delay_s)
                 try:
                     self._mgr.reconnect()
@@ -123,8 +117,6 @@ class CaptureThread(threading.Thread):
         log.info(f"CaptureThread detenido — "
                  f"{self._reads_ok} lecturas OK, {self._reads_fail} errores")
 
-# PIPELINE COMPLETO (orquestador)
-
 
 class CapturePipeline:
     def __init__(self, sdr_manager, dsp_engine, queue_maxsize: int = 8):
@@ -135,7 +127,6 @@ class CapturePipeline:
         self._callbacks: list[Callable] = []
         self._running = False
 
-        # Instalar manejadores de señal para graceful shutdown
         self._orig_sigint = None
         self._orig_sigterm = None
 
@@ -145,7 +136,7 @@ class CapturePipeline:
     def start(
         self,
         freq_hz:    float,
-        duration_s: float = 0,      # 0 = indefinido hasta stop()
+        duration_s: float = 0,
         n_muestras: int = 524_288,
         gain_db:    float | None = None,
     ) -> None:
@@ -160,19 +151,13 @@ class CapturePipeline:
         self._running = True
         self._queue = queue.Queue(maxsize=8)
 
-        # Configurar captura
-        from rfscanner.config import cfg
         self._capture = CaptureThread(
             sdr_manager=self._mgr,
             sample_queue=self._queue,
             freq_hz=freq_hz,
             n_muestras=n_muestras,
-            settle_ms=cfg.scan.tune_settle_ms,
-            reconnect_attempts=cfg.hardware.reconnect_attempts,
-            reconnect_delay_s=cfg.hardware.reconnect_delay_s,
         )
 
-        # Manejadores de señal para Ctrl+C limpio
         self._install_signal_handlers()
 
         self._capture.start()
@@ -181,7 +166,6 @@ class CapturePipeline:
 
         try:
             while self._running:
-                # Timeout para que el bucle compruebe _running periódicamente
                 try:
                     samples = self._queue.get(timeout=1.0)
                 except queue.Empty:
@@ -198,10 +182,9 @@ class CapturePipeline:
                     self.stop()
                     break
 
-                # DSP
                 try:
-                    freqs, psd = self._dsp.calcular_psd(samples)
-                    picos = self._dsp.detectar_picos(freqs, psd, freq_hz)
+                    freqs, psd = self._dsp.compute_psd(samples)
+                    picos = self._dsp.detect_peaks(freqs, psd, freq_hz)
                 except Exception as e:
                     log.error(f"Error DSP: {e}", exc_info=True)
                     continue
@@ -245,6 +228,14 @@ class CapturePipeline:
         if self._capture:
             self._capture.tune(freq_hz)
 
+    @property
+    def is_running(self) -> bool:
+        return self._running
+
+    @property
+    def current_freq_hz(self) -> float | None:
+        return self._capture._freq_hz if self._capture else None
+
     def _install_signal_handlers(self) -> None:
         try:
             self._orig_sigint = signal.signal(
@@ -266,8 +257,6 @@ class CapturePipeline:
     def _handle_signal(self, signum, frame) -> None:
         log.info(f"Señal {signum} recibida — iniciando shutdown limpio")
         self._running = False
-
-# EXCEPCIONES
 
 
 class HardwareDisconnectedError(Exception):

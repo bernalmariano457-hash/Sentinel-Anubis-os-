@@ -73,7 +73,7 @@ ESTILOS_LOG: dict[str, tuple[str, str]] = {
 }
 
 ANUBIS_ART = "\n".join([
-    r"   ▄████████████████████▄",
+    r"   ▄█████████████████████▄",
     r"   █  ╔═══════════════╗  █",
     r"   █  ║   /\     /\   ║  █",
     r"   █  ║  (  \   /  )  ║  █",
@@ -82,7 +82,7 @@ ANUBIS_ART = "\n".join([
     r"   █  ║  / / | | \ \  ║  █",
     r"   █  ║ /_/__|_|__\_\ ║  █",
     r"   █  ╚═══════════════╝  █",
-    r"   ▀████████████████████▀",
+    r"   ▀█████████████████████▀",
 ])
 
 ANUBIS = ANUBIS_ART
@@ -91,7 +91,7 @@ MODULOS_BOOT: list[tuple[str, str]] = [
     ("HydraModule",       "Fuerza bruta / auditoría"),
     ("TacticalSniffer",   "Captura de tráfico"),
     ("RadarSentinel",     "Intercepción Wi-Fi RSSI"),
-    ("Network",           "Escaneo de red activo"),
+    ("NetworkModule",     "Escaneo de red activo"),
     ("AdvancedScanner",   "Fingerprinting de hosts"),
     ("SweepModule",       "Barrido de puertos"),
     ("WifiAttack",        "Evil twin / deauth"),
@@ -126,7 +126,7 @@ MODULOS_BOOT: list[tuple[str, str]] = [
 ]
 
 _GRUPOS_MODULOS: dict[str, list[str]] = {
-    "Red":        ["RadarSentinel", "TacticalSniffer", "BluetoothModule", "Network",
+    "Red":        ["RadarSentinel", "TacticalSniffer", "BluetoothModule", "NetworkModule",
                    "AdvancedScanner", "SweepModule", "WifiAttack", "WiFi Triangulation"],
     "RF":         ["RFModuleIntegrado", "SpectrumAnalyzer", "ADS-B pyModeS", "NOAADecoder"],
     "Forense":    ["ExifAnalyzer", "ForensicReader", "MobileSentinel", "StealthModule", "ForensicBridge"],
@@ -566,8 +566,7 @@ def _panel_hud(
 
 def _limpiar() -> None:
     if os.name == "nt":
-        # comando fijo; "cls" es interno de cmd.exe
-        subprocess.run(["cls"], shell=True, check=False)  # nosec B602
+        subprocess.run(["cls"], shell=True, check=False)
     else:
         subprocess.run(["clear"], check=False)
 

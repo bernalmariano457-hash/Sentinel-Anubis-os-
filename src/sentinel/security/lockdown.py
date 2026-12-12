@@ -1,5 +1,3 @@
-"""Lock/unlock orchestration over the vault, the state machine and the custody log."""
-
 from __future__ import annotations
 
 import shutil
@@ -38,7 +36,6 @@ class LockdownActiveError(LockdownError):
 
 @dataclass
 class Lockdown:
-    """Encrypts and removes evidence on lock, restores it on unlock."""
 
     workspace: Path
     operator: KeyManager
@@ -71,9 +68,7 @@ class Lockdown:
         reason: str = "manual",
         details: dict[str, Any] | None = None,
     ) -> StateRecord:
-        """Seal the included paths, delete the plaintext and mark the workspace locked.
-        If passphrase is None, the workspace is marked LOCKED but files are not encrypted.
-        """
+        
         if not vault.is_setup(self.workspace):
             raise LockdownError("vault is not set up")
         if self.is_locked():
@@ -113,7 +108,6 @@ class Lockdown:
         return read_state(self.workspace)
 
     def unlock(self, passphrase: str) -> StateRecord:
-        """Verify the lock state, restore the sealed paths and mark the workspace unlocked."""
         if not vault.is_setup(self.workspace):
             raise LockdownError("vault is not set up")
         try:
@@ -168,3 +162,4 @@ class Lockdown:
             (self.workspace / vault.VAULT_BLOB_FILENAME).unlink()
         except OSError as e:
             raise LockdownError(f"cannot remove sealed vault blob: {e}") from e
+

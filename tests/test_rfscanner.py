@@ -28,8 +28,8 @@ def dsp_cfg():
         window="blackman",
         snr_threshold=8.0,
         samples_per_read=131_072,
-        cfar_guard=4,
-        cfar_ref=16,
+        cfar_guard_bins=4,
+        cfar_reference_bins=16,
         dc_spike_remove=True,
     )
 
@@ -54,7 +54,8 @@ def tmp_dir(tmp_path):
 @pytest.fixture
 def storage_cfg(tmp_dir):
     from modules.rf.rf_config import StorageConfig
-    return StorageConfig(data_dir=str(tmp_dir / "rf"))
+
+    return StorageConfig(data_dir=tmp_dir / "rf")
 
 
 @pytest.fixture
@@ -77,21 +78,23 @@ class TestConfig:
         hw.validate()  # No debe lanzar
 
     def test_hardware_validation_invalid_gain(self):
+
         from modules.rf.rf_config import HardwareConfig
         hw = HardwareConfig(gain_db=200.0)
-        with pytest.raises(AssertionError):
+        with pytest.raises(ValueError, match="gain_db"):
             hw.validate()
 
     def test_hardware_validation_invalid_samplerate(self):
         from modules.rf.rf_config import HardwareConfig
         hw = HardwareConfig(sample_rate=999_999)
-        with pytest.raises(AssertionError):
+        with pytest.raises(ValueError, match="sample_rate"):
             hw.validate()
 
     def test_dsp_validation_bad_window(self):
+
         from modules.rf.rf_config import DspConfig
-        dsp = DspConfig(window="kaiser")
-        with pytest.raises(AssertionError):
+        dsp = DspConfig(window="rectangular_invalida")
+        with pytest.raises(ValueError, match="window"):
             dsp.validate()
 
     def test_env_override(self, monkeypatch):
@@ -126,10 +129,11 @@ class TestBands:
         assert b["tipo"] == "GNSS"
 
     def test_ads_b_tactical(self):
+        # Renombrado: "peligro" -> "tactical"
         from modules.rf.bands import identify_band
         b = identify_band(1090.0)
         assert b is not None
-        assert b["peligro"] is True
+        assert b["tactical"] is True
 
     def test_unknown_freq_returns_none(self):
         from modules.rf.bands import identify_band
@@ -138,7 +142,6 @@ class TestBands:
 
     def test_most_specific_band(self):
         from modules.rf.bands import identify_band
-        # GPS L1 C/A (0.1 MHz rango) debe ganar a GNSS L1 (51 MHz rango)
         b = identify_band(1575.42)
         assert b["nombre"] == "GPS L1 C/A"
 
@@ -149,13 +152,11 @@ class TestBands:
         assert any("FM" in n for n in nombres)
 
     def test_tactical_bands_not_empty(self):
+
         from modules.rf.bands import tactical_bands
         tac = tactical_bands()
         assert len(tac) > 0
-        assert all(b["peligro"] for b in
-                   [b for _, _, _, _, _, peligro in
-                    __import__("bands").BANDAS_RF if peligro
-                    for b in [{"peligro": peligro}]])
+        assert all(b["tactical"] for b in tac)
 
 
 class TestDSP:
@@ -183,7 +184,6 @@ class TestDSP:
         _, psd = dsp_engine.compute_psd(iq)
 
         mid = fft_size // 2
-        # El bin DC no debe superar más de 3dB a sus vecinos
         diff = psd[mid] - max(psd[mid - 2], psd[mid + 2])
         assert diff < 3.0, f"Spike DC no eliminado: {diff:.1f} dB"
 
@@ -430,35 +430,52 @@ class TestSigMF:
 
 
 class TestCapturePipeline:
-    def test_pipeline_produces_samples(self, mock_sdr, dsp_cfg):
+
+    @pytest.mark.timeout(10)
+    def test_pipeline_produces_samples(self, mock_sdr, dsp_engine):
         from modules.network.capture import CapturePipeline
         from modules.rf.rf_mock import SyntheticSignal
         mock_sdr.add_signal(SyntheticSignal(power_dbm=-60, mode="tone"))
-        pipeline = CapturePipeline(mock_sdr, dsp_cfg)
+        pipeline = CapturePipeline(mock_sdr, dsp_engine)
 
-        pipeline.start(433.92e6)
+        frames = []
+        pipeline.on_frame(frames.append)
+        pipeline.start(433.92e6, duration_s=0.3)  # acotado: regresa solo
+
+        assert len(frames) > 0
+        assert frames[0]["freq_hz"] == 433.92e6
+        assert len(frames[0]["freqs"]) > 0
+
+    @pytest.mark.timeout(10)
+    def test_pipeline_tune_changes_freq(self, mock_sdr, dsp_engine):
+        import threading
         import time
-        time.sleep(0.1)
 
-        samples = pipeline.get_blocking(timeout=1.0)
-        pipeline.stop()
-
-        assert samples is not None
-        assert len(samples) > 0
-
-    def test_pipeline_tune_changes_freq(self, mock_sdr, dsp_cfg):
         from modules.network.capture import CapturePipeline
-        pipeline = CapturePipeline(mock_sdr, dsp_cfg)
-        pipeline.start(100e6)
+        pipeline = CapturePipeline(mock_sdr, dsp_engine)
+        hilo = threading.Thread(target=pipeline.start,
+                                args=(100e6,), daemon=True)
+        hilo.start()
+        time.sleep(0.1)
         pipeline.tune(200e6)
+        time.sleep(0.1)
         assert pipeline.current_freq_hz == pytest.approx(200e6)
         pipeline.stop()
+        hilo.join(timeout=3)
 
-    def test_pipeline_stop_is_clean(self, mock_sdr, dsp_cfg):
+    @pytest.mark.timeout(10)
+    def test_pipeline_stop_is_clean(self, mock_sdr, dsp_engine):
+        import threading
+        import time
+
         from modules.network.capture import CapturePipeline
-        pipeline = CapturePipeline(mock_sdr, dsp_cfg)
-        pipeline.start(433.92e6)
+        pipeline = CapturePipeline(mock_sdr, dsp_engine)
+        hilo = threading.Thread(target=pipeline.start,
+                                args=(433.92e6,), daemon=True)
+        hilo.start()
+        time.sleep(0.1)
         pipeline.stop()
+        hilo.join(timeout=3)
         assert not pipeline.is_running
 
 

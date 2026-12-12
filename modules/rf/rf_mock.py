@@ -199,16 +199,28 @@ def _generate_signal_iq(
     mode    = sig.mode.lower()
     carrier = _build_instantaneous_frequency_carrier(sig, time_axis)
 
-    dispatch: dict[str, np.ndarray] = {
-        "tone":   _modulate_tone(amp, carrier),
-        "am":     _modulate_am(sig, amp, carrier, time_axis),
-        "dsb":    _modulate_dsb(sig, amp, carrier, time_axis),
-        "nfm":    _modulate_nfm(sig, amp, carrier, time_axis, sample_rate),
-        "wfm":    _modulate_wfm(amp, carrier, time_axis, sample_rate),
-        "noise":  _modulate_noise(amp, carrier, rng),
-        "pulsed": _modulate_pulsed(amp, carrier, sample_rate),
-    }
-    iq = dispatch.get(mode, _modulate_tone(amp, carrier))
+    # Antes esto era un dict literal: Python evalúa sus VALORES de
+    # inmediato, así que cada llamada calculaba las 7 modulaciones (más una
+    # 8va del valor por defecto de .get()) aunque solo una se usara. Con un
+    # barrido sobre varias señales (p. ej. FM 88-108 MHz) el costo se
+    # multiplicaba por 8 en cada paso. Aquí solo se calcula la que
+    # corresponde al modo pedido.
+    if mode == "tone":
+        iq = _modulate_tone(amp, carrier)
+    elif mode == "am":
+        iq = _modulate_am(sig, amp, carrier, time_axis)
+    elif mode == "dsb":
+        iq = _modulate_dsb(sig, amp, carrier, time_axis)
+    elif mode == "nfm":
+        iq = _modulate_nfm(sig, amp, carrier, time_axis, sample_rate)
+    elif mode == "wfm":
+        iq = _modulate_wfm(amp, carrier, time_axis, sample_rate)
+    elif mode == "noise":
+        iq = _modulate_noise(amp, carrier, rng)
+    elif mode == "pulsed":
+        iq = _modulate_pulsed(amp, carrier, sample_rate)
+    else:
+        iq = _modulate_tone(amp, carrier)
 
     delay_samples = int(sample_rate * _MULTIPATH_DELAY_S)
     return _apply_multipath(iq, delay_samples)
@@ -311,6 +323,18 @@ class MockSDRManager:
             sig.power_dbm,
             sig.mode,
         )
+
+    def read_samples(
+        self,
+        freq_hz: float,
+        n_muestras: int = _DEFAULT_SAMPLES_PER_READ,
+        settle_ms: int = 50,
+    ) -> np.ndarray:
+        """Misma interfaz que SDRManager.read_samples() (core/hardware.py),
+        para que el consumidor (CaptureThread, etc.) pueda usar el backend
+        real o este simulado sin distinguir entre ambos. settle_ms se
+        ignora: no hay hardware real que necesite asentarse."""
+        return self.capture(freq_hz, n_samples=n_muestras)
 
     def capture(
         self,

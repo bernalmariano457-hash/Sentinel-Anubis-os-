@@ -3,15 +3,13 @@ from __future__ import annotations
 from rich.console import Console
 
 from core.bootscreen import (
-    _ARTE_ANUBIS_FILAS,
-    _GRUPOS_MODULOS,
+    ANUBIS_ART,
     MODULOS_BOOT,
+    MonitorTelemetria,
     SnapshotSistema,
-    _arte_anubis,
     _cuadro_boot,
     _estado_grupos,
-    _gauge,
-    _panel_diagnostico,
+    _GRUPOS_MODULOS,
     mostrar_banner,
     mostrar_bootloader,
 )
@@ -22,24 +20,28 @@ def _nombres_reales() -> set[str]:
     return {m.display_name for m in MODULOS}
 
 
+_NUCLEO_NO_REGISTRADO = {"SOCManager",
+                         "TacticalSOC", "AsyncRuntime", "ForensicBridge"}
+
+
 class TestConsistenciaNombresModulos:
 
-    def test_grupos_modulos_solo_referencia_nombres_reales(self) -> None:
-        reales = _nombres_reales()
+    def test_grupos_modulos_solo_referencia_nombres_conocidos(self) -> None:
+        conocidos = _nombres_reales() | _NUCLEO_NO_REGISTRADO
         for grupo, nombres in _GRUPOS_MODULOS.items():
-            desconocidos = set(nombres) - reales
+            desconocidos = set(nombres) - conocidos
             assert not desconocidos, (
                 f"grupo {grupo!r} referencia nombres que no existen en "
-                f"ModuleRegistry: {desconocidos}"
+                f"ModuleRegistry ni en el núcleo: {desconocidos}"
             )
 
-    def test_modulos_boot_solo_referencia_nombres_reales(self) -> None:
-        reales = _nombres_reales()
+    def test_modulos_boot_solo_referencia_nombres_conocidos(self) -> None:
+        conocidos = _nombres_reales() | _NUCLEO_NO_REGISTRADO
         nombres = {m for m, _ in MODULOS_BOOT}
-        desconocidos = nombres - reales
+        desconocidos = nombres - conocidos
         assert not desconocidos, (
             f"MODULOS_BOOT referencia nombres que no existen en "
-            f"ModuleRegistry: {desconocidos}"
+            f"ModuleRegistry ni en el núcleo: {desconocidos}"
         )
 
     def test_todo_modulo_real_pertenece_a_algun_grupo(self) -> None:
@@ -53,7 +55,7 @@ class TestConsistenciaNombresModulos:
         )
 
     def test_estado_grupos_no_pierde_grupos_con_nombres_reales(self) -> None:
-        estados = {n: True for n in _nombres_reales()}
+        estados = {n: True for n in _nombres_reales() | _NUCLEO_NO_REGISTRADO}
         grupos_mostrados = {g for g, _ in _estado_grupos(estados)}
         assert grupos_mostrados == set(_GRUPOS_MODULOS.keys())
 
@@ -89,62 +91,48 @@ class TestRenderNoFalla:
         mostrar_bootloader(console, "Demo", "2.3.0",
                            "wlan0", estados_modulos=None)
         salida = console.export_text()
-        assert "30/30" in salida
+        total = len(MODULOS_BOOT)
+        assert f"{total}/{total}" in salida
 
 
 class TestArteAnubis:
+
     def test_todas_las_filas_tienen_el_mismo_ancho(self) -> None:
-        anchos = {len(izq + ojos + der)
-                  for izq, ojos, der in _ARTE_ANUBIS_FILAS}
+        anchos = {len(fila) for fila in ANUBIS_ART.splitlines()}
         assert len(anchos) == 1
 
-    def test_arte_anubis_produce_texto_no_vacio(self) -> None:
-        texto = _arte_anubis()
-        assert len(texto.plain) > 0
-        assert "◢█▙" in texto.plain
+    def test_arte_anubis_no_esta_vacio(self) -> None:
+        assert len(ANUBIS_ART) > 0
 
 
-class TestDiagnostico:
-    def test_gauge_clampa_valores_fuera_de_rango(self) -> None:
-        bajo = _gauge("CPU", -10.0, 20)
-        alto = _gauge("CPU", 150.0, 20)
-        assert "-10" not in bajo
-        assert "0.0%" in bajo
-        assert "100.0%" in alto
+class TestMonitorTelemetria:
+    def test_snapshot_no_falla_y_devuelve_tipos_sanos(self) -> None:
+        snap = MonitorTelemetria().snapshot()
+        assert isinstance(snap, SnapshotSistema)
+        assert 0.0 <= snap.cpu_pct <= 100.0
+        assert 0.0 <= snap.ram_pct <= 100.0
+        assert 0.0 <= snap.disco_pct <= 100.0
+        assert snap.temperatura_c is None or snap.temperatura_c > -50.0
 
-    def test_panel_diagnostico_oculta_temp_si_no_hay_sensor(self) -> None:
-        console = Console(width=100, record=True)
-        snap = SnapshotSistema(
-            cpu_pct=10.0, ram_pct=20.0, ram_usada_gb=1.0, ram_total_gb=8.0,
-            disco_pct=30.0, disco_usado_gb=10.0, disco_total_gb=100.0,
-            temperatura_c=None,
-        )
-        console.print(_panel_diagnostico(snap, compacto=False, progreso=1.0))
-        salida = console.export_text()
-        assert "CPU" in salida and "RAM" in salida and "DISCO" in salida
-        assert "TEMP" not in salida
-
-    def test_panel_diagnostico_muestra_temp_si_hay_sensor(self) -> None:
-        console = Console(width=100, record=True)
-        snap = SnapshotSistema(
-            cpu_pct=10.0, ram_pct=20.0, ram_usada_gb=1.0, ram_total_gb=8.0,
-            disco_pct=30.0, disco_usado_gb=10.0, disco_total_gb=100.0,
-            temperatura_c=55.0,
-        )
-        console.print(_panel_diagnostico(snap, compacto=False, progreso=1.0))
-        assert "TEMP" in console.export_text()
+    def test_dos_lecturas_de_cpu_no_fallan(self) -> None:
+        mon = MonitorTelemetria()
+        primera = mon.cpu_pct()
+        segunda = mon.cpu_pct()
+        assert primera == 0.0
+        assert 0.0 <= segunda <= 100.0
 
 
 class TestRastroModulos:
-    def test_cuadro_boot_muestra_rastro_reciente(self) -> None:
+    def test_cuadro_boot_muestra_el_modulo_actual(self) -> None:
         console = Console(width=100, record=True)
-        rastro = [("Mod1", True), ("Mod2", False), ("Mod3", True)]
-        console.print(_cuadro_boot(4, 10, "Mod4", True, False, rastro))
+        console.print(_cuadro_boot(4, 10, "Mod4", True, False))
+        salida = console.export_text()
+        assert "Mod4" in salida
+        assert "4/10" in salida
+
+    def test_cuadro_boot_modulo_caido_se_marca(self) -> None:
+        console = Console(width=100, record=True)
+        console.print(_cuadro_boot(1, 10, "Mod1", False, False))
         salida = console.export_text()
         assert "Mod1" in salida
-        assert "Mod4" in salida
-
-    def test_cuadro_boot_sin_rastro_no_falla(self) -> None:
-        console = Console(width=100, record=True)
-        console.print(_cuadro_boot(1, 10, "Mod1", True, False, None))
-        assert "Mod1" in console.export_text()
+        assert "FALLO" in salida

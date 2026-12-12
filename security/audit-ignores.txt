@@ -1,0 +1,10 @@
+# Excepciones a la auditoría de dependencias (tools/security_audit.py).
+#
+# Formato, una excepción por línea:
+#   ID-DE-LA-VULNERABILIDAD | AAAA-MM-DD | motivo por el que se ignora
+#
+# El campo de fecha es una caducidad: pasada esa fecha, la excepción deja
+# de aplicarse y la auditoría vuelve a fallar hasta que se revise de nuevo.
+# No agregar una excepción sin fecha de caducidad ni motivo real.
+#
+# Sin excepciones activas por ahora.

@@ -260,38 +260,46 @@ class TestCargarUno:
 
 class TestCargaDependencias:
 
-    def test_recovery_retorna_false_si_security_es_none(
+    def test_recovery_retorna_false_si_modulo_no_disponible(
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
-        sentinel.security = None
-        ok = registry._cargar_recovery()
+        import core.ModuleRegistry as mr
+        with patch.object(mr, "_MEDIA_RECOVERY_OK", False):
+            ok = registry._cargar_recovery()
         assert ok is False
         assert sentinel.recovery is None
 
-    def test_recovery_retorna_true_si_security_disponible(
+    def test_recovery_retorna_true_si_construccion_exitosa(
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
-        sentinel.security = MagicMock()
+        import core.ModuleRegistry as mr
 
-        class SentinelRecovery:
-            def __init__(self, s: Any) -> None:
+        class FakeMediaRecoveryEngine:
+            def __init__(self, workspace_manager: Any) -> None:
                 pass
 
-        mock_mod = _fake_module("SentinelRecovery", SentinelRecovery)
-        with patch("importlib.import_module", return_value=mock_mod):
+        with patch.object(mr, "_MEDIA_RECOVERY_OK", True), \
+                patch.object(mr, "MediaRecoveryEngine", FakeMediaRecoveryEngine):
             ok = registry._cargar_recovery()
 
         assert ok is True
         assert sentinel.recovery is not None
 
-    def test_recovery_retorna_false_si_import_falla(
+    def test_recovery_retorna_false_si_construccion_falla(
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
+        import core.ModuleRegistry as mr
 
-        sentinel.security = MagicMock()
-        with patch.dict("sys.modules", {"core.Recovery": None}):
+        class RecoveryRota:
+            def __init__(self, workspace_manager: Any) -> None:
+                raise RuntimeError("falló al iniciar")
+
+        with patch.object(mr, "_MEDIA_RECOVERY_OK", True), \
+                patch.object(mr, "MediaRecoveryEngine", RecoveryRota):
             ok = registry._cargar_recovery()
+
         assert ok is False
+        assert sentinel.recovery is None
 
     def test_motor_rep_retorna_false_si_gp_es_none(
         self, registry: ModuleRegistry, sentinel: MagicMock
@@ -330,13 +338,14 @@ class TestCargarExtras:
     def test_evil_twin_se_asigna_si_flask_disponible(
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
+
         def iniciar_servidor(**kw: Any) -> None:
             pass
 
-        mock_mod = _fake_module("iniciar_servidor", None)
+        mock_mod = types.ModuleType("modules.network.EvilTwinServer")
         mock_mod.iniciar_servidor = iniciar_servidor
 
-        with patch("importlib.import_module", return_value=mock_mod):
+        with patch.dict("sys.modules", {"modules.network.EvilTwinServer": mock_mod}):
             registry._cargar_extras()
 
         assert sentinel._evil_twin_server is not None
@@ -414,8 +423,7 @@ class TestEstadosYDisponible:
     def test_disponible_false_cuando_attr_establecido_explicitamente_a_none(
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
-        # MagicMock crea atributos dinámicamente para cualquier nombre,
-        # por eso probamos el comportamiento real: attr = None → False
+
         sentinel.modulo_cargado_con_error = None
         assert registry.disponible("modulo_cargado_con_error") is False
 
