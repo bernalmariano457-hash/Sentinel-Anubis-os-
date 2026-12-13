@@ -82,7 +82,6 @@ jobs:
       - name: Pytest — tests de CI
         run: |
           pytest \
-            --ignore=tests/test_bootscreen.py \
             -m "not hardware and not root" \
             -k "not RealHardware" \
             --tb=short \
@@ -96,7 +95,7 @@ jobs:
         if: always()
         with:
           files: coverage.xml
-          fail_ci_if_error: false   # no bloquea el CI si Codecov está caído
+          fail_ci_if_error: false   
           token: ${{ secrets.CODECOV_TOKEN }}
 
   shellcheck:

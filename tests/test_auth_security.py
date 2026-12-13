@@ -400,8 +400,8 @@ class TestCifradoDatos:
         assert c1 != c2
 
     def test_descifrar_token_invalido_lanza_excepcion(self, sm):
-        from cryptography.fernet import InvalidToken
-        with pytest.raises(InvalidToken):
+        from core.Security import SecurityError
+        with pytest.raises(SecurityError):
             sm.descifrar_datos(b"esto_no_es_un_token_valido")
 
 
@@ -475,12 +475,12 @@ class TestRotacionClave:
         return SecurityModule(mock_sentinel)
 
     def test_rotacion_genera_clave_distinta(self, sm):
-        from cryptography.fernet import InvalidToken
+        from core.Security import SecurityError
 
         token_antes = sm.cifrar_datos(b"dato de prueba")
         sm.rotar_clave()
 
-        with pytest.raises(InvalidToken):
+        with pytest.raises(SecurityError):
 
             sm.descifrar_datos(token_antes)
 

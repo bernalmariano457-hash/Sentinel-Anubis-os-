@@ -146,6 +146,7 @@ dev = [
     "pytest>=8,<9",
     "pytest-cov>=5,<6",
     "pytest-mock>=3.14,<4",
+    "pytest-timeout>=2,<3",
     "pyright>=1.1.390,<2",
     "ruff>=0.4,<1",
     "pip-audit>=2.7,<3",          # vulnerabilidades conocidas en dependencias (tools/security_audit.py)
@@ -224,6 +225,7 @@ markers = [
     "slow: tests que tardan más de 1s (requieren hardware o red)",
     "hardware: requieren RTL-SDR físico",
     "root: requieren privilegios de root",
+    "timeout: límite de tiempo máximo para un test individual (pytest-timeout)",
 ]
 
 [tool.coverage.run]

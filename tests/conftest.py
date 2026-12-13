@@ -15,6 +15,15 @@ from sentinel.integrity.signing import sign_artifact_manifest, write_signature
 from sentinel.integrity.timestamp import TimeSource, Timestamp
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--hardware",
+        action="store_true",
+        default=False,
+        help="corre también los tests que necesitan un RTL-SDR físico conectado",
+    )
+
+
 class InMemoryKeyring(keyring.backend.KeyringBackend):
     priority = 1
 

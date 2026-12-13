@@ -22,13 +22,14 @@ _ISP_KEYWORDS_SEGUROS: frozenset[str] = frozenset({
 })
 
 _ARCHIVOS_SENSIBLES: tuple[str, ...] = (
-    "config.json",
-    "sentinel_activity.log",
-    "capturas.pcap",
-    "reportes.txt",
-    "core/data/logs/sentinel.log",
     "core/data/security/.credentials",
-    "capturas_anubis.txt",
+    "core/data/logs/historial.json",
+    "core/data/logs/events.jsonl",
+    "core/data/logs/sentinel.log",
+    "core/data/logs/audit.log",
+    "reportes.txt",
+    "sentinel_activity.log",
+
 )
 
 

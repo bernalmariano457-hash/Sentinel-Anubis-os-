@@ -71,8 +71,7 @@ def resolve(project_dir: Path, extras: list[str]) -> list[str]:
     spec = f"{project_dir}[{','.join(extras)}]" if extras else str(project_dir)
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "report.json"
-        # Argumentos fijos (sin shell ni entrada del usuario).
-        proc = subprocess.run(  # nosec B603
+        proc = subprocess.run(
             [sys.executable, "-m", "pip", "install", "--dry-run", "--ignore-installed",
              "--quiet", "--report", str(report), spec],
             capture_output=True, text=True, check=False)
