@@ -10,7 +10,9 @@ from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
 from cryptography.fernet import Fernet, InvalidToken
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 log = logging.getLogger("sentinel.security")
 
@@ -51,11 +53,20 @@ class SecurityModule:
 
     @staticmethod
     def _derivar_aead_key(clave_fernet: bytes) -> bytes:
-        # La clave de Fernet es, por dentro, 32 bytes aleatorios codificados
-        # en base64 url-safe. Se reutilizan los mismos 32 bytes como clave de
-        # AES-256-GCM: un único archivo de clave sigue sirviendo para los dos
-        # esquemas, sin generar ni almacenar una segunda clave.
-        return base64.urlsafe_b64decode(clave_fernet)
+        # La clave de Fernet es, por dentro, 32 bytes: 16 de firma HMAC +
+        # 16 de cifrado AES-128. Reusar esos bytes tal cual como clave de
+        # AES-256-GCM mezclaría material de dos algoritmos distintos bajo
+        # el mismo secreto. En vez de eso, se deriva una clave NUEVA e
+        # independiente con HKDF-SHA256, usando una etiqueta de contexto
+        # propia — así un mismo archivo de clave sigue sirviendo para los
+        # dos esquemas, pero cada uno tiene su propio secreto derivado.
+        secreto = base64.urlsafe_b64decode(clave_fernet)
+        return HKDF(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=None,
+            info=b"sentinel-anubis:security:aes-gcm-v1",
+        ).derive(secreto)
 
     def _generar_clave(self) -> None:
         clave = Fernet.generate_key()

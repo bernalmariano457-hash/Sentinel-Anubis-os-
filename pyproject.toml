@@ -62,7 +62,7 @@ network = [
 
 # ── Bluetooth BLE ──────────────────────────────────────────────────────
 bluetooth = [
-    "bleak>=0.21,<1",             # bt_module.py (try/except)
+    "bleak>=0.21,<4",             # bt_module.py (try/except)
 ]
 
 # ── RF / SDR — RTL-SDR ────────────────────────────────────────────────

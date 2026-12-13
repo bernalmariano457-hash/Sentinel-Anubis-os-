@@ -1,3 +1,11 @@
+"""Auditoría de dependencias de Sentinel Anubis OS.
+
+Corre `pip-audit` sobre las dependencias instaladas y falla si encuentra
+una vulnerabilidad conocida que no esté explícitamente ignorada (y vigente)
+en security/audit-ignores.txt. Pensado para usarse en CI y localmente antes
+de instalar un extra nuevo.
+"""
+
 from __future__ import annotations
 
 import argparse
