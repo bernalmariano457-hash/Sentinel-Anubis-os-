@@ -39,6 +39,9 @@ dependencies = [
     "portalocker>=3.0",           # Locking del custody log (sentinel.custody.log)
     "jsonschema>=4.20",           # Validación de esquemas (sentinel.schemas)
     "reportlab>=4.0,<5",          # Reportes PDF forenses (sentinel.reporting.pdf_report)
+    "pydantic>=2.6,<3",            # Validación estricta de reglas Sigma (core/sigma_engine.py)
+    "PyYAML>=6.0,<7",               # Parseo de reglas Sigma en YAML (core/sigma_engine.py)
+    "prompt_toolkit>=3.0.43,<4"
 ]
 
 [project.urls]

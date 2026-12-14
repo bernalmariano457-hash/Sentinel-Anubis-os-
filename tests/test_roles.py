@@ -1,4 +1,3 @@
-"""Pruebas de roles y permisos (core/roles.py y sus puntos de aplicación)."""
 from __future__ import annotations
 
 import json
@@ -67,7 +66,6 @@ def _acceso(principal: Principal | None) -> tuple[ControlAcceso, Console, list[s
     return ctl, consola, avisos
 
 
-# ── política ─────────────────────────────────────────────────────────────
 @pytest.mark.parametrize(("cmd", "args", "esperado"), [
     ("soc", ["stop"], Permission.SOC_STOP),
     ("soc", ["detener"], Permission.SOC_STOP),
@@ -89,7 +87,7 @@ def _acceso(principal: Principal | None) -> tuple[ControlAcceso, Console, list[s
     ("operador", ["passwd"], None),
     ("operador", ["yo"], None),
     ("phishing", [], Permission.OFFENSIVE),
-    ("btjam", [], Permission.OFFENSIVE),
+    ("eviltwin", [], Permission.OFFENSIVE),
     ("panic", [], Permission.PANIC),
     ("status", [], None),
     ("nada", [], None),
@@ -121,7 +119,6 @@ def test_requiere_concede_en_silencio_al_autorizado() -> None:
     assert consola.export_text() == "" and not avisos
 
 
-# ── almacén ──────────────────────────────────────────────────────────────
 def test_alta_y_autenticacion(store: OperatorStore) -> None:
     store.add("alice", "clave-larga-1", Role.OPERATOR)
     assert store.authenticate("alice", "clave-larga-1") == OPER
@@ -230,13 +227,13 @@ def test_rol_desconocido_en_el_archivo_se_rechaza(store: OperatorStore) -> None:
 
 
 def test_funciona_con_el_hash_real_de_auth(tmp_path: Path) -> None:
-    s = OperatorStore(tmp_path / "ops.json")  # usa core.auth._hash / _verificar
+    # usa core.auth._hash / _verificar
+    s = OperatorStore(tmp_path / "ops.json")
     s.add("alice", "clave-larga-1", Role.OPERATOR)
     assert s.authenticate("alice", "clave-larga-1") == OPER
     assert s.authenticate("alice", "clave-larga-2") is None
 
 
-# ── identificación al entrar ─────────────────────────────────────────────
 def _ident(store: OperatorStore, *, interactive: bool, ids: list[str] | None = None,
            pws: list[str] | None = None, env: dict[str, str] | None = None) -> Principal | None:
     ids_, pws_ = iter(ids or []), iter(pws or [])
@@ -254,14 +251,17 @@ def test_modo_legado_no_cambia_nada(store: OperatorStore) -> None:
 
 def test_login_interactivo(store: OperatorStore) -> None:
     store.add("alice", "clave-larga-1", Role.OPERATOR)
-    assert _ident(store, interactive=True, ids=[" Alice "], pws=["clave-larga-1"]) == OPER
+    assert _ident(store, interactive=True, ids=[
+                  " Alice "], pws=["clave-larga-1"]) == OPER
 
 
 def test_login_reintenta_y_luego_niega(store: OperatorStore) -> None:
     store.add("alice", "clave-larga-1", Role.OPERATOR)
-    ok = _ident(store, interactive=True, ids=["alice", "alice"], pws=["x", "clave-larga-1"])
+    ok = _ident(store, interactive=True, ids=[
+                "alice", "alice"], pws=["x", "clave-larga-1"])
     assert ok == OPER
-    assert _ident(store, interactive=True, ids=["alice"] * 3, pws=["x"] * 3) is None
+    assert _ident(store, interactive=True, ids=[
+                  "alice"] * 3, pws=["x"] * 3) is None
 
 
 def test_login_con_operador_bloqueado(store: OperatorStore) -> None:
@@ -269,12 +269,14 @@ def test_login_con_operador_bloqueado(store: OperatorStore) -> None:
     for _ in range(MAX_FALLOS):
         store.authenticate("alice", "mala-mala-mala")
     # Ni siquiera con la clave correcta entra mientras dure el bloqueo.
-    assert _ident(store, interactive=True, ids=["alice"] * 3, pws=["clave-larga-1"] * 3) is None
+    assert _ident(store, interactive=True, ids=[
+                  "alice"] * 3, pws=["clave-larga-1"] * 3) is None
 
 
 def test_no_interactivo_usa_la_variable_de_entorno(store: OperatorStore) -> None:
     store.add("alice", "clave-larga-1", Role.OPERATOR)
-    assert _ident(store, interactive=False, env={roles.ENV_OPERATOR: "alice"}) == OPER
+    assert _ident(store, interactive=False, env={
+                  roles.ENV_OPERATOR: "alice"}) == OPER
 
 
 @pytest.mark.parametrize("env", [{}, {roles.ENV_OPERATOR: "fantasma"}])
@@ -288,10 +290,10 @@ def test_no_interactivo_con_operador_desactivado_es_observador(store: OperatorSt
     store.bootstrap("root", _hash("m"))
     store.add("alice", "clave-larga-1", Role.OPERATOR)
     store.set_disabled("alice", True)
-    assert _ident(store, interactive=False, env={roles.ENV_OPERATOR: "alice"}) == ANONIMO
+    assert _ident(store, interactive=False, env={
+                  roles.ENV_OPERATOR: "alice"}) == ANONIMO
 
 
-# ── aplicación en el SOC ─────────────────────────────────────────────────
 def _soc(principal: Principal | None):
     ctl, consola, _ = _acceso(principal)
     cancelados: list[str] = []
@@ -337,7 +339,6 @@ def test_observador_no_puede_iniciar_el_soc() -> None:
     assert "denegado" in consola.export_text().lower()
 
 
-# ── aplicación en plugins ────────────────────────────────────────────────
 @pytest.fixture
 def entorno_plugins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     carpeta = tmp_path / "plugins"
@@ -349,13 +350,13 @@ def entorno_plugins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         "from core.PluginSystem import PluginBase\n"
         "class P(PluginBase):\n    NOMBRE='p'\n    COMANDOS=['pp']\n"
         "    def ejecutar(self, comando, args=None):\n        pass\n", encoding="utf-8")
-    # Ya existe el archivo de confianza (vacío): p.py cuenta como nuevo, no heredado.
     (carpeta / ".confianza.json").write_text("{}", encoding="utf-8")
 
     def montar(principal: Principal | None, respuesta: str = "s"):
         ctl, consola, _ = _acceso(principal)
         preguntas: list[int] = []
-        consola.input = lambda *a, **k: (preguntas.append(1), respuesta)[1]  # type: ignore[method-assign]
+        # type: ignore[method-assign]
+        consola.input = lambda *a, **k: (preguntas.append(1), respuesta)[1]
         sent = types.SimpleNamespace(
             console=consola, operator_id="x", puede=ctl.puede, requiere=ctl.requiere)
         return ps.GestorPlugins(sent), preguntas, consola
@@ -369,7 +370,7 @@ def test_plugin_nuevo_sin_permiso_ni_se_pregunta(entorno_plugins, principal) -> 
     g, preguntas, _ = montar(principal)
     g.cargar_todos()
     assert "p" not in g._plugins
-    assert preguntas == []  # nada de prompt antes del login ni para no-admins
+    assert preguntas == []
 
 
 def test_plugin_nuevo_admin_puede_aprobar_interactivamente(entorno_plugins) -> None:
@@ -406,7 +407,6 @@ def test_plugin_ya_aprobado_carga_aunque_sea_observador(entorno_plugins) -> None
     assert "p" in g._plugins and preguntas == []
 
 
-# ── comando `operador` ───────────────────────────────────────────────────
 MASTER = "clave-maestra-1"
 
 
@@ -416,7 +416,8 @@ def cmd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     ruta = tmp_path / "operators.json"
     monkeypatch.setattr(
         cs, "OperatorStore", lambda: OperatorStore(ruta, _hash_fast, _verify_fast))
-    monkeypatch.setattr(cs.SistemaCommands, "_generar_llave", lambda self, op: llaves.append(op))
+    monkeypatch.setattr(cs.SistemaCommands, "_generar_llave",
+                        lambda self, op: llaves.append(op))
     llaves: list[str] = []
     master_hash = _hash(MASTER)
 
@@ -431,7 +432,8 @@ def cmd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
                 warning=lambda m, *a, **k: bitacora.append(m)),
             auth=types.SimpleNamespace(hash_almacenado=lambda: master_hash))
         it = iter(claves)
-        monkeypatch.setattr(cs.SistemaCommands, "_pedir_clave", staticmethod(lambda m: next(it)))
+        monkeypatch.setattr(cs.SistemaCommands, "_pedir_clave",
+                            staticmethod(lambda m: next(it)))
         return cs.SistemaCommands(sent), consola, ruta, bitacora
 
     return montar, llaves
@@ -452,16 +454,17 @@ def test_primer_alta_activa_multioperador_y_conserva_al_admin(cmd) -> None:
     from core.auth import _hash as hash_real
     from core.auth import _verificar
     montar, llaves = cmd
-    c, _, ruta, bitacora = montar(LEGACY_ADMIN, [MASTER, "clave-alice-1", "clave-alice-1"])
+    c, _, ruta, bitacora = montar(
+        LEGACY_ADMIN, [MASTER, "clave-alice-1", "clave-alice-1"])
     c.operador(["add", "alice", "operador"])
-    ops = {o["operator_id"]: o["role"] for o in OperatorStore(ruta, _hash, _verify).list()}
+    ops = {o["operator_id"]: o["role"]
+           for o in OperatorStore(ruta, _hash, _verify).list()}
     assert ops == {"op-mariano": "admin", "alice": "operador"}
     assert llaves == ["alice"]
     assert any("alice" in m for m in bitacora)
-    # El admin queda inscrito con su clave maestra de siempre (mismo hash).
     guardado = json.loads(ruta.read_text())["operators"]["op-mariano"]["hash"]
     assert _verificar(MASTER, guardado)
-    assert hash_real  # (hash_real solo para importar el esquema real)
+    assert hash_real
 
 
 def test_alta_con_clave_maestra_incorrecta_no_crea_nada(cmd) -> None:
@@ -474,7 +477,8 @@ def test_alta_con_clave_maestra_incorrecta_no_crea_nada(cmd) -> None:
 
 def test_alta_con_claves_que_no_coinciden(cmd) -> None:
     montar, _ = cmd
-    c, consola, ruta, _ = montar(LEGACY_ADMIN, [MASTER, "clave-alice-1", "otra-distinta-9"])
+    c, consola, ruta, _ = montar(
+        LEGACY_ADMIN, [MASTER, "clave-alice-1", "otra-distinta-9"])
     c.operador(["add", "alice", "operador"])
     assert not ruta.exists()
     assert "No coinciden" in consola.export_text()
@@ -485,7 +489,8 @@ def test_alta_con_claves_que_no_coinciden(cmd) -> None:
 @pytest.mark.parametrize("principal", [OPER, VIEW])
 def test_no_admin_no_gestiona_operadores(cmd, principal: Principal, sub: list[str]) -> None:
     montar, _ = cmd
-    c, consola, ruta, _ = montar(principal, [])  # si pidiera claves, next() fallaría
+    # si pidiera claves, next() fallaría
+    c, consola, ruta, _ = montar(principal, [])
     c.operador(sub)
     assert "denegado" in consola.export_text().lower()
     assert not ruta.exists()
@@ -500,7 +505,8 @@ def test_rol_desconocido(cmd) -> None:
 
 def test_cambiar_rol_y_no_quitarse_a_si_mismo(cmd, tmp_path: Path) -> None:
     montar, _ = cmd
-    c, _, ruta, _ = montar(LEGACY_ADMIN, [MASTER, "clave-alice-1", "clave-alice-1"])
+    c, _, ruta, _ = montar(
+        LEGACY_ADMIN, [MASTER, "clave-alice-1", "clave-alice-1"])
     c.operador(["add", "alice", "observador"])
     st = OperatorStore(ruta, _hash, _verify)
     # Tras el alta el admin es un operador registrado; su hash es el real de auth,
@@ -528,11 +534,10 @@ def test_lista_y_yo_son_libres_para_todos(cmd) -> None:
     assert "bob" in out and "observador" in out
 
 
-# ── despachador de Main ──────────────────────────────────────────────────
 def _despachar(principal: Principal | None, entrada: str, tmp_path: Path):
     try:
         import Main
-    except Exception as e:  # pragma: no cover - dependencias del entorno
+    except Exception as e:
         pytest.skip(f"Main no importable aquí: {e}")
     ctl, consola, _ = _acceso(principal)
     llamadas: list[list[str]] = []
@@ -556,7 +561,8 @@ def test_despachador_bloquea_soc_stop(tmp_path: Path, principal) -> None:
 
 
 def test_despachador_deja_pasar_y_audita_al_admin(tmp_path: Path) -> None:
-    _, llamadas, _, auditoria = _despachar(ADMIN, "soc desbloquear 1.2.3.4", tmp_path)
+    _, llamadas, _, auditoria = _despachar(
+        ADMIN, "soc desbloquear 1.2.3.4", tmp_path)
     assert llamadas == [["desbloquear", "1.2.3.4"]]
     assert any("ip.unblock" in m for m in auditoria)
 
@@ -565,4 +571,3 @@ def test_despachador_no_estorba_lo_libre(tmp_path: Path) -> None:
     _, llamadas, consola, auditoria = _despachar(VIEW, "soc status", tmp_path)
     assert llamadas == [["status"]] and auditoria == []
     assert "denegado" not in consola.export_text().lower()
-

@@ -59,7 +59,7 @@ _SOC_ALIASES: Final = {
     "stop": Permission.SOC_STOP, "detener": Permission.SOC_STOP, "off": Permission.SOC_STOP,
     "desbloquear": Permission.IP_UNBLOCK, "unblock": Permission.IP_UNBLOCK,
 }
-_OFFENSIVE_CMDS: Final = frozenset({"phishing", "ducky", "eviltwin", "btjam"})
+_OFFENSIVE_CMDS: Final = frozenset({"phishing", "ducky", "eviltwin"})
 _OPERADOR_ADMIN_SUBS: Final = frozenset(
     {"add", "agregar", "remove", "quitar", "rol", "role", "reset", "desactivar", "activar"})
 

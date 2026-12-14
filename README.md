@@ -19,7 +19,7 @@ Sin GUI, sin mouse: Python, hardware RF y un teclado.
 
 ## Contenido
 
-[Vista previa](#vista-previa) · [¿Qué es?](#qué-es) · [Características](#características) · [Arquitectura](#arquitectura) · [Instalación](#instalación) · [Comandos](#comandos) · [Tactical SOC](#tactical-soc-en-detalle) · [CLI forense](#cli-forense) · [Seguridad](#seguridad) · [Hardware](#hardware-objetivo) · [Desarrollo](#desarrollo-y-pruebas) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md) · [Uso responsable y licencia](#uso-responsable-y-licencia)
+[Vista previa](#vista-previa) · [¿Qué es?](#qué-es) · [Características](#características) · [Arquitectura](#arquitectura) · [Instalación](#instalación) · [Comandos](#comandos) · [Tactical SOC](#tactical-soc-en-detalle) · [Roles y acceso](#roles-y-control-de-acceso) · [CLI forense](#cli-forense) · [Seguridad](#seguridad) · [Hardware](#hardware-objetivo) · [Desarrollo](#desarrollo-y-pruebas) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md) · [Uso responsable y licencia](#uso-responsable-y-licencia)
 
 ---
 
@@ -62,6 +62,10 @@ Anubis OS no es un *wrapper* de Kali. Tiene su propio ciclo de autenticación, s
 
 - **Tactical SOC (SOAR):** detecta ataques en tiempo real, responde de forma autónoma y bloquea al atacante en el firewall del kernel (nftables, con caducidad y anti-flapping).
 - **Cadena de custodia criptográfica:** cada artefacto se hashea, se firma con Ed25519 y se registra en un log encadenado, de modo que cualquier alteración posterior sea detectable.
+- **Roles y control de acceso:** tres niveles de operador (admin, operador, observador); los comandos sensibles se verifican en un único punto de despacho antes de ejecutarse.
+- **Recuperación del vault:** una llave de recuperación de un solo uso permite restablecer la passphrase del vault sin perder la evidencia cifrada que ya tenías.
+- **Cifrado AES-256-GCM** en el módulo de seguridad, con detección automática de archivos cifrados con el esquema anterior (sin necesidad de migrarlos a mano).
+- **Auditoría continua:** `pip-audit` y `bandit` corren en cada push y cada lunes en el CI; las excepciones a una vulnerabilidad conocida caducan solas si no se revisan.
 
 Corre en la uConsole, en Kali / Debian, en Termux (Android) y en Docker.
 
@@ -112,6 +116,8 @@ Main.py (ApexSentinel)
 │   ├── evidence_bridge.py   ← firma criptográfica y cadena de custodia
 │   ├── forensic_bridge.py   ← monitor de integridad del sistema (baseline)
 │   ├── auth.py              ← bcrypt · lockout persistente
+│   ├── roles.py             ← roles de operador y permisos por comando (RBAC)
+│   ├── Security.py          ← cifrado AES-256-GCM de archivos sensibles
 │   ├── GestorProyectos.py   ← workspaces de operación · evidencias
 │   ├── PluginSystem.py      ← plugins de terceros · hot-reload
 │   ├── sentinel_ui.py       ← componentes Rich reutilizables
@@ -191,6 +197,7 @@ Escribe `help` (o `?`) dentro de Sentinel para ver el menú completo. Resumen:
 | `status` | Estado del sistema y módulos cargados |
 | `logs` · `hora` · `files` | Historial de eventos · hora · explorar directorio |
 | `power` · `temp` · `bat` · `throttle on\|off` | Energía, temperatura, batería y *throttling* |
+| `operador ...` | Gestión de operadores y roles (ver [detalle](#roles-y-control-de-acceso)) |
 | `clear` / `cls` · `exit` | Limpiar pantalla · cerrar Sentinel |
 
 ### SOC (respuesta autónoma)
@@ -289,6 +296,31 @@ soc desbloquear --todo         # quitar todas (pide confirmación)
 
 También puedes inspeccionarlos con nftables: `sudo nft list set inet sentinel_soc bloqueadas_v4`.
 
+## Roles y control de acceso
+
+Cada operador tiene un rol, y cada comando sensible pide un permiso concreto antes de ejecutarse. La verificación ocurre en un único punto del despachador, no repartida por los comandos.
+
+| Rol | Puede |
+|---|---|
+| `admin` | Todo, incluida la gestión de operadores |
+| `operador` | Iniciar el SOC (`soc start`) y usar las herramientas ofensivas (`phishing`, `ducky`, `eviltwin`) |
+| `observador` | Solo comandos de lectura (`status`, `logs`, `soc status`…) |
+
+Permisos existentes: iniciar y detener el SOC, desbloquear IP, aprobar plugins, usar herramientas ofensivas, borrado de emergencia (`panic`) y gestionar operadores. Un `admin` nunca puede quedar sin reemplazo: el sistema rechaza eliminar, desactivar o quitarle el rol al último administrador activo.
+
+```text
+operador lista                  # operadores existentes y su rol
+operador yo                     # tu propio operador y rol
+operador add op-nuevo operador  # crear uno nuevo (admin)
+operador rol op-nuevo admin     # cambiar su rol (admin)
+operador passwd                 # cambiar tu propia contraseña
+operador reset op-nuevo         # restablecer la de alguien más (admin)
+operador desactivar op-nuevo    # desactivar sin borrar (admin)
+operador quitar op-nuevo        # eliminar (admin)
+```
+
+Cambiar el rol, quitar, (des)activar o restablecer la contraseña de alguien pide volver a autenticarte primero. En modo no interactivo (systemd), el operador se toma de la variable `SENTINEL_OPERATOR`, bajo la premisa de que quien controla el entorno del proceso ya controla el equipo.
+
 ## CLI forense
 
 El núcleo forense (`src/sentinel`) incluye su propia CLI para firmar, cifrar y empaquetar evidencia:
@@ -308,15 +340,35 @@ python -m sentinel.cli verify evidencia.sae --operator operator.pub
 
 Otros comandos: `show-operator`, `status`, `report`. La llave privada se guarda en el *keyring* del sistema; la passphrase del vault debe tener al menos 16 caracteres. Para amenazas y modelo de datos, consulta [`docs/forensics`](docs/forensics).
 
+### Si pierdes la passphrase del vault
+
+La llave real de cifrado no depende solo de la passphrase: también se envuelve con una llave de recuperación de un solo uso, generada aparte.
+
+```bash
+python -m sentinel.cli vault-recovery-create --workspace ./workspace
+# Se muestra UNA sola vez. Guárdala fuera del equipo (no queda guardada en ningún lado).
+
+python -m sentinel.cli vault-recover --workspace ./workspace
+# Pide la llave de recuperación y una passphrase nueva; la evidencia cifrada no se toca.
+
+python -m sentinel.cli vault-backup --workspace ./workspace --dest /ruta/segura/vault.json
+# Copia de las llaves envueltas (no de la evidencia), por si el workspace se pierde.
+```
+
+Sin la llave de recuperación guardada de antemano, perder la passphrase sí vuelve a significar perder la evidencia: créala apenas termines `vault-setup`.
+
 ## Seguridad
 
 - **bcrypt** con *salt* autogenerado; migra desde SHA-256 legacy en el primer login.
 - **Lockout persistente** entre sesiones.
-- **Argon2id + AES-GCM:** cifrado de evidencia en reposo.
+- **Roles por operador (RBAC):** admin / operador / observador; los comandos sensibles se verifican en un único punto antes de ejecutarse, y nunca puede quedar el sistema sin un administrador activo.
+- **Argon2id + AES-GCM:** cifrado del vault de evidencia en reposo, con llave de recuperación de un solo uso para no perder la evidencia si se pierde la passphrase.
+- **AES-256-GCM** en el módulo de seguridad general (`core/Security.py`), con detección automática de archivos cifrados con el esquema anterior.
 - **Firmas Ed25519:** autenticidad e integridad de la evidencia capturada.
 - **Cadena de custodia (hash-chain):** registro que delata cualquier alteración.
 - **Auto-lockdown:** si el sistema se compromete, se congela y bloquea comandos.
 - **Modo systemd:** autenticación no interactiva para arranque desatendido.
+- **Auditoría continua:** `pip-audit` (dependencias) y `bandit` (código) corren en cada push y una vez por semana en el CI; ver [`CRYPTO.md`](CRYPTO.md) para el detalle del cifrado.
 
 Para reportar una vulnerabilidad, lee [`security.md`](security.md).
 
@@ -343,8 +395,11 @@ pip install -e ".[all]"
 | `make test-hardware` | Pruebas que requieren hardware |
 | `make lint` · `make typecheck` | Ruff · tipos |
 | `make format` | Corrige y formatea con Ruff |
+| `make audit` | Dependencias (`pip-audit`) + código (`bandit`) |
 | `make check` | Lint + tipos + pruebas (equivalente al CI) |
 | `make run` | Arrancar Sentinel |
+
+La batería de pruebas corre sin hardware ni red real (RTL-SDR y SDR se simulan con `MockSDR`).
 
 ## Roadmap
 
@@ -363,6 +418,11 @@ pip install -e ".[all]"
 - [x] `AsyncRuntime` compartido para el CM4
 - [x] Radar Wi-Fi renovado (canvas Braille, barrido animado y panel lateral)
 - [x] Docker para entornos de prueba
+- [x] Roles de operador (admin / operador / observador) con verificación centralizada de permisos
+- [x] Recuperación del vault con llave de un solo uso (ya no se pierde la evidencia por perder la passphrase)
+- [x] Migración a AES-256-GCM en `core/Security.py`, compatible con archivos cifrados previamente
+- [x] Auditoría de dependencias y código en el CI (`pip-audit`, `bandit`), con excepciones que caducan solas
+- [x] Batería de pruebas reparada por completo (cientos de pruebas que arrastraban nombres y rutas desactualizadas)
 
 **En progreso**
 

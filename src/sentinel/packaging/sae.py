@@ -157,7 +157,7 @@ def _read_artifact_manifest(directory: Path) -> dict[str, Any]:
         raise SAEPackError(f"artifact manifest missing: {p}")
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
         raise SAEPackError(f"invalid artifact manifest {p}: {e}") from e
     if not isinstance(data, dict):
         raise SAEPackError(f"artifact manifest {p} is not a dict")
