@@ -45,17 +45,19 @@ def parse_ignores(text: str) -> list[Ignore]:
         parts = [p.strip() for p in line.split("|")]
         if len(parts) != 3 or not all(parts):
             raise AuditConfigError(
-                f"línea {n}: usa 'ID | AAAA-MM-DD | motivo' (los tres campos son obligatorios)")
+                f"línea {n}: usa 'ID | AAAA-MM-DD | motivo' (los tres campos son obligatorios)"
+            )
         try:
             expires = date.fromisoformat(parts[1])
         except ValueError as e:
-            raise AuditConfigError(
-                f"línea {n}: fecha inválida '{parts[1]}'") from e
+            raise AuditConfigError(f"línea {n}: fecha inválida '{parts[1]}'") from e
         out.append(Ignore(parts[0], expires, parts[2]))
     return out
 
 
-def split_ignores(ignores: list[Ignore], today: date) -> tuple[list[Ignore], list[Ignore]]:
+def split_ignores(
+    ignores: list[Ignore], today: date
+) -> tuple[list[Ignore], list[Ignore]]:
     vigentes = [i for i in ignores if i.expires >= today]
     return vigentes, [i for i in ignores if i.expires < today]
 
@@ -80,12 +82,27 @@ def resolve(project_dir: Path, extras: list[str]) -> list[str]:
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "report.json"
         proc = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--dry-run", "--ignore-installed",
-             "--quiet", "--report", str(report), spec],
-            capture_output=True, text=True, check=False)
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "--dry-run",
+                "--ignore-installed",
+                "--quiet",
+                "--report",
+                str(report),
+                spec,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         if proc.returncode != 0 or not report.exists():
             raise AuditConfigError(
-                "no se pudieron resolver las dependencias:\n" + proc.stderr.strip()[-1500:])
+                "no se pudieron resolver las dependencias:\n"
+                + proc.stderr.strip()[-1500:]
+            )
         return pins_from_report(json.loads(report.read_text(encoding="utf-8")))
 
 
@@ -93,8 +110,19 @@ def run_pip_audit(pins: list[str], ignore_ids: list[str]) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         req = Path(tmp) / "requirements.txt"
         req.write_text("\n".join(pins) + "\n", encoding="utf-8")
-        cmd = [sys.executable, "-m", "pip_audit", "-r", str(req), "--no-deps",
-               "--disable-pip", "--progress-spinner", "off", "--desc", "off"]
+        cmd = [
+            sys.executable,
+            "-m",
+            "pip_audit",
+            "-r",
+            str(req),
+            "--no-deps",
+            "--disable-pip",
+            "--progress-spinner",
+            "off",
+            "--desc",
+            "off",
+        ]
         for vid in ignore_ids:
             cmd += ["--ignore-vuln", vid]
         return subprocess.run(cmd, check=False).returncode
@@ -109,14 +137,19 @@ def main(argv: list[str] | None = None) -> int:
     try:
         data = tomllib.loads(args.pyproject.read_text(encoding="utf-8"))
         ignores = parse_ignores(
-            args.ignores.read_text(encoding="utf-8") if args.ignores.exists() else "")
+            args.ignores.read_text(encoding="utf-8") if args.ignores.exists() else ""
+        )
         vigentes, caducadas = split_ignores(ignores, date.today())
         if caducadas:
             for i in caducadas:
-                print(f"EXCEPCIÓN CADUCADA: {i.vuln_id} (venció {i.expires}): {i.reason}",
-                      file=sys.stderr)
-            print("Revisa cada una: actualiza la dependencia o renueva la fecha con motivo.",
-                  file=sys.stderr)
+                print(
+                    f"EXCEPCIÓN CADUCADA: {i.vuln_id} (venció {i.expires}): {i.reason}",
+                    file=sys.stderr,
+                )
+            print(
+                "Revisa cada una: actualiza la dependencia o renueva la fecha con motivo.",
+                file=sys.stderr,
+            )
             return 2
         extras = audited_extras(data)
         pins = resolve(args.pyproject.parent, extras)
@@ -124,11 +157,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
 
-    print(
-        f"Auditando {len(pins)} paquetes (base + extras: {', '.join(extras)})")
+    print(f"Auditando {len(pins)} paquetes (base + extras: {', '.join(extras)})")
     for i in vigentes:
-        print(
-            f"  excepción vigente hasta {i.expires}: {i.vuln_id} — {i.reason}")
+        print(f"  excepción vigente hasta {i.expires}: {i.vuln_id} — {i.reason}")
     return run_pip_audit(pins, [i.vuln_id for i in vigentes])
 
 

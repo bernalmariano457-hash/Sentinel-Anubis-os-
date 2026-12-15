@@ -29,6 +29,7 @@ try:
         sosfilt,
         sosfiltfilt,
     )
+
     _SCIPY_OK = True
 except ImportError:
     pass
@@ -36,6 +37,7 @@ except ImportError:
 _PILLOW_OK = False
 try:
     from PIL import Image
+
     _PILLOW_OK = True
 except ImportError:
     pass
@@ -43,6 +45,7 @@ except ImportError:
 _APT3_OK = False
 try:
     import apt3
+
     _APT3_OK = True
 except ImportError:
     pass
@@ -59,13 +62,51 @@ APT_PIXELS_LINE = 2080
 APT_SYNC_FREQ = 2400.0
 APT_SAMPLES_LINE = APT_AUDIO_RATE // APT_LINE_RATE
 
-_A_IMG_S, _A_IMG_E = 86,  995
+_A_IMG_S, _A_IMG_E = 86, 995
 _B_IMG_S, _B_IMG_E = 1126, 2035
 
 _SYNC_A = np.array(
-    [0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1,
-     0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1,
-     0, 0, 1, 1, 0, 0, 1],
+    [
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+    ],
     dtype=np.float32,
 )
 
@@ -92,9 +133,9 @@ _TLE_FALLBACK: dict[str, tuple[str, str]] = {
 class AFC:
     def __init__(
         self,
-        sample_rate:  int,
-        center_freq:  float,
-        alpha:        float = 0.05,
+        sample_rate: int,
+        center_freq: float,
+        alpha: float = 0.05,
     ) -> None:
         self.sample_rate = sample_rate
         self.center_freq = center_freq
@@ -108,8 +149,7 @@ class AFC:
         freq = np.fft.fftshift(np.fft.fftfreq(n, 1.0 / self.sample_rate))
         mask = np.abs(freq) < 5000
         peak = float(freq[mask][np.argmax(spec[mask])])
-        self._offset_hz = (1 - self.alpha) * \
-            self._offset_hz + self.alpha * peak
+        self._offset_hz = (1 - self.alpha) * self._offset_hz + self.alpha * peak
         return self._offset_hz
 
     def correct(self, iq: np.ndarray) -> np.ndarray:
@@ -118,12 +158,9 @@ class AFC:
             self._sample_offset += n
             return iq
 
-        t = (np.arange(n, dtype=np.float64) +
-             self._sample_offset) / self.sample_rate
+        t = (np.arange(n, dtype=np.float64) + self._sample_offset) / self.sample_rate
         self._sample_offset += n
-        rot = np.exp(
-            1j * 2.0 * math.pi * (-self._offset_hz) * t
-        ).astype(np.complex64)
+        rot = np.exp(1j * 2.0 * math.pi * (-self._offset_hz) * t).astype(np.complex64)
         return (iq * rot).astype(np.complex64)
 
 
@@ -133,7 +170,7 @@ class SyncPLL:
         self._omega0 = 2 * math.pi * APT_SYNC_FREQ / audio_rate
         bw = 50.0 / audio_rate
         self._kp = 4 * bw * math.sqrt(2)
-        self._ki = 4 * bw ** 2
+        self._ki = 4 * bw**2
         self._phase = 0.0
         self._freq = self._omega0
         self._integr = 0.0
@@ -180,9 +217,7 @@ class SyncPLL:
 
         if _SCIPY_OK:
             try:
-                sos = butter(
-                    4, 20.0 / (self.audio_rate / 2), btype="low", output="sos"
-                )
+                sos = butter(4, 20.0 / (self.audio_rate / 2), btype="low", output="sos")
                 env = sosfilt(sos, env).astype(np.float32)
             except Exception:
                 pass
@@ -197,24 +232,20 @@ class SyncPLL:
         return _find_peaks_fast(corr, thr, min_sep)
 
 
-def _find_peaks_fast(
-    arr: np.ndarray, threshold: float, min_sep: int
-) -> list[int]:
+def _find_peaks_fast(arr: np.ndarray, threshold: float, min_sep: int) -> list[int]:
     peaks: list[int] = []
     last = -min_sep
     w = min_sep // 4
     for i in range(len(arr)):
         if arr[i] >= threshold and (i - last) >= min_sep:
-            seg = arr[max(0, i - w): i + w + 1]
+            seg = arr[max(0, i - w) : i + w + 1]
             if arr[i] >= float(np.max(seg)):
                 peaks.append(i)
                 last = i
     return peaks
 
 
-def _resample_2stage(
-    arr: np.ndarray, src_rate: int, dst_rate: int
-) -> np.ndarray:
+def _resample_2stage(arr: np.ndarray, src_rate: int, dst_rate: int) -> np.ndarray:
     if src_rate == dst_rate:
         return arr.astype(np.float32)
 
@@ -227,15 +258,14 @@ def _resample_2stage(
         ).astype(np.float32)
 
     from math import gcd
+
     g = gcd(src_rate, dst_rate)
     up = dst_rate // g
     down = src_rate // g
 
     if max(up, down) <= 500:
         try:
-            return resample_poly(
-                arr.astype(np.float32), up, down
-            ).astype(np.float32)
+            return resample_poly(arr.astype(np.float32), up, down).astype(np.float32)
         except Exception:
             pass
 
@@ -258,9 +288,9 @@ def _resample_2stage(
         down = src_rate // g
         if max(up, down) <= 500:
             try:
-                return resample_poly(
-                    arr.astype(np.float32), up, down
-                ).astype(np.float32)
+                return resample_poly(arr.astype(np.float32), up, down).astype(
+                    np.float32
+                )
             except Exception:
                 pass
         n = int(len(arr) * dst_rate / src_rate)
@@ -298,9 +328,9 @@ def _stretch_contrast(
     hi = float(np.percentile(img, p_hi))
     if hi - lo < 1.0:
         return img
-    return np.clip(
-        (img.astype(np.float32) - lo) / (hi - lo) * 255.0, 0, 255
-    ).astype(np.uint8)
+    return np.clip((img.astype(np.float32) - lo) / (hi - lo) * 255.0, 0, 255).astype(
+        np.uint8
+    )
 
 
 def _block_average(img: np.ndarray, cols: int, rows: int) -> np.ndarray:
@@ -310,7 +340,9 @@ def _block_average(img: np.ndarray, cols: int, rows: int) -> np.ndarray:
     rows_out = h // bh
     cols_out = w // bw
     cropped = img[: rows_out * bh, : cols_out * bw]
-    return cropped.reshape(rows_out, bh, cols_out, bw).mean(axis=(1, 3)).astype(np.uint8)
+    return (
+        cropped.reshape(rows_out, bh, cols_out, bw).mean(axis=(1, 3)).astype(np.uint8)
+    )
 
 
 class APTLineDecoder:
@@ -330,13 +362,9 @@ class APTLineDecoder:
         mn, mx = float(np.min(pixels)), float(np.max(pixels))
         if mx - mn < 1e-6:
             return np.zeros(APT_PIXELS_LINE, dtype=np.uint8)
-        return np.clip(
-            (pixels - mn) / (mx - mn) * 255.0, 0, 255
-        ).astype(np.uint8)
+        return np.clip((pixels - mn) / (mx - mn) * 255.0, 0, 255).astype(np.uint8)
 
-    def channels(
-        self, px: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray]:
+    def channels(self, px: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         return px[_A_IMG_S:_A_IMG_E], px[_B_IMG_S:_B_IMG_E]
 
 
@@ -356,14 +384,12 @@ class TerminalRenderer:
         self.console.rule("[bold cyan]Canal A — Visible / IR[/bold cyan]")
         self._draw(img_a, "A", thermal=False)
         if img_b is not None and img_b.size > 0:
-            self.console.rule(
-                "[bold yellow]Canal B — IR Térmico 10.8 µm[/bold yellow]")
+            self.console.rule("[bold yellow]Canal B — IR Térmico 10.8 µm[/bold yellow]")
             self._draw(img_b, "B", thermal=True)
 
-    def _draw(
-        self, img: np.ndarray, label: str, thermal: bool = False
-    ) -> None:
+    def _draw(self, img: np.ndarray, label: str, thermal: bool = False) -> None:
         from rich.text import Text
+
         if img.ndim != 2 or img.shape[0] == 0:
             self.console.print(f"[dim]Canal {label}: sin datos[/dim]")
             return
@@ -397,7 +423,7 @@ class TerminalRenderer:
 
 
 class TLEManager:
-    _cache:    ClassVar[dict[str, tuple[str, str]]] = {}
+    _cache: ClassVar[dict[str, tuple[str, str]]] = {}
     _cache_ts: float = 0.0
     _TTL = 3600 * 6
 
@@ -436,7 +462,8 @@ class TLEManager:
 class PassCalculator:
     @staticmethod
     def next_passes(
-        lat: float, lon: float,
+        lat: float,
+        lon: float,
         alt_m: float = 0.0,
         n: int = 5,
         horizon_deg: float = 5.0,
@@ -466,8 +493,12 @@ class PassCalculator:
                 t = now.timestamp() + step_s
                 dt = datetime.fromtimestamp(t, tz=UTC)
                 jd, fr = jday(
-                    dt.year, dt.month, dt.day,
-                    dt.hour, dt.minute, dt.second + dt.microsecond / 1e6,
+                    dt.year,
+                    dt.month,
+                    dt.day,
+                    dt.hour,
+                    dt.minute,
+                    dt.second + dt.microsecond / 1e6,
                 )
                 e, r, _ = sat.sgp4(jd, fr)
                 if e != 0:
@@ -482,16 +513,17 @@ class PassCalculator:
                     max_elev = max(max_elev, elev)
                 elif elev <= horizon_deg and in_pass:
                     in_pass = False
-                    dt_start = datetime.fromtimestamp(
-                        pass_start, tz=UTC)
-                    passes.append({
-                        "satellite":  sat_name,
-                        "freq_mhz":   NOAA_SATELLITES[sat_name] / 1e6,
-                        "start_utc":  dt_start.strftime("%H:%M:%S UTC"),
-                        "max_elev":   round(max_elev, 1),
-                        "timestamp":  pass_start,
-                        "duration_s": int(t - pass_start),
-                    })
+                    dt_start = datetime.fromtimestamp(pass_start, tz=UTC)
+                    passes.append(
+                        {
+                            "satellite": sat_name,
+                            "freq_mhz": NOAA_SATELLITES[sat_name] / 1e6,
+                            "start_utc": dt_start.strftime("%H:%M:%S UTC"),
+                            "max_elev": round(max_elev, 1),
+                            "timestamp": pass_start,
+                            "duration_s": int(t - pass_start),
+                        }
+                    )
                     break
 
         passes.sort(key=lambda x: x.get("timestamp", 9e99))
@@ -500,7 +532,8 @@ class PassCalculator:
     @staticmethod
     def _elev(
         r_eci: list,
-        lat_deg: float, lon_deg: float,
+        lat_deg: float,
+        lon_deg: float,
         alt_m: float,
         jd_full: float = 0.0,
     ) -> float:
@@ -508,23 +541,25 @@ class PassCalculator:
             lat = math.radians(lat_deg)
             lon = math.radians(lon_deg)
             Re = 6371.0 + alt_m / 1000.0
-            obs = np.array([
-                Re * math.cos(lat) * math.cos(lon),
-                Re * math.cos(lat) * math.sin(lon),
-                Re * math.sin(lat),
-            ])
+            obs = np.array(
+                [
+                    Re * math.cos(lat) * math.cos(lon),
+                    Re * math.cos(lat) * math.sin(lon),
+                    Re * math.sin(lat),
+                ]
+            )
             gmst = math.fmod(
-                math.radians(
-                    280.46061837 + 360.98564736629 * (jd_full - 2451545.0)
-                ),
+                math.radians(280.46061837 + 360.98564736629 * (jd_full - 2451545.0)),
                 2 * math.pi,
             )
             cg, sg = math.cos(gmst), math.sin(gmst)
-            obs_eci = np.array([
-                obs[0] * cg - obs[1] * sg,
-                obs[0] * sg + obs[1] * cg,
-                obs[2],
-            ])
+            obs_eci = np.array(
+                [
+                    obs[0] * cg - obs[1] * sg,
+                    obs[0] * sg + obs[1] * cg,
+                    obs[2],
+                ]
+            )
             diff = np.array(r_eci) - obs_eci
             dist = float(np.linalg.norm(diff))
             if dist < 1e-6:
@@ -546,13 +581,14 @@ class NOAADecoder:
         rf_cfg = getattr(getattr(sentinel, "rf", None), "cfg", None)
         hw = getattr(rf_cfg, "hardware", None)
 
-        gain = getattr(hw, "gain_db",        49.6)
-        ppm = getattr(hw, "ppm_correction",  0)
-        idx = getattr(hw, "device_index",    0)
+        gain = getattr(hw, "gain_db", 49.6)
+        ppm = getattr(hw, "ppm_correction", 0)
+        idx = getattr(hw, "device_index", 0)
 
         def _factory(freq_hz: float, sample_rate: int) -> Source:
             try:
                 from modules.rf.rf_broker_backend import open_broker_backend
+
                 backend = open_broker_backend(
                     freq_hz=freq_hz,
                     sample_rate=sample_rate,
@@ -571,12 +607,15 @@ class NOAADecoder:
                 return _read
             except Exception as exc:
                 log.warning(
-                    "NOAADecoder: broker no disponible (%s) \u2014 null source", exc)
+                    "NOAADecoder: broker no disponible (%s) \u2014 null source", exc
+                )
 
                 def _null() -> None:
                     import time as _t
+
                     _t.sleep(0.1)
                     return None
+
                 return _null
 
         self._rf_factory: SourceFactory = _factory
@@ -584,11 +623,14 @@ class NOAADecoder:
     def menu(self) -> None:
         self.console.print()
         self.console.print(
-            "[bold cyan]╔══════════════════════════════════════╗[/bold cyan]")
+            "[bold cyan]╔══════════════════════════════════════╗[/bold cyan]"
+        )
         self.console.print(
-            "[bold cyan]║   NOAA APT — Imágenes Satelitales    ║[/bold cyan]")
+            "[bold cyan]║   NOAA APT — Imágenes Satelitales    ║[/bold cyan]"
+        )
         self.console.print(
-            "[bold cyan]╚══════════════════════════════════════╝[/bold cyan]")
+            "[bold cyan]╚══════════════════════════════════════╝[/bold cyan]"
+        )
         self.console.print()
 
         opts = list(NOAA_SATELLITES.items())
@@ -633,15 +675,19 @@ class NOAADecoder:
         guardar = (
             Prompt.ask(
                 "[bold cyan][?] ¿Guardar PNG?[/bold cyan]",
-                choices=["s", "n"], default="s",
-            ).strip().lower() != "n"
+                choices=["s", "n"],
+                default="s",
+            )
+            .strip()
+            .lower()
+            != "n"
         )
 
         self.decode(freq_hz, duracion, sat_name=sat_name, save_png=guardar)
 
     def decode(
         self,
-        freq_hz:  float,
+        freq_hz: float,
         duration: int = 120,
         sat_name: str = "NOAA",
         save_png: bool = True,
@@ -653,15 +699,14 @@ class NOAADecoder:
             "[dim]  Ctrl+C detiene la captura y procesa el buffer acumulado[/dim]\n"
         )
 
-        audio_buf:   list[np.ndarray] = []
+        audio_buf: list[np.ndarray] = []
         actual_rate: int = APT_AUDIO_RATE
 
         try:
             from modules.rf.rf_config import DemodConfig
             from modules.rf.rf_demod import Demodulator
 
-            cfg = DemodConfig(
-                mode="wfm", audio_rate=APT_AUDIO_RATE, volume=1.0)
+            cfg = DemodConfig(mode="wfm", audio_rate=APT_AUDIO_RATE, volume=1.0)
             demod = Demodulator(cfg, sample_rate=2_048_000)
             actual_rate = demod.audio_rate_actual
             afc = AFC(sample_rate=2_048_000, center_freq=freq_hz)
@@ -681,8 +726,7 @@ class NOAADecoder:
                     afc.estimate_offset(
                         np.frombuffer(iq, dtype=np.uint8).astype(np.float32)
                     )
-                    iq_arr = np.frombuffer(
-                        iq, dtype=np.uint8).view(np.complex64)
+                    iq_arr = np.frombuffer(iq, dtype=np.uint8).view(np.complex64)
                     iq_cor = afc.correct(iq_arr)
 
                     audio = demod.demodulate(iq_cor)
@@ -706,8 +750,7 @@ class NOAADecoder:
             log.exception("Error captura NOAA")
 
         if not audio_buf:
-            self.console.print(
-                "[red][!] Buffer vacío — sin señal capturada.[/red]")
+            self.console.print("[red][!] Buffer vacío — sin señal capturada.[/red]")
             return None
 
         audio_raw = np.concatenate(audio_buf)
@@ -727,9 +770,9 @@ class NOAADecoder:
 
     def _decode_apt3(
         self,
-        audio:       np.ndarray,
-        sat_name:    str,
-        save_png:    bool,
+        audio: np.ndarray,
+        sat_name: str,
+        save_png: bool,
         on_evidence: Callable[[str, dict | None, None]],
     ) -> Path | None:
         self.console.print("[dim]  Backend: apt3[/dim]")
@@ -752,13 +795,12 @@ class NOAADecoder:
 
     def _decode_native(
         self,
-        audio:       np.ndarray,
-        sat_name:    str,
-        save_png:    bool,
+        audio: np.ndarray,
+        sat_name: str,
+        save_png: bool,
         on_evidence: Callable[[str, dict | None, None]],
     ) -> Path | None:
-        self.console.print(
-            "[dim]  Backend: nativo (PLL sync + AM demod)[/dim]")
+        self.console.print("[dim]  Backend: nativo (PLL sync + AM demod)[/dim]")
 
         with self.console.status("[cyan]PLL — buscando pulsos de sync…[/cyan]"):
             positions = self._pll.find_line_starts(audio)
@@ -776,7 +818,8 @@ class NOAADecoder:
                 line_segments.append(audio[pos:end])
 
         self.console.print(
-            f"[green][+] {len(line_segments)} líneas sincronizadas[/green]")
+            f"[green][+] {len(line_segments)} líneas sincronizadas[/green]"
+        )
 
         rows_a: list[np.ndarray] = []
         rows_b: list[np.ndarray] = []
@@ -791,8 +834,7 @@ class NOAADecoder:
                 rows_b.append(b)
 
         if not rows_a:
-            self.console.print(
-                "[red][!] No se decodificó ninguna línea.[/red]")
+            self.console.print("[red][!] No se decodificó ninguna línea.[/red]")
             return None
 
         img_a = _stretch_contrast(np.array(rows_a, dtype=np.uint8))
@@ -815,16 +857,16 @@ class NOAADecoder:
 
     def _decode_raw(
         self,
-        audio:       np.ndarray,
-        sat_name:    str,
-        save_png:    bool,
+        audio: np.ndarray,
+        sat_name: str,
+        save_png: bool,
         on_evidence: Callable[[str, dict | None, None]],
     ) -> Path | None:
         rows_a: list[np.ndarray] = []
         rows_b: list[np.ndarray] = []
         off = 0
         while off + APT_SAMPLES_LINE <= len(audio):
-            px = self._decoder.decode(audio[off: off + APT_SAMPLES_LINE])
+            px = self._decoder.decode(audio[off : off + APT_SAMPLES_LINE])
             if px is not None:
                 a, b = self._decoder.channels(px)
                 rows_a.append(a)
@@ -838,8 +880,7 @@ class NOAADecoder:
         img_a = _stretch_contrast(np.array(rows_a, dtype=np.uint8))
         img_b = _stretch_contrast(np.array(rows_b, dtype=np.uint8))
 
-        self.console.print(
-            f"[yellow]  Bruto: {img_a.shape[0]} líneas[/yellow]")
+        self.console.print(f"[yellow]  Bruto: {img_a.shape[0]} líneas[/yellow]")
         self._render.render(img_a, img_b)
         if save_png and _PILLOW_OK:
             return self._save_png(img_a, img_b, sat_name, on_evidence)
@@ -847,9 +888,9 @@ class NOAADecoder:
 
     def _save_png(
         self,
-        img_a:       np.ndarray,
-        img_b:       np.ndarray,
-        sat_name:    str,
+        img_a: np.ndarray,
+        img_b: np.ndarray,
+        sat_name: str,
         on_evidence: Callable[[str, dict | None, None]],
     ) -> Path | None:
         try:
@@ -881,11 +922,14 @@ class NOAADecoder:
             )
 
             if on_evidence is not None:
-                on_evidence("noaa_imagen", {
-                    "paths":     paths,
-                    "canales":   2,
-                    "satellite": sat_name,
-                })
+                on_evidence(
+                    "noaa_imagen",
+                    {
+                        "paths": paths,
+                        "canales": 2,
+                        "satellite": sat_name,
+                    },
+                )
 
             return pa
         except Exception as e:
@@ -897,10 +941,8 @@ class NOAADecoder:
         from rich import box
         from rich.table import Table
 
-        lat_s = Prompt.ask(
-            "[bold cyan][?] Latitud  (ej. 21.48)[/bold cyan]").strip()
-        lon_s = Prompt.ask(
-            "[bold cyan][?] Longitud (ej. -104.89)[/bold cyan]").strip()
+        lat_s = Prompt.ask("[bold cyan][?] Latitud  (ej. 21.48)[/bold cyan]").strip()
+        lon_s = Prompt.ask("[bold cyan][?] Longitud (ej. -104.89)[/bold cyan]").strip()
         try:
             lat, lon = float(lat_s), float(lon_s)
         except ValueError:
@@ -921,11 +963,11 @@ class NOAADecoder:
             return
 
         tbl = Table(title="Próximos Pases NOAA", box=box.ROUNDED)
-        tbl.add_column("Satélite",   style="cyan",   no_wrap=True)
+        tbl.add_column("Satélite", style="cyan", no_wrap=True)
         tbl.add_column("Inicio UTC", style="yellow")
-        tbl.add_column("Elevación",  style="green",  justify="right")
-        tbl.add_column("Duración",   style="white",  justify="right")
-        tbl.add_column("Freq MHz",   style="dim",    justify="right")
+        tbl.add_column("Elevación", style="green", justify="right")
+        tbl.add_column("Duración", style="white", justify="right")
+        tbl.add_column("Freq MHz", style="dim", justify="right")
 
         for p in passes:
             tbl.add_row(

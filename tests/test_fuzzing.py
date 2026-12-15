@@ -11,8 +11,6 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-
-from core.evidence_bridge import register_evidence
 from sentinel import SentinelPackagingError
 from sentinel.integrity.keys import KeyManager, OperatorIdentity
 from sentinel.packaging import sae
@@ -23,20 +21,19 @@ from sentinel.packaging.sae import (
     SAEVerifyError,
 )
 
+from core.evidence_bridge import register_evidence
 
 FUZZ_SETTINGS = settings(
     max_examples=500,
     deadline=None,
-    suppress_health_check=[HealthCheck.too_slow,
-                           HealthCheck.function_scoped_fixture],
+    suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture],
 )
 
 
 FUZZ_SETTINGS_IO = settings(
     max_examples=150,
     deadline=None,
-    suppress_health_check=[HealthCheck.too_slow,
-                           HealthCheck.function_scoped_fixture],
+    suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture],
 )
 
 
@@ -68,8 +65,10 @@ def malicious_strings(draw: st.DrawFn) -> str:
             st.sampled_from(PATH_TRAVERSAL_PAYLOADS),
             st.sampled_from(NULL_AND_CONTROL_PAYLOADS),
             st.text(min_size=0, max_size=200),
-            st.text(alphabet=st.characters(min_codepoint=0,
-                    max_codepoint=0x10FFFF), max_size=100),
+            st.text(
+                alphabet=st.characters(min_codepoint=0, max_codepoint=0x10FFFF),
+                max_size=100,
+            ),
             st.text(min_size=5_000, max_size=20_000),  # string gigante
         )
     )
@@ -116,8 +115,7 @@ def malformed_manifest_dict() -> st.SearchStrategy[dict[str, Any]]:
             json_value(),
         ),
         "auxiliary_files": st.one_of(
-            st.lists(malicious_strings(),
-                     max_size=5), json_scalar(), json_value()
+            st.lists(malicious_strings(), max_size=5), json_scalar(), json_value()
         ),
         "signature": st.one_of(json_value(), json_scalar()),
         "details": json_value(),
@@ -134,18 +132,19 @@ def malicious_zip_member_name() -> st.SearchStrategy[str]:
     return st.one_of(
         st.sampled_from(PATH_TRAVERSAL_PAYLOADS),
         st.sampled_from(NULL_AND_CONTROL_PAYLOADS),
-        st.text(alphabet=string.ascii_letters +
-                "/.\\:_-", min_size=1, max_size=60),
+        st.text(alphabet=string.ascii_letters + "/.\\:_-", min_size=1, max_size=60),
     )
 
 
 def _fake_key_manager(operator_id: str = "op-fuzz") -> KeyManager:
     private_key = Ed25519PrivateKey.generate()
     pub_raw = private_key.public_key().public_bytes(
-        encoding=__import__("cryptography.hazmat.primitives.serialization", fromlist=[
-                            "Encoding"]).Encoding.Raw,
-        format=__import__("cryptography.hazmat.primitives.serialization", fromlist=[
-                          "PublicFormat"]).PublicFormat.Raw,
+        encoding=__import__(
+            "cryptography.hazmat.primitives.serialization", fromlist=["Encoding"]
+        ).Encoding.Raw,
+        format=__import__(
+            "cryptography.hazmat.primitives.serialization", fromlist=["PublicFormat"]
+        ).PublicFormat.Raw,
     )
     import base64
     import hashlib
@@ -157,7 +156,9 @@ def _fake_key_manager(operator_id: str = "op-fuzz") -> KeyManager:
         pubkey_fingerprint=hashlib.sha256(pub_raw).hexdigest()[:16],
         created_at="2026-01-01T00:00:00Z",
     )
-    return KeyManager(identity=identity, service="sentinel-anubis-fuzz", _private_key=private_key)
+    return KeyManager(
+        identity=identity, service="sentinel-anubis-fuzz", _private_key=private_key
+    )
 
 
 @pytest.fixture
@@ -167,8 +168,7 @@ def operador_fuzz(monkeypatch: pytest.MonkeyPatch) -> KeyManager:
     km = _fake_key_manager()
     import core.evidence_bridge as eb
 
-    monkeypatch.setattr(eb.KeyManager, "load",
-                        classmethod(lambda cls, *a, **kw: km))
+    monkeypatch.setattr(eb.KeyManager, "load", classmethod(lambda cls, *a, **kw: km))
     return km
 
 
@@ -186,8 +186,7 @@ def test_register_evidence_nunca_lanza_excepcion_no_controlada(
         artefacto = Path(tmp) / "evidencia.bin"
         artefacto.write_bytes(b"contenido de prueba")
 
-        details_dict = details if isinstance(details, dict) else {
-            "valor": details}
+        details_dict = details if isinstance(details, dict) else {"valor": details}
 
         try:
             resultado = register_evidence(
@@ -247,8 +246,11 @@ def test_register_evidence_artifact_type_vacio_o_raro(
 def test_read_artifact_manifest_bytes_arbitrarios(contenido: bytes | str) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
-        datos = contenido.encode(
-            "utf-8", errors="surrogatepass") if isinstance(contenido, str) else contenido
+        datos = (
+            contenido.encode("utf-8", errors="surrogatepass")
+            if isinstance(contenido, str)
+            else contenido
+        )
         (d / "manifest.json").write_bytes(datos)
         try:
             sae._read_artifact_manifest(d)
@@ -315,9 +317,9 @@ def test_unpack_rechaza_zip_slip(nombre_malicioso: str) -> None:
 
         for ruta in base.rglob("*"):
             if ruta.is_file() and ruta != zip_path:
-                assert str(ruta.resolve()).startswith(str(destino.resolve())), (
-                    f"¡Zip Slip real! Se escribió fuera del destino: {ruta}"
-                )
+                assert str(ruta.resolve()).startswith(
+                    str(destino.resolve())
+                ), f"¡Zip Slip real! Se escribió fuera del destino: {ruta}"
 
 
 def test_unpack_rechaza_bomba_de_compresion_por_ratio() -> None:
@@ -332,8 +334,7 @@ def test_unpack_rechaza_bomba_de_compresion_por_ratio() -> None:
             zf.writestr("artifacts/art-x/data.bin", carga_util)
 
         with pytest.raises(SAEUnpackError, match="compression ratio|zip bomb"):
-            sae.unpack(zip_path, destino,
-                       max_total_bytes=10**12, max_ratio=100)
+            sae.unpack(zip_path, destino, max_total_bytes=10**12, max_ratio=100)
 
 
 def test_unpack_rechaza_bomba_de_compresion_por_tamano_total() -> None:
@@ -346,12 +347,10 @@ def test_unpack_rechaza_bomba_de_compresion_por_tamano_total() -> None:
         with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_STORED) as zf:
             for i in range(5):
 
-                zf.writestr(
-                    f"artifacts/art-{i}/data.bin", bytes(range(256)) * 20)
+                zf.writestr(f"artifacts/art-{i}/data.bin", bytes(range(256)) * 20)
 
         with pytest.raises(SAEUnpackError, match="exceeds|total|zip bomb"):
-            sae.unpack(zip_path, destino,
-                       max_total_bytes=1000, max_ratio=10**9)
+            sae.unpack(zip_path, destino, max_total_bytes=1000, max_ratio=10**9)
 
 
 @FUZZ_SETTINGS_IO
@@ -387,7 +386,9 @@ def _construir_sae_con_manifiesto(
 
 @FUZZ_SETTINGS
 @given(manifest_dict=malformed_manifest_dict())
-def test_verify_manifest_json_valido_pero_arbitrario(manifest_dict: dict[str, Any]) -> None:
+def test_verify_manifest_json_valido_pero_arbitrario(
+    manifest_dict: dict[str, Any]
+) -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         zip_path = Path(tmp) / "paquete.sae"
@@ -398,8 +399,7 @@ def test_verify_manifest_json_valido_pero_arbitrario(manifest_dict: dict[str, An
         _construir_sae_con_manifiesto(zip_path, manifest_bytes)
 
         try:
-            reporte = sae.verify(zip_path, operators=None,
-                                 verify_custody_chain=False)
+            reporte = sae.verify(zip_path, operators=None, verify_custody_chain=False)
         except SAEVerifyError:
             return
         except SentinelPackagingError:
@@ -416,13 +416,15 @@ def test_verify_manifest_no_es_json(basura: bytes | str) -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         zip_path = Path(tmp) / "paquete.sae"
-        datos = basura.encode(
-            "utf-8", errors="surrogatepass") if isinstance(basura, str) else basura
+        datos = (
+            basura.encode("utf-8", errors="surrogatepass")
+            if isinstance(basura, str)
+            else basura
+        )
         _construir_sae_con_manifiesto(zip_path, datos)
 
         try:
-            reporte = sae.verify(zip_path, operators=None,
-                                 verify_custody_chain=False)
+            reporte = sae.verify(zip_path, operators=None, verify_custody_chain=False)
             assert reporte.valid is False
         except SAEVerifyError:
             pass
@@ -447,8 +449,7 @@ def test_verify_lista_de_artefactos_arbitraria(entradas: list[Any]) -> None:
             zip_path, json.dumps(manifest_dict).encode("utf-8")
         )
         try:
-            reporte = sae.verify(zip_path, operators=None,
-                                 verify_custody_chain=False)
+            reporte = sae.verify(zip_path, operators=None, verify_custody_chain=False)
         except SAEVerifyError:
             return
         assert isinstance(reporte, sae.SAEVerificationReport)

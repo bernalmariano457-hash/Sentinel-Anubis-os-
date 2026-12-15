@@ -57,9 +57,7 @@ class SentinelRecovery:
             )
         )
 
-        rutas = _expandir_rutas(
-            archivos if archivos is not None else _ARCHIVOS_DEFAULT
-        )
+        rutas = _expandir_rutas(archivos if archivos is not None else _ARCHIVOS_DEFAULT)
 
         if not rutas:
             self._console.print(
@@ -67,10 +65,9 @@ class SentinelRecovery:
             )
             return 0
 
-        tabla = Table(box=box.SIMPLE_HEAD,
-                      header_style="bold cyan", show_edge=False)
+        tabla = Table(box=box.SIMPLE_HEAD, header_style="bold cyan", show_edge=False)
         tabla.add_column("Archivo", style="white", min_width=40)
-        tabla.add_column("Estado",  justify="center", min_width=14)
+        tabla.add_column("Estado", justify="center", min_width=14)
 
         restaurados = 0
         for ruta in rutas:
@@ -88,11 +85,11 @@ class SentinelRecovery:
             self._console.print(
                 f"\n[bold green][+] {restaurados}/{len(rutas)} archivos restaurados.[/bold green]"
             )
-            log.info(
-                f"Recovery: {restaurados}/{len(rutas)} archivos restaurados.")
+            log.info(f"Recovery: {restaurados}/{len(rutas)} archivos restaurados.")
         else:
             self._console.print(
-                "\n[bold red][-] No se restauró ningún archivo.[/bold red]")
+                "\n[bold red][-] No se restauró ningún archivo.[/bold red]"
+            )
             log.warning("Recovery: ningún archivo restaurado.")
 
         return restaurados
@@ -103,6 +100,7 @@ class SentinelRecovery:
 
 if __name__ == "__main__":
     import sys
+
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from core.Security import SecurityModule
 
@@ -111,6 +109,5 @@ if __name__ == "__main__":
 
     sec = SecurityModule(_FakeSentinel())
     recovery = SentinelRecovery(sec)
-    archivos_arg = [Path(a)
-                    for a in sys.argv[1:]] if len(sys.argv) > 1 else None
+    archivos_arg = [Path(a) for a in sys.argv[1:]] if len(sys.argv) > 1 else None
     recovery.ejecutar_rescate(archivos_arg)

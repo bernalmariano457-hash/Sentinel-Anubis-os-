@@ -95,7 +95,9 @@ _INSERT_BARRIDO_SQL: Final[str] = (
     "VALUES (?, ?, ?, ?, ?, ?, ?)"
 )
 
-_STATS_SQL: Final[str] = """
+_STATS_SQL: Final[
+    str
+] = """
     SELECT
         COUNT(*)                 AS total_senales,
         COUNT(DISTINCT freq_mhz) AS freqs_unicas,
@@ -108,7 +110,9 @@ _STATS_SQL: Final[str] = """
     FROM senales
 """
 
-_ACTIVE_FREQS_SQL: Final[str] = """
+_ACTIVE_FREQS_SQL: Final[
+    str
+] = """
     SELECT
         ROUND(freq_mhz, 2) AS freq_mhz,
         COUNT(*)           AS detecciones,
@@ -124,9 +128,17 @@ _ACTIVE_FREQS_SQL: Final[str] = """
 """
 
 _CSV_EXPORT_FIELDS: Final[tuple[str, ...]] = (
-    "timestamp", "freq_mhz", "potencia", "snr_db",
-    "bw_khz", "piso_dbm", "kurtosis", "mod_hint",
-    "banda", "tipo_banda", "hardware",
+    "timestamp",
+    "freq_mhz",
+    "potencia",
+    "snr_db",
+    "bw_khz",
+    "piso_dbm",
+    "kurtosis",
+    "mod_hint",
+    "banda",
+    "tipo_banda",
+    "hardware",
 )
 
 
@@ -234,7 +246,10 @@ class _ThreadLocalConnectionPool:
         for pragma in _WAL_PRAGMAS:
             conn.execute(pragma)
         self._local.conn = conn
-        log.debug("New thread-local connection created for thread %s", threading.current_thread().name)
+        log.debug(
+            "New thread-local connection created for thread %s",
+            threading.current_thread().name,
+        )
         return conn
 
     def release_current_thread(self) -> None:
@@ -283,9 +298,11 @@ class RFDatabase:
         self._migrate_schema_if_needed()
 
     def _migrate_schema_if_needed(self) -> None:
-        row = self._pool.acquire().execute(
-            "SELECT version FROM schema_version WHERE id = 1"
-        ).fetchone()
+        row = (
+            self._pool.acquire()
+            .execute("SELECT version FROM schema_version WHERE id = 1")
+            .fetchone()
+        )
         if row is None:
             return
         stored_version: int = row[0]
@@ -293,7 +310,9 @@ class RFDatabase:
             return
         log.info(
             "Schema migration: v%d -> v%d on %s",
-            stored_version, SCHEMA_VERSION, self._db_path,
+            stored_version,
+            SCHEMA_VERSION,
+            self._db_path,
         )
         with self._pool.transaction() as db:
             if stored_version < 4:
@@ -383,13 +402,19 @@ class RFDatabase:
         horas: int | None = None,
         limit: int = 200,
     ) -> list[dict[str, Any]]:
-        where_clause, params = _build_where_clause(freq_min, freq_max, snr_min, banda, horas)
+        where_clause, params = _build_where_clause(
+            freq_min, freq_max, snr_min, banda, horas
+        )
         params.append(limit)
         # where_clause son fragmentos fijos con "?" y los valores van como parámetros.
-        rows = self._pool.acquire().execute(
-            f"SELECT * FROM senales {where_clause} ORDER BY snr_db DESC LIMIT ?",  # nosec B608
-            params,
-        ).fetchall()
+        rows = (
+            self._pool.acquire()
+            .execute(
+                f"SELECT * FROM senales {where_clause} ORDER BY snr_db DESC LIMIT ?",  # nosec B608
+                params,
+            )
+            .fetchall()
+        )
         return [dict(r) for r in rows]
 
     def iter_senales(
@@ -401,7 +426,9 @@ class RFDatabase:
         horas: int | None = None,
         chunk_size: int = 500,
     ) -> Iterator[dict[str, Any]]:
-        where_clause, params = _build_where_clause(freq_min, freq_max, snr_min, banda, horas)
+        where_clause, params = _build_where_clause(
+            freq_min, freq_max, snr_min, banda, horas
+        )
         cursor = self._pool.acquire().execute(
             f"SELECT * FROM senales {where_clause} ORDER BY snr_db DESC",  # nosec B608
             params,
@@ -415,17 +442,25 @@ class RFDatabase:
     def estadisticas(self) -> dict[str, Any]:
         conn = self._pool.acquire()
         signal_stats = dict(conn.execute(_STATS_SQL).fetchone() or {})
-        signal_stats["escaneos"] = conn.execute("SELECT COUNT(*) FROM escaneos").fetchone()[0]
-        signal_stats["barridos"] = conn.execute("SELECT COUNT(*) FROM barridos").fetchone()[0]
+        signal_stats["escaneos"] = conn.execute(
+            "SELECT COUNT(*) FROM escaneos"
+        ).fetchone()[0]
+        signal_stats["barridos"] = conn.execute(
+            "SELECT COUNT(*) FROM barridos"
+        ).fetchone()[0]
         return signal_stats
 
     def top_senales(self, n: int = 10) -> list[dict[str, Any]]:
-        rows = self._pool.acquire().execute(
-            "SELECT freq_mhz, potencia, snr_db, bw_khz, kurtosis, "
-            "mod_hint, banda, timestamp FROM senales "
-            "ORDER BY snr_db DESC LIMIT ?",
-            (n,),
-        ).fetchall()
+        rows = (
+            self._pool.acquire()
+            .execute(
+                "SELECT freq_mhz, potencia, snr_db, bw_khz, kurtosis, "
+                "mod_hint, banda, timestamp FROM senales "
+                "ORDER BY snr_db DESC LIMIT ?",
+                (n,),
+            )
+            .fetchall()
+        )
         return [dict(r) for r in rows]
 
     def frecuencias_activas(
@@ -433,10 +468,14 @@ class RFDatabase:
         snr_min: float = 10.0,
         horas: int = 24,
     ) -> list[dict[str, Any]]:
-        rows = self._pool.acquire().execute(
-            _ACTIVE_FREQS_SQL,
-            (_hours_ago_iso(horas), snr_min),
-        ).fetchall()
+        rows = (
+            self._pool.acquire()
+            .execute(
+                _ACTIVE_FREQS_SQL,
+                (_hours_ago_iso(horas), snr_min),
+            )
+            .fetchall()
+        )
         return [dict(r) for r in rows]
 
     def limpiar_antiguas(self, dias: int) -> None:
@@ -449,7 +488,9 @@ class RFDatabase:
             ).rowcount
             db.execute("DELETE FROM escaneos WHERE timestamp < ?", (cutoff_ts,))
             db.execute("DELETE FROM barridos WHERE timestamp < ?", (cutoff_ts,))
-        log.info("Purge: %d signals removed (retention > %d days)", deleted_signals, dias)
+        log.info(
+            "Purge: %d signals removed (retention > %d days)", deleted_signals, dias
+        )
         self._pool.acquire().execute("VACUUM")
 
     def exportar_csv(
@@ -464,7 +505,9 @@ class RFDatabase:
         ruta.parent.mkdir(parents=True, exist_ok=True)
         exported = 0
         with ruta.open("w", newline="", encoding="utf-8") as fh:
-            writer = csv.DictWriter(fh, fieldnames=_CSV_EXPORT_FIELDS, extrasaction="ignore")
+            writer = csv.DictWriter(
+                fh, fieldnames=_CSV_EXPORT_FIELDS, extrasaction="ignore"
+            )
             writer.writeheader()
             for row in self.iter_senales(
                 freq_min=freq_min,

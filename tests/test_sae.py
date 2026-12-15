@@ -186,8 +186,7 @@ class TestVerify:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         report = verify(out, operators={"op-alice": alice.identity})
         report.raise_if_invalid()
         assert report.signatures_verified is True
@@ -203,15 +202,12 @@ class TestVerify:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         report = verify(out)
         assert report.valid
         assert report.signatures_verified is False
 
-    def test_missing_file_raises(
-        self, tmp_path: Path
-    ) -> None:
+    def test_missing_file_raises(self, tmp_path: Path) -> None:
         with pytest.raises(SAEVerifyError, match="not found"):
             verify(tmp_path / "nope.sae")
 
@@ -230,8 +226,7 @@ class TestVerify:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         _tamper_member(out, "artifacts/art-1/data.bin", b"TAMPERED")
         report = verify(out)
         assert not report.valid
@@ -247,8 +242,7 @@ class TestVerify:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         with zipfile.ZipFile(out) as zf:
             m = json.loads(zf.read("artifacts/art-1/manifest.json"))
         m["file"]["sha256"] = "0" * 64
@@ -270,8 +264,7 @@ class TestVerify:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         with zipfile.ZipFile(out) as zf:
             m = json.loads(zf.read(MANIFEST_MEMBER))
         m["operator_id"] = "op-evil"
@@ -289,8 +282,7 @@ class TestVerify:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         _tamper_member(out, CUSTODY_MEMBER, b'{"tampered":true}\n')
         report = verify(out)
         codes = {i.code for i in report.issues}
@@ -307,8 +299,7 @@ class TestVerify:
     ) -> None:
         bob = KeyManager.generate("Bob", operator_id="op-bob")
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         report = verify(out, operators={"op-alice": bob.identity})
         codes = {i.code for i in report.issues}
         assert "signature_invalid" in codes
@@ -322,8 +313,7 @@ class TestVerify:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         report = verify(out, operators={})
         codes = {i.code for i in report.issues}
         assert "operator_unknown" in codes
@@ -337,10 +327,14 @@ class TestVerify:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
-        _tamper_member(out, MANIFEST_SIG_MEMBER,
-                       b'{"algorithm":"ed25519","value":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pubkey_fingerprint":"SHA256:' + b"a" * 64 + b'"}')
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
+        _tamper_member(
+            out,
+            MANIFEST_SIG_MEMBER,
+            b'{"algorithm":"ed25519","value":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pubkey_fingerprint":"SHA256:'
+            + b"a" * 64
+            + b'"}',
+        )
         report = verify(out)
         codes = {i.code for i in report.issues}
         assert "signature_mismatch" in codes
@@ -354,8 +348,7 @@ class TestVerify:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         _drop_member(out, MANIFEST_SIG_MEMBER)
         report = verify(out)
         codes = {i.code for i in report.issues}
@@ -373,8 +366,13 @@ class TestVerify:
         tl.write_text('{"events":[]}', encoding="utf-8")
         out = tmp_path / "pkg.sae"
         pack(
-            out, alice, "op-1", [artifact_dir], custody_log_path,
-            timestamp=ts_gps, timeline_path=tl,
+            out,
+            alice,
+            "op-1",
+            [artifact_dir],
+            custody_log_path,
+            timestamp=ts_gps,
+            timeline_path=tl,
         )
         _tamper_member(out, TIMELINE_MEMBER, b'{"events":[1]}')
         report = verify(out)
@@ -390,8 +388,7 @@ class TestVerify:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         report = verify(out, verify_custody_chain=False)
         assert report.valid
 
@@ -406,8 +403,7 @@ class TestUnpack:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         dest = tmp_path / "extracted"
         unpack(out, dest)
         assert (dest / MANIFEST_MEMBER).is_file()
@@ -423,8 +419,7 @@ class TestUnpack:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         dest = tmp_path / "dest"
         dest.mkdir()
         (dest / "existing.txt").write_text("x")
@@ -440,17 +435,14 @@ class TestUnpack:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        pack(out, alice, "op-1", [artifact_dir],
-             custody_log_path, timestamp=ts_gps)
+        pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         dest = tmp_path / "dest"
         dest.mkdir()
         (dest / "existing.txt").write_text("x")
         unpack(out, dest, overwrite=True)
         assert (dest / MANIFEST_MEMBER).is_file()
 
-    def test_rejects_zip_slip(
-        self, tmp_path: Path
-    ) -> None:
+    def test_rejects_zip_slip(self, tmp_path: Path) -> None:
         bad = tmp_path / "evil.sae"
         with zipfile.ZipFile(bad, "w") as zf:
             zf.writestr("../outside.txt", b"pwned")
@@ -477,7 +469,8 @@ class TestUnpack:
             zf.writestr("zeros.bin", b"\x00" * (10 * 1024 * 1024))
         with pytest.raises(SAEUnpackError, match="ratio"):
             unpack(
-                bad, tmp_path / "out",
+                bad,
+                tmp_path / "out",
                 max_total_bytes=100 * 1024 * 1024,
                 max_ratio=50,
             )

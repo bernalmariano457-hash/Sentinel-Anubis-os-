@@ -9,9 +9,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from sentinel import SentinelPackagingError
-from sentinel.custody.log import (
-    CustodyLog,
-)
+from sentinel.custody.log import CustodyLog
 from sentinel.integrity.hashing import canonical_json, hash_file, hash_stream
 from sentinel.integrity.keys import (
     InvalidSignatureError,
@@ -58,6 +56,8 @@ class SAEVerifyError(SAEError):
 
 class SAEUnpackError(SAEError):
     """Extraction failed or was blocked (zip slip, zip bomb, IO)."""
+
+
 @dataclass(frozen=True)
 class SAEArtifactResult:
 
@@ -133,9 +133,11 @@ def _build_package_manifest(
         "time_uncertainty_ms": timestamp.uncertainty_ms,
         "operator_id": operator.identity.operator_id,
         "artifacts": artifact_entries,
-        "custody_log_sha256": sha256_canonical({"bytes": custody_log_bytes.decode("utf-8")})
-        if False
-        else _sha256_bytes(custody_log_bytes),
+        "custody_log_sha256": (
+            sha256_canonical({"bytes": custody_log_bytes.decode("utf-8")})
+            if False
+            else _sha256_bytes(custody_log_bytes)
+        ),
         "custody_entries_count": custody_entries_count,
         "custody_head_hash": custody_head_hash,
         "timeline_sha256": _sha256_bytes(timeline_bytes) if timeline_bytes else None,
@@ -182,7 +184,9 @@ def _artifact_file_names(manifest: dict[str, Any]) -> list[str]:
         for n in aux:
             if isinstance(n, str):
                 names.append(n)
-    if (manifest.get("file") or {}).get("name") == "data.bin" and "data.sigmf-meta" not in names:
+    if (manifest.get("file") or {}).get(
+        "name"
+    ) == "data.bin" and "data.sigmf-meta" not in names:
         names.append("data.sigmf-meta")
     seen: set[str] = set()
     out: list[str] = []
@@ -227,7 +231,8 @@ def pack(
         for name in files:
             if not (d / name).is_file():
                 raise SAEPackError(
-                    f"artifact {manifest['artifact_id']}: missing {name}")
+                    f"artifact {manifest['artifact_id']}: missing {name}"
+                )
         artifact_dirs_resolved.append((d, manifest, files))
 
     for d, manifest, files in artifact_dirs_resolved:
@@ -300,7 +305,9 @@ def pack(
 
     compression = _ZIP_COMPRESSION if compress else _ZIP_STORED
     try:
-        with zipfile.ZipFile(output, "w", compression=compression, allowZip64=True) as zf:
+        with zipfile.ZipFile(
+            output, "w", compression=compression, allowZip64=True
+        ) as zf:
             zf.writestr(MANIFEST_MEMBER, manifest_bytes)
             zf.writestr(MANIFEST_SIG_MEMBER, signature_bytes)
             zf.writestr(CUSTODY_MEMBER, custody_bytes)
@@ -311,8 +318,7 @@ def pack(
             for d, art_manifest, files in artifact_dirs_resolved:
                 aid = art_manifest["artifact_id"]
                 for name in files:
-                    zf.write(
-                        d / name, arcname=f"{ARTIFACTS_PREFIX}{aid}/{name}")
+                    zf.write(d / name, arcname=f"{ARTIFACTS_PREFIX}{aid}/{name}")
     except OSError as e:
         raise SAEPackError(f"cannot write {output}: {e}") from e
 
@@ -363,15 +369,15 @@ def verify(
             manifest = json.loads(zf.read(MANIFEST_MEMBER).decode("utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError) as e:
             issues.append(
-                SAEIssue(code="manifest_invalid",
-                         message=f"cannot parse manifest: {e}")
+                SAEIssue(code="manifest_invalid", message=f"cannot parse manifest: {e}")
             )
             return _finalize(issues, artifact_results, False, None, operators)
 
         if not isinstance(manifest, dict):
             issues.append(
-                SAEIssue(code="manifest_invalid",
-                         message="manifest is not a JSON object")
+                SAEIssue(
+                    code="manifest_invalid", message="manifest is not a JSON object"
+                )
             )
             return _finalize(issues, artifact_results, False, None, operators)
 
@@ -387,12 +393,10 @@ def verify(
             return _finalize(issues, artifact_results, False, package_id, operators)
 
         try:
-            embedded_sig = SignatureBundle.from_dict(
-                manifest.get("signature", {}))
+            embedded_sig = SignatureBundle.from_dict(manifest.get("signature", {}))
         except Exception as e:
             issues.append(
-                SAEIssue(code="signature_missing",
-                         message=f"manifest signature: {e}")
+                SAEIssue(code="signature_missing", message=f"manifest signature: {e}")
             )
             embedded_sig = None
 
@@ -403,8 +407,7 @@ def verify(
                 )
             except Exception as e:
                 issues.append(
-                    SAEIssue(code="signature_sidecar",
-                             message=f"manifest.sig: {e}")
+                    SAEIssue(code="signature_sidecar", message=f"manifest.sig: {e}")
                 )
                 sidecar_sig = None
 
@@ -428,8 +431,7 @@ def verify(
                     )
                 else:
                     try:
-                        verify_package_manifest(
-                            identity, manifest, embedded_sig)
+                        verify_package_manifest(identity, manifest, embedded_sig)
                     except (InvalidSignatureError, ManifestStructureError) as e:
                         issues.append(
                             SAEIssue(
@@ -441,15 +443,15 @@ def verify(
         artifact_entries = manifest.get("artifacts", [])
         if not isinstance(artifact_entries, list):
             issues.append(
-                SAEIssue(code="manifest_invalid",
-                         message="artifacts is not a list")
+                SAEIssue(code="manifest_invalid", message="artifacts is not a list")
             )
             artifact_entries = []
         for entry in artifact_entries:
             if not isinstance(entry, dict):
                 issues.append(
-                    SAEIssue(code="manifest_invalid",
-                             message="artifact entry not an object")
+                    SAEIssue(
+                        code="manifest_invalid", message="artifact entry not an object"
+                    )
                 )
                 continue
             artifact_results.append(
@@ -459,9 +461,7 @@ def verify(
         try:
             custody_bytes = zf.read(CUSTODY_MEMBER)
         except KeyError as e:
-            issues.append(
-                SAEIssue(code="missing_member", message=f"custody.log: {e}")
-            )
+            issues.append(SAEIssue(code="missing_member", message=f"custody.log: {e}"))
             custody_bytes = b""
 
         expected_custody_hash = manifest.get("custody_log_sha256")
@@ -480,7 +480,8 @@ def verify(
         expected_count = manifest.get("custody_entries_count")
         if isinstance(expected_count, int):
             actual_lines = sum(
-                1 for line in custody_bytes.decode("utf-8", errors="replace").splitlines()
+                1
+                for line in custody_bytes.decode("utf-8", errors="replace").splitlines()
                 if line.strip()
             )
             if actual_lines != expected_count:
@@ -523,7 +524,9 @@ def verify(
                 )
             )
 
-    return _finalize(issues, artifact_results, custody_chain_valid, package_id, operators)
+    return _finalize(
+        issues, artifact_results, custody_chain_valid, package_id, operators
+    )
 
 
 def _finalize(
@@ -533,13 +536,8 @@ def _finalize(
     package_id: str | None,
     operators: dict[str, OperatorIdentity] | None,
 ) -> SAEVerificationReport:
-    artifact_ok = all(
-        a.valid for a in artifact_results) if artifact_results else True
-    valid = (
-        not issues
-        and artifact_ok
-        and (custody_chain_valid or True)
-    )
+    artifact_ok = all(a.valid for a in artifact_results) if artifact_results else True
+    valid = not issues and artifact_ok and (custody_chain_valid or True)
     return SAEVerificationReport(
         valid=valid,
         package_id=package_id,
@@ -572,8 +570,7 @@ def _verify_artifact_entry(
             valid=False,
             file_count=0,
             signature_verified=False,
-            issues=(SAEIssue(code="manifest_invalid",
-                    message="bad directory field"),),
+            issues=(SAEIssue(code="manifest_invalid", message="bad directory field"),),
         )
 
     files = entry.get("files", [])
@@ -587,8 +584,7 @@ def _verify_artifact_entry(
     for f in files:
         if not isinstance(f, dict):
             local_issues.append(
-                SAEIssue(code="manifest_invalid",
-                         message="file entry not an object")
+                SAEIssue(code="manifest_invalid", message="file entry not an object")
             )
             continue
         name = f.get("name")
@@ -619,9 +615,7 @@ def _verify_artifact_entry(
             local_issues.append(
                 SAEIssue(
                     code="artifact_hash_mismatch",
-                    message=(
-                        f"{name}: {actual[:16]}... != {expected[:16]}..."
-                    ),
+                    message=(f"{name}: {actual[:16]}... != {expected[:16]}..."),
                     location=member,
                 )
             )
@@ -643,7 +637,10 @@ def _verify_artifact_entry(
     art_manifest: dict[str, Any] | None = None
     if art_manifest_bytes:
         actual_mh = _sha256_bytes(art_manifest_bytes)
-        if isinstance(expected_manifest_hash, str) and actual_mh != expected_manifest_hash:
+        if (
+            isinstance(expected_manifest_hash, str)
+            and actual_mh != expected_manifest_hash
+        ):
             local_issues.append(
                 SAEIssue(
                     code="manifest_hash_mismatch",
@@ -786,8 +783,9 @@ def _verify_optional_member(
             actual = hash_stream(fh)
     except KeyError:
         issues.append(
-            SAEIssue(code="missing_member",
-                     message=f"{member} not in ZIP", location=member)
+            SAEIssue(
+                code="missing_member", message=f"{member} not in ZIP", location=member
+            )
         )
         return
     if actual != expected:
@@ -865,8 +863,7 @@ def _safe_extract_target(base: Path, member: str) -> Path:
     try:
         candidate.relative_to(base)
     except ValueError as e:
-        raise SAEUnpackError(
-            f"ZIP member escapes destination: {member!r}") from e
+        raise SAEUnpackError(f"ZIP member escapes destination: {member!r}") from e
     return candidate
 
 

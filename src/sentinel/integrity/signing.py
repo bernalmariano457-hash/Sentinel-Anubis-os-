@@ -21,8 +21,7 @@ DOMAIN_CUSTODY_ENTRY: Final[bytes] = b"sentinel-anubis:custody-entry:v1:"
 
 
 _MANIFEST_EXCLUDED: Final[frozenset[str]] = frozenset({"signature"})
-_CUSTODY_EXCLUDED: Final[frozenset[str]] = frozenset(
-    {"entry_hash", "signature"})
+_CUSTODY_EXCLUDED: Final[frozenset[str]] = frozenset({"entry_hash", "signature"})
 
 
 class SigningError(SentinelKeyError):
@@ -35,6 +34,8 @@ class SignatureFileError(SigningError):
 
 class ManifestStructureError(SigningError):
     """A manifest is missing required fields or has the wrong type."""
+
+
 def sign_bytes(
     km: KeyManager,
     data: bytes,
@@ -112,8 +113,7 @@ def sign_artifact_manifest(
 
     _require_fields(manifest, ("schema_version", "artifact_id"))
     return km.sign(
-        DOMAIN_MANIFEST_ARTIFACT +
-        canonical_json(_strip(manifest, _MANIFEST_EXCLUDED))
+        DOMAIN_MANIFEST_ARTIFACT + canonical_json(_strip(manifest, _MANIFEST_EXCLUDED))
     )
 
 
@@ -124,8 +124,7 @@ def verify_artifact_manifest(
 ) -> None:
     _require_fields(manifest, ("schema_version", "artifact_id"))
     identity.verify(
-        DOMAIN_MANIFEST_ARTIFACT +
-        canonical_json(_strip(manifest, _MANIFEST_EXCLUDED)),
+        DOMAIN_MANIFEST_ARTIFACT + canonical_json(_strip(manifest, _MANIFEST_EXCLUDED)),
         bundle,
     )
 
@@ -137,8 +136,7 @@ def sign_package_manifest(
 
     _require_fields(manifest, ("schema_version", "package_id"))
     return km.sign(
-        DOMAIN_MANIFEST_PACKAGE +
-        canonical_json(_strip(manifest, _MANIFEST_EXCLUDED))
+        DOMAIN_MANIFEST_PACKAGE + canonical_json(_strip(manifest, _MANIFEST_EXCLUDED))
     )
 
 
@@ -150,8 +148,7 @@ def verify_package_manifest(
 
     _require_fields(manifest, ("schema_version", "package_id"))
     identity.verify(
-        DOMAIN_MANIFEST_PACKAGE +
-        canonical_json(_strip(manifest, _MANIFEST_EXCLUDED)),
+        DOMAIN_MANIFEST_PACKAGE + canonical_json(_strip(manifest, _MANIFEST_EXCLUDED)),
         bundle,
     )
 
@@ -175,8 +172,7 @@ def verify_custody_entry(
 
     _require_fields(entry, ("schema_version", "entry_id", "seq"))
     identity.verify(
-        DOMAIN_CUSTODY_ENTRY +
-        canonical_json(_strip(entry, _CUSTODY_EXCLUDED)),
+        DOMAIN_CUSTODY_ENTRY + canonical_json(_strip(entry, _CUSTODY_EXCLUDED)),
         bundle,
     )
 
@@ -205,8 +201,7 @@ def read_signature(path: Path | str) -> SignatureBundle:
     try:
         return SignatureBundle.from_dict(data)
     except SentinelKeyError as e:
-        raise SignatureFileError(
-            f"invalid signature bundle in {p}: {e}") from e
+        raise SignatureFileError(f"invalid signature bundle in {p}: {e}") from e
 
 
 def sign_file_with_sidecar(
@@ -216,8 +211,7 @@ def sign_file_with_sidecar(
 ) -> Path:
 
     bundle = sign_file(km, path)
-    target = Path(sig_path) if sig_path is not None else Path(
-        str(path) + ".sig")
+    target = Path(sig_path) if sig_path is not None else Path(str(path) + ".sig")
     write_signature(target, bundle)
     return target
 
@@ -241,6 +235,4 @@ def _require_fields(entity: dict[str, Any], fields: tuple[str, ...]) -> None:
         )
     missing = [f for f in fields if f not in entity]
     if missing:
-        raise ManifestStructureError(
-            f"missing required field(s): {', '.join(missing)}"
-        )
+        raise ManifestStructureError(f"missing required field(s): {', '.join(missing)}")

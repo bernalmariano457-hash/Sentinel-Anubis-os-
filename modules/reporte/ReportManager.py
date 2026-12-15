@@ -12,10 +12,14 @@ class ReportManager:
 
     def __init__(self, config=None):
         from rich.console import Console
+
         self.console = Console()
 
-        base = Path(config.workspace) if config and hasattr(
-            config, "workspace") else Path(".")
+        base = (
+            Path(config.workspace)
+            if config and hasattr(config, "workspace")
+            else Path(".")
+        )
         self.archivo_reportes = base / "reportes.txt"
         self.archivo_log = base / "sentinel_activity.log"
 
@@ -48,7 +52,8 @@ class ReportManager:
                     self.console.print("[dim][!] El log está vacío.[/dim]")
             else:
                 self.console.print(
-                    "[yellow][-] No se encontró el archivo de logs.[/yellow]")
+                    "[yellow][-] No se encontró el archivo de logs.[/yellow]"
+                )
         except OSError as e:
             self.console.print(f"[red][!] Error al leer logs: {e}[/red]")
         self.console.rule()
@@ -66,15 +71,16 @@ class ReportManager:
                 fh.write(str(datos))
             fh.write(f"\n{'=' * 50}\n")
         self.console.print(
-            f"[green][+] Hallazgos guardados en {self.archivo_reportes}[/green]")
+            f"[green][+] Hallazgos guardados en {self.archivo_reportes}[/green]"
+        )
 
     # Internos
 
     def _comprimir_y_rotar(self) -> None:
         from core.config import cargar_config
+
         timestamp = time.strftime("%Y%m%d_%H%M%S")
-        nombre_zip = self.archivo_reportes.parent / \
-            f"backup_reportes_{timestamp}.zip"
+        nombre_zip = self.archivo_reportes.parent / f"backup_reportes_{timestamp}.zip"
 
         try:
             cfg = cargar_config()
@@ -83,13 +89,15 @@ class ReportManager:
             password = ""
 
         self.console.print(
-            f"[cyan][*] Comprimiendo reportes en {nombre_zip.name}...[/cyan]")
+            f"[cyan][*] Comprimiendo reportes en {nombre_zip.name}...[/cyan]"
+        )
 
         try:
             if password:
                 cmd = [
                     "zip",
-                    "--password", password,
+                    "--password",
+                    password,
                     str(nombre_zip),
                     str(self.archivo_reportes),
                     str(self.archivo_log),
@@ -117,16 +125,19 @@ class ReportManager:
             )
 
             self.console.print(
-                "[green][+] Backup completado y archivos reiniciados.[/green]")
+                "[green][+] Backup completado y archivos reiniciados.[/green]"
+            )
             self.registrar_evento(
-                "SISTEMA", f"Auto-limpieza ejecutada. Backup: {nombre_zip.name}")
+                "SISTEMA", f"Auto-limpieza ejecutada. Backup: {nombre_zip.name}"
+            )
 
         except subprocess.CalledProcessError as e:
-            self.console.print(
-                f"[red][-] Error en auto-limpieza (zip): {e}[/red]")
+            self.console.print(f"[red][-] Error en auto-limpieza (zip): {e}[/red]")
         except FileNotFoundError:
             self.console.print(
-                "[red][-] 'zip' no encontrado en PATH. Instala con: sudo apt install zip[/red]")
+                "[red][-] 'zip' no encontrado en PATH. Instala con: sudo apt install zip[/red]"
+            )
         except OSError as e:
             self.console.print(
-                f"[red][-] Error al escribir archivos rotados: {e}[/red]")
+                f"[red][-] Error al escribir archivos rotados: {e}[/red]"
+            )

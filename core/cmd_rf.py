@@ -15,7 +15,8 @@ class RFCommands(_DomainBase):
         freq = Validador.pedir_frecuencia(self.console)
         if freq is not None:
             duracion = Validador.pedir_segundos(
-                self.console, "[?] Duración (segundos)", 1, 300, 10)
+                self.console, "[?] Duración (segundos)", 1, 300, 10
+            )
             self.s.rf.escanear_frecuencia(freq, duracion)
 
     def rfmenu(self):
@@ -26,15 +27,14 @@ class RFCommands(_DomainBase):
     def rfbarrido(self):
         if not self._modulo_ok("rf"):
             return
-        ini = Validador.pedir_frecuencia(
-            self.console, "[?] Frecuencia inicial (MHz)")
-        fin = Validador.pedir_frecuencia(
-            self.console, "[?] Frecuencia final (MHz)")
+        ini = Validador.pedir_frecuencia(self.console, "[?] Frecuencia inicial (MHz)")
+        fin = Validador.pedir_frecuencia(self.console, "[?] Frecuencia final (MHz)")
         if ini is None or fin is None or ini >= fin:
             self.console.print("[red][!] Rango de frecuencias inválido.[/red]")
             return
         paso_s = self.console.input(
-            "\n[bold cyan][?] Paso MHz [1.0]: [/bold cyan]").strip()
+            "\n[bold cyan][?] Paso MHz [1.0]: [/bold cyan]"
+        ).strip()
         try:
             paso = float(paso_s) if paso_s else 1.0
         except ValueError:
@@ -79,10 +79,16 @@ class RFCommands(_DomainBase):
         opt = self.console.input("[bold cyan] > [/bold cyan]").strip()
         modo = modos.get(opt, "wfm")
         duracion = Validador.pedir_segundos(
-            self.console, "[?] Duración (segundos)", 5, 300, 30)
-        guardar = (self.console.input(
-            "\n[bold cyan][?] ¿Guardar audio WAV? (s/N): [/bold cyan]"
-        ).strip().lower() == "s")
+            self.console, "[?] Duración (segundos)", 5, 300, 30
+        )
+        guardar = (
+            self.console.input(
+                "\n[bold cyan][?] ¿Guardar audio WAV? (s/N): [/bold cyan]"
+            )
+            .strip()
+            .lower()
+            == "s"
+        )
 
         self.console.print(
             f"\n[bold green][RF] Sintonizando {freq:.3f} MHz · "
@@ -107,7 +113,8 @@ class RFCommands(_DomainBase):
             scanner = getattr(self.s.rf, "_scanner", None)
             if scanner is None:
                 self.console.print(
-                    "[red][!] RFScanner no disponible en el módulo RF.[/red]")
+                    "[red][!] RFScanner no disponible en el módulo RF.[/red]"
+                )
                 return
 
             while (time.time() - inicio) < duracion:
@@ -122,8 +129,7 @@ class RFCommands(_DomainBase):
 
             if guardar and audio_total:
                 ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
-                dest = Path("data/evidence") / \
-                    f"audio_{freq:.3f}MHz_{modo}_{ts}.wav"
+                dest = Path("data/evidence") / f"audio_{freq:.3f}MHz_{modo}_{ts}.wav"
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 demod.save_wav(np.concatenate(audio_total), str(dest))
 
@@ -133,16 +139,20 @@ class RFCommands(_DomainBase):
                         operator_id=self.s.operator_id,
                         artifact_path=dest,
                         artifact_type="audio_wav",
-                        details={"freq_mhz": freq, "mode": modo,
-                                 "duration_s": duracion}
+                        details={
+                            "freq_mhz": freq,
+                            "mode": modo,
+                            "duration_s": duracion,
+                        },
                     )
                     self.console.print(
-                        "[green][+] Audio guardado y registrado en custodia.[/green]")
-                    self.console.print(
-                        f"[dim]    Ubicación: {final_dir}[/dim]")
+                        "[green][+] Audio guardado y registrado en custodia.[/green]"
+                    )
+                    self.console.print(f"[dim]    Ubicación: {final_dir}[/dim]")
                 except Exception as e:
                     self.console.print(
-                        f"[bold red][!] ERROR FORENSE: El audio se guardó pero no se pudo firmar: {e}[/bold red]")
+                        f"[bold red][!] ERROR FORENSE: El audio se guardó pero no se pudo firmar: {e}[/bold red]"
+                    )
 
             demod.stop_audio()
         except KeyboardInterrupt:
@@ -150,21 +160,23 @@ class RFCommands(_DomainBase):
         except ImportError as e:
             self.console.print(f"[red][!] Dependencia faltante: {e}[/red]")
             self.console.print(
-                "[dim]Instala: pip install scipy sounddevice --break-system-packages[/dim]")
+                "[dim]Instala: pip install scipy sounddevice --break-system-packages[/dim]"
+            )
         except Exception as e:
             self.console.print(f"[red][!] Error: {e}[/red]")
 
     def rfgrabar(self):
         if not self._modulo_ok("rf"):
             return
-        freq = Validador.pedir_frecuencia(
-            self.console, "[?] Frecuencia a grabar (MHz)")
+        freq = Validador.pedir_frecuencia(self.console, "[?] Frecuencia a grabar (MHz)")
         if freq is None:
             return
         duracion = Validador.pedir_segundos(
-            self.console, "[?] Duración (segundos)", 5, 300, 10)
+            self.console, "[?] Duración (segundos)", 5, 300, 10
+        )
         try:
             from modules.rf.rf_recorder import RFRecorder
+
             rec = RFRecorder(self.s)
 
             result_path = rec.grabar(freq_mhz=freq, duracion_seg=duracion)
@@ -176,15 +188,16 @@ class RFCommands(_DomainBase):
                         operator_id=self.s.operator_id,
                         artifact_path=Path(result_path),
                         artifact_type="iq_raw",
-                        details={"freq_mhz": freq, "duration_s": duracion}
+                        details={"freq_mhz": freq, "duration_s": duracion},
                     )
                     self.console.print(
-                        "[green][+] Grabación IQ registrada en custodia.[/green]")
-                    self.console.print(
-                        f"[dim]    Ubicación: {final_dir}[/dim]")
+                        "[green][+] Grabación IQ registrada en custodia.[/green]"
+                    )
+                    self.console.print(f"[dim]    Ubicación: {final_dir}[/dim]")
                 except Exception as e:
                     self.console.print(
-                        f"[bold red][!] ERROR FORENSE: La grabación existe pero no se pudo firmar: {e}[/bold red]")
+                        f"[bold red][!] ERROR FORENSE: La grabación existe pero no se pudo firmar: {e}[/bold red]"
+                    )
 
         except ImportError:
             self.console.print("[red][!] rf_recorder.py no encontrado.[/red]")
@@ -192,17 +205,21 @@ class RFCommands(_DomainBase):
     def rfplay(self):
         try:
             from modules.rf.rf_recorder import RFRecorder
+
             rec = RFRecorder(self.s)
             rec.listar()
             archivo = self.console.input(
-                "\n[bold cyan][?] Nombre del archivo: [/bold cyan]").strip()
+                "\n[bold cyan][?] Nombre del archivo: [/bold cyan]"
+            ).strip()
             if not archivo:
                 return
             self.console.print(
-                "[bold cyan][?] Modo:[/bold cyan] [1]WFM [2]NFM [3]AM [4]USB [5]LSB")
+                "[bold cyan][?] Modo:[/bold cyan] [1]WFM [2]NFM [3]AM [4]USB [5]LSB"
+            )
             modos = {"1": "wfm", "2": "nfm", "3": "am", "4": "usb", "5": "lsb"}
             modo = modos.get(
-                self.console.input("[bold cyan] > [/bold cyan]").strip(), "wfm")
+                self.console.input("[bold cyan] > [/bold cyan]").strip(), "wfm"
+            )
             rec.reproducir(archivo, modo=modo)
         except ImportError:
             self.console.print("[red][!] rf_recorder.py no encontrado.[/red]")
@@ -210,6 +227,7 @@ class RFCommands(_DomainBase):
     def noaa(self):
         try:
             from modules.rf.NOAADecoder import NOAADecoder
+
             NOAADecoder(self.s).menu()
         except ImportError as e:
             self.console.print(f"[red][!] Dependencia faltante: {e}[/red]")
@@ -223,6 +241,7 @@ class RFCommands(_DomainBase):
     def adsb(self):
         try:
             from modules.rf.adsb_decoder import ADSBDecoder
+
             duracion_s = self.console.input(
                 "\n[bold cyan][?] Duración segundos (Enter = indefinido): [/bold cyan]"
             ).strip()

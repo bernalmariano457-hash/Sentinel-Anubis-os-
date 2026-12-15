@@ -58,9 +58,7 @@ def artifact_dir(alice: KeyManager, tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def custody_log_path(
-    alice: KeyManager, ts_gps: Timestamp, tmp_path: Path
-) -> Path:
+def custody_log_path(alice: KeyManager, ts_gps: Timestamp, tmp_path: Path) -> Path:
     path = tmp_path / "custody.log"
     log = CustodyLog(path)
     log.append(

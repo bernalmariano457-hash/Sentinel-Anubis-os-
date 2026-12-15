@@ -31,8 +31,7 @@ class PowerManager:
         self._is_rpi = self._detect_raspberry()
         self._is_uconsole = self._detect_uconsole()
 
-        self._info(
-            f"Inicializado | RPi={self._is_rpi} | uConsole={self._is_uconsole}")
+        self._info(f"Inicializado | RPi={self._is_rpi} | uConsole={self._is_uconsole}")
 
     def _detect_raspberry(self) -> bool:
         try:
@@ -66,8 +65,11 @@ class PowerManager:
     def _run(cmd: list[str], timeout: float = 5.0) -> tuple[str, int]:
         try:
             r = subprocess.run(
-                cmd, capture_output=True, text=True,
-                timeout=timeout, check=False,
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=False,
             )
             return r.stdout.strip(), r.returncode
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
@@ -123,8 +125,7 @@ class PowerManager:
         if not (self._is_uconsole or self._is_rpi):
             return False
         action = "on" if state else "off"
-        _, rc = self._run(
-            ["sudo", "uhubctl", "-l", "1-1", "-p", "2", "-a", action])
+        _, rc = self._run(["sudo", "uhubctl", "-l", "1-1", "-p", "2", "-a", action])
         if rc == 0:
             self._info(f"SDR {'ON' if state else 'OFF'}")
             return True
@@ -136,8 +137,7 @@ class PowerManager:
         return rc == 0
 
     def toggle_bluetooth(self, state: bool) -> bool:
-        _, rc = self._run(
-            ["rfkill", "unblock" if state else "block", "bluetooth"])
+        _, rc = self._run(["rfkill", "unblock" if state else "block", "bluetooth"])
         return rc == 0
 
     def start_thermal_monitor(self, interval: float = 5.0) -> None:
@@ -148,8 +148,10 @@ class PowerManager:
             return
         self._stop_event.clear()
         self._thermal_thread = threading.Thread(
-            target=self._thermal_loop, args=(interval,),
-            name="PowerManager-Thermal", daemon=True,
+            target=self._thermal_loop,
+            args=(interval,),
+            name="PowerManager-Thermal",
+            daemon=True,
         )
         self._thermal_thread.start()
         self._info("Monitor térmico iniciado")
@@ -160,13 +162,11 @@ class PowerManager:
             self._temp = temp
 
             if temp >= self.TEMP_CRITICAL and not self._throttled:
-                self._warn(
-                    f"Temperatura crítica: {temp:.1f}°C → throttling ON")
+                self._warn(f"Temperatura crítica: {temp:.1f}°C → throttling ON")
                 self._apply_throttle(True)
                 self._throttled = True
             elif temp < (self.TEMP_WARNING - self.TEMP_HISTERESIS) and self._throttled:
-                self._info(
-                    f"Temperatura estable: {temp:.1f}°C → throttling OFF")
+                self._info(f"Temperatura estable: {temp:.1f}°C → throttling OFF")
                 self._apply_throttle(False)
                 self._throttled = False
 
@@ -200,21 +200,27 @@ class PowerManager:
         tabla.add_row("Batería", f"{bat}%" if bat is not None else "N/D")
         tabla.add_row("Cargando", "Sí" if self.is_charging() else "No")
 
-        tabla.add_row("SDR detectado",
-                      "Sí" if self.is_sdr_available() else "No")
+        tabla.add_row("SDR detectado", "Sí" if self.is_sdr_available() else "No")
         tabla.add_row("Plataforma", self._platform_name())
 
-        self._console.print(Panel(
-            tabla, title="[bold]POWER MANAGER[/bold]",
-            border_style="steel_blue1", box=box.ROUNDED,
-        ))
+        self._console.print(
+            Panel(
+                tabla,
+                title="[bold]POWER MANAGER[/bold]",
+                border_style="steel_blue1",
+                box=box.ROUNDED,
+            )
+        )
 
     def mostrar_temperatura(self) -> None:
         if not self._console:
             return
         temp = self.get_temperature()
-        color = "green" if temp < self.TEMP_WARNING else (
-            "yellow" if temp < self.TEMP_CRITICAL else "red")
+        color = (
+            "green"
+            if temp < self.TEMP_WARNING
+            else ("yellow" if temp < self.TEMP_CRITICAL else "red")
+        )
         self._console.print(
             f"[steel_blue1]Temperatura:[/steel_blue1] "
             f"[{color}]{temp:.1f} °C[/{color}]"
@@ -230,14 +236,12 @@ class PowerManager:
         color = "green" if bat > 30 else ("yellow" if bat > 15 else "red")
         carga = " (cargando)" if self.is_charging() else ""
         self._console.print(
-            f"[steel_blue1]Batería:[/steel_blue1] "
-            f"[{color}]{bat}%[/{color}]{carga}"
+            f"[steel_blue1]Batería:[/steel_blue1] " f"[{color}]{bat}%[/{color}]{carga}"
         )
 
     def toggle_throttle(self, args: list[str]) -> None:
         if not args:
-            self._console.print(
-                "[orange3]Uso: throttle [on|off|auto][/orange3]")
+            self._console.print("[orange3]Uso: throttle [on|off|auto][/orange3]")
             return
         accion = args[0].lower()
         if accion == "on":
@@ -250,8 +254,7 @@ class PowerManager:
             self._console.print("[green]Throttling forzado OFF[/green]")
         elif accion == "auto":
             self._throttled = False
-            self._console.print(
-                "[cyan]Throttling automático restaurado[/cyan]")
+            self._console.print("[cyan]Throttling automático restaurado[/cyan]")
         else:
             self._console.print(f"[red]Acción desconocida: {accion}[/red]")
 

@@ -65,10 +65,13 @@ class StateRecord:
             details = d["details"]
             if not isinstance(details, dict):
                 raise StateError("details must be an object")
-            changed_at, operator_id, reason = d["changed_at"], d["operator_id"], d["reason"]
+            changed_at, operator_id, reason = (
+                d["changed_at"],
+                d["operator_id"],
+                d["reason"],
+            )
             if not all(isinstance(v, str) for v in (changed_at, operator_id, reason)):
-                raise StateError(
-                    "changed_at, operator_id and reason must be strings")
+                raise StateError("changed_at, operator_id and reason must be strings")
             return cls(
                 schema_version=version,
                 state=LockState(d["state"]),
@@ -146,8 +149,7 @@ def read_state(workspace: Path | str) -> StateRecord:
 
 
 def verify_state(record: StateRecord, identity: OperatorIdentity) -> None:
-    verify_entity(identity, record._payload(),
-                  record.signature, domain=DOMAIN_STATE)
+    verify_entity(identity, record._payload(), record.signature, domain=DOMAIN_STATE)
 
 
 def state_hash(record: StateRecord) -> str:

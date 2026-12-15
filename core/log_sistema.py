@@ -22,20 +22,20 @@ try:
     from core.bootscreen import ESTILOS_LOG
 except ImportError:
     ESTILOS_LOG: dict[str, tuple[str, str]] = {
-        "INFO":    ("cyan",    "ℹ"),
-        "WARNING": ("yellow",  "⚠"),
-        "ERROR":   ("red",     "✖"),
-        "SUCCESS": ("green",   "✔"),
-        "AUDIT":   ("magenta", "🔍"),
-        "DEBUG":   ("dim",     "·"),
+        "INFO": ("cyan", "ℹ"),
+        "WARNING": ("yellow", "⚠"),
+        "ERROR": ("red", "✖"),
+        "SUCCESS": ("green", "✔"),
+        "AUDIT": ("magenta", "🔍"),
+        "DEBUG": ("dim", "·"),
         "CRITICAL": ("bold red", "💀"),
     }
 
 _MAX_ENTRADAS_MEMORIA: int = 1_000
-_MAX_BYTES_LOG:        int = 5 * 1024 * 1024
-_BACKUP_COUNT:         int = 5
-_FLUSH_INTERVAL:       float = 2.0
-_QUEUE_MAXSIZE:        int = 4_096
+_MAX_BYTES_LOG: int = 5 * 1024 * 1024
+_BACKUP_COUNT: int = 5
+_FLUSH_INTERVAL: float = 2.0
+_QUEUE_MAXSIZE: int = 4_096
 
 
 def _ts_iso() -> str:
@@ -44,10 +44,10 @@ def _ts_iso() -> str:
 
 class _StdlibHandler(logging.Handler):
     _NIVEL_MAP: ClassVar[dict[int, str]] = {
-        logging.DEBUG:    "DEBUG",
-        logging.INFO:     "INFO",
-        logging.WARNING:  "WARNING",
-        logging.ERROR:    "ERROR",
+        logging.DEBUG: "DEBUG",
+        logging.INFO: "INFO",
+        logging.WARNING: "WARNING",
+        logging.ERROR: "ERROR",
         logging.CRITICAL: "CRITICAL",
     }
 
@@ -69,8 +69,7 @@ class LogSistema:
         session_id: str | None = None,
     ) -> None:
 
-        self._base = (base_dir or Path(
-            __file__).resolve().parent / "data").resolve()
+        self._base = (base_dir or Path(__file__).resolve().parent / "data").resolve()
         self._log_dir = self._base / "logs"
         self._log_dir.mkdir(parents=True, exist_ok=True)
 
@@ -83,13 +82,11 @@ class LogSistema:
         self.session_id = session_id or str(uuid.uuid4())
         self._lock = threading.Lock()
         self._entradas: list[dict] = []
-        self._cola: queue.Queue[dict | None] = queue.Queue(
-            maxsize=_QUEUE_MAXSIZE)
+        self._cola: queue.Queue[dict | None] = queue.Queue(maxsize=_QUEUE_MAXSIZE)
         self._dirty = False
 
-        self._logger = self._setup_logger("sentinel",   self._log_file)
-        self._audit_logger = self._setup_logger(
-            "sentinel.audit", self._audit_file)
+        self._logger = self._setup_logger("sentinel", self._log_file)
+        self._audit_logger = self._setup_logger("sentinel.audit", self._audit_file)
 
         self._stdlib_handler = _StdlibHandler(self)
         self._stdlib_handler.setLevel(logging.WARNING)
@@ -194,12 +191,12 @@ class LogSistema:
         extra: dict[str, Any],
     ) -> None:
         entrada: dict[str, Any] = {
-            "event_id":   str(uuid.uuid4()),
+            "event_id": str(uuid.uuid4()),
             "session_id": self.session_id,
-            "timestamp":  _ts_iso(),
-            "nivel":      nivel,
-            "modulo":     modulo,
-            "mensaje":    str(mensaje),
+            "timestamp": _ts_iso(),
+            "nivel": nivel,
+            "modulo": modulo,
+            "mensaje": str(mensaje),
         }
         if extra:
             entrada["extra"] = extra
@@ -228,8 +225,11 @@ class LogSistema:
         except queue.Full:
 
             import sys
+
             print(
-                f"[LogSistema] WARN: cola llena, evento descartado: {mensaje[:80]}", file=sys.stderr)
+                f"[LogSistema] WARN: cola llena, evento descartado: {mensaje[:80]}",
+                file=sys.stderr,
+            )
 
         self._render_consola(entrada)
 
@@ -246,38 +246,33 @@ class LogSistema:
         line.append(" ")
         line.append(entrada["mensaje"])
         if "extra" in entrada:
-            kv = "  ".join(f"[dim]{k}=[/dim][yellow]{v}[/yellow]"
-                           for k, v in entrada["extra"].items())
+            kv = "  ".join(
+                f"[dim]{k}=[/dim][yellow]{v}[/yellow]"
+                for k, v in entrada["extra"].items()
+            )
             line.append("  ")
             line.append_text(Text.from_markup(kv))
         self.console.print(line)
 
-    def debug(self, msg: str, modulo: str = "Sistema",
-              **extra: Any) -> None:
+    def debug(self, msg: str, modulo: str = "Sistema", **extra: Any) -> None:
         self._encolar("DEBUG", msg, modulo, extra)
 
-    def info(self, msg: str, modulo: str = "Sistema",
-             **extra: Any) -> None:
+    def info(self, msg: str, modulo: str = "Sistema", **extra: Any) -> None:
         self._encolar("INFO", msg, modulo, extra)
 
-    def warning(self, msg: str, modulo: str = "Sistema",
-                **extra: Any) -> None:
+    def warning(self, msg: str, modulo: str = "Sistema", **extra: Any) -> None:
         self._encolar("WARNING", msg, modulo, extra)
 
-    def error(self, msg: str, modulo: str = "Sistema",
-              **extra: Any) -> None:
+    def error(self, msg: str, modulo: str = "Sistema", **extra: Any) -> None:
         self._encolar("ERROR", msg, modulo, extra)
 
-    def critical(self, msg: str, modulo: str = "Sistema",
-                 **extra: Any) -> None:
+    def critical(self, msg: str, modulo: str = "Sistema", **extra: Any) -> None:
         self._encolar("CRITICAL", msg, modulo, extra)
 
-    def success(self, msg: str, modulo: str = "Sistema",
-                **extra: Any) -> None:
+    def success(self, msg: str, modulo: str = "Sistema", **extra: Any) -> None:
         self._encolar("SUCCESS", msg, modulo, extra)
 
-    def audit(self, msg: str, modulo: str = "Auditoría",
-              **extra: Any) -> None:
+    def audit(self, msg: str, modulo: str = "Auditoría", **extra: Any) -> None:
         self._encolar("AUDIT", msg, modulo, extra)
 
     def mostrar_historial(
@@ -293,15 +288,19 @@ class LogSistema:
         if nivel:
             entradas = [e for e in entradas if e.get("nivel") == nivel.upper()]
         if modulo:
-            entradas = [e for e in entradas
-                        if modulo.lower() in e.get("modulo", "").lower()]
+            entradas = [
+                e for e in entradas if modulo.lower() in e.get("modulo", "").lower()
+            ]
         entradas = entradas[-ultimas:]
 
         if not entradas:
-            self.console.print(Panel(
-                "[dim]Sin registros que coincidan con los filtros.[/dim]",
-                title="HISTORIAL", border_style="dim green",
-            ))
+            self.console.print(
+                Panel(
+                    "[dim]Sin registros que coincidan con los filtros.[/dim]",
+                    title="HISTORIAL",
+                    border_style="dim green",
+                )
+            )
             return
 
         with self._lock:
@@ -317,12 +316,14 @@ class LogSistema:
             t.append(f"{ico} {n}: {conteos.get(n, 0)}", style=c)
             celdas.append(t)
         resumen.add_row(*celdas)
-        self.console.print(Panel(
-            resumen,
-            title=f"[bold]RESUMEN SESIÓN [dim]{self.session_id[:8]}…[/dim][/bold]",
-            border_style="dim green",
-            box=box.SIMPLE,
-        ))
+        self.console.print(
+            Panel(
+                resumen,
+                title=f"[bold]RESUMEN SESIÓN [dim]{self.session_id[:8]}…[/dim][/bold]",
+                border_style="dim green",
+                box=box.SIMPLE,
+            )
+        )
 
         tabla = Table(
             box=box.SIMPLE_HEAD,
@@ -330,13 +331,11 @@ class LogSistema:
             show_edge=False,
             expand=True,
         )
-        tabla.add_column("Timestamp",  style="dim",
-                         min_width=24, no_wrap=True)
-        tabla.add_column("Nivel",
-                         min_width=10, no_wrap=True)
-        tabla.add_column("Módulo",     style="cyan",  min_width=16)
-        tabla.add_column("Mensaje",    style="white")
-        tabla.add_column("Extra",      style="dim",   min_width=12)
+        tabla.add_column("Timestamp", style="dim", min_width=24, no_wrap=True)
+        tabla.add_column("Nivel", min_width=10, no_wrap=True)
+        tabla.add_column("Módulo", style="cyan", min_width=16)
+        tabla.add_column("Mensaje", style="white")
+        tabla.add_column("Extra", style="dim", min_width=12)
 
         for e in entradas:
             color, icono = ESTILOS_LOG.get(e["nivel"], ("white", "·"))
@@ -344,8 +343,7 @@ class LogSistema:
             nivel_txt.append(f"{icono} {e['nivel']}", style=color)
             extra_str = ""
             if e.get("extra"):
-                extra_str = "  ".join(
-                    f"{k}={v}" for k, v in e["extra"].items())
+                extra_str = "  ".join(f"{k}={v}" for k, v in e["extra"].items())
             tabla.add_row(
                 e["timestamp"],
                 nivel_txt,
@@ -363,18 +361,19 @@ class LogSistema:
                 filtros.append(f"módulo={modulo}")
             titulo += f" [dim]({', '.join(filtros)})[/dim]"
 
-        self.console.print(Panel(
-            tabla,
-            title=titulo,
-            border_style="green",
-            box=box.HEAVY_EDGE,
-        ))
+        self.console.print(
+            Panel(
+                tabla,
+                title=titulo,
+                border_style="green",
+                box=box.HEAVY_EDGE,
+            )
+        )
 
     def exportar_jsonl(self, destino: Path | None = None) -> Path:
         if destino is None:
             ts = datetime.now(tz=UTC).strftime("%Y%m%dT%H%M%SZ")
-            destino = self._log_dir / \
-                f"export_{self.session_id[:8]}_{ts}.jsonl"
+            destino = self._log_dir / f"export_{self.session_id[:8]}_{ts}.jsonl"
 
         with self._lock:
             entradas = list(self._entradas)

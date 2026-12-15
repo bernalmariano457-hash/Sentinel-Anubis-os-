@@ -8,6 +8,7 @@ from pathlib import Path
 _RICH_OK = False
 try:
     from rich.logging import RichHandler
+
     _RICH_OK = True
 except ImportError:
     pass
@@ -16,11 +17,11 @@ _ROOT_LOGGER = "rfscanner"
 
 
 def setup_logger(
-    level:        str = "INFO",
-    log_file:     str | None = None,
-    max_bytes:    int = 5_242_880,
+    level: str = "INFO",
+    log_file: str | None = None,
+    max_bytes: int = 5_242_880,
     backup_count: int = 3,
-    rich:         bool = True,
+    rich: bool = True,
 ) -> logging.Logger:
     root = logging.getLogger(_ROOT_LOGGER)
     root.setLevel(getattr(logging, level.upper(), logging.INFO))
@@ -73,7 +74,6 @@ def get_logger(name: str) -> logging.Logger:
 _default = logging.getLogger(_ROOT_LOGGER)
 if not _default.handlers:
     _h = logging.StreamHandler(sys.stderr)
-    _h.setFormatter(logging.Formatter(
-        "[%(levelname)s] %(name)s — %(message)s"))
+    _h.setFormatter(logging.Formatter("[%(levelname)s] %(name)s — %(message)s"))
     _default.addHandler(_h)
     _default.setLevel(logging.WARNING)

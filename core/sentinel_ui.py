@@ -5,7 +5,13 @@ from typing import TYPE_CHECKING
 
 from rich import box
 from rich.panel import Panel
-from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
+from rich.progress import (
+    BarColumn,
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    TimeElapsedColumn,
+)
 from rich.table import Table
 
 if TYPE_CHECKING:
@@ -53,12 +59,9 @@ def mostrar_dashboard_exito(
         header_style="bold green",
         box=box.ROUNDED,
     )
-    tabla.add_column("Objetivo",           style="cyan",
-                     justify="center")
-    tabla.add_column("Protocolo",          style="yellow",
-                     justify="center")
-    tabla.add_column("Credenciales (U:P)",
-                     style="bold white", justify="center")
+    tabla.add_column("Objetivo", style="cyan", justify="center")
+    tabla.add_column("Protocolo", style="yellow", justify="center")
+    tabla.add_column("Credenciales (U:P)", style="bold white", justify="center")
     tabla.add_row(ip, servicio.upper(), credencial)
 
     console.print(

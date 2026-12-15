@@ -21,8 +21,7 @@ def sae_package(
     ts_gps: Timestamp,
 ) -> Path:
     out = tmp_path / "pkg.sae"
-    pack(out, alice, "op-1", [artifact_dir],
-         custody_log_path, timestamp=ts_gps)
+    pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
     return out
 
 
@@ -68,16 +67,14 @@ class TestVerifyCommand:
 
     def test_no_custody_flag(self, sae_package: Path) -> None:
         runner = CliRunner()
-        result = runner.invoke(
-            main, ["verify", str(sae_package), "--no-custody"])
+        result = runner.invoke(main, ["verify", str(sae_package), "--no-custody"])
         assert result.exit_code == 0
 
     def test_missing_operator_file(self, sae_package: Path, tmp_path: Path) -> None:
         runner = CliRunner()
         result = runner.invoke(
             main,
-            ["verify", str(sae_package), "--operator",
-             str(tmp_path / "nope.pub")],
+            ["verify", str(sae_package), "--operator", str(tmp_path / "nope.pub")],
         )
         assert result.exit_code != 0
 

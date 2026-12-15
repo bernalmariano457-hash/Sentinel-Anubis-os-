@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 logger = logging.getLogger("apex_sentinel_dfir")
 
@@ -51,8 +52,11 @@ class TimelineEvent:
 
         try:
             marca = datos["timestamp"]
-            ts = datetime.fromisoformat(marca.replace("Z", "+00:00")) \
-                if isinstance(marca, str) else marca
+            ts = (
+                datetime.fromisoformat(marca.replace("Z", "+00:00"))
+                if isinstance(marca, str)
+                else marca
+            )
             return cls(
                 event_id=datos["event_id"],
                 timestamp=ts,
@@ -68,13 +72,16 @@ class TimelineEvent:
             )
         except KeyError as exc:
             raise TimelineValidationError(
-                f"Falta el campo obligatorio {exc} en el evento de timeline.") from exc
+                f"Falta el campo obligatorio {exc} en el evento de timeline."
+            ) from exc
         except ValueError as exc:
             raise TimelineValidationError(
-                f"`timestamp` no es un ISO 8601 válido: {marca!r}.") from exc
+                f"`timestamp` no es un ISO 8601 válido: {marca!r}."
+            ) from exc
 
 
 # ───────────────────────── Modelo de salida ────────────────────────────
+
 
 @dataclass(frozen=True)
 class TimesketchEvent:
@@ -103,11 +110,11 @@ def _a_iso8601_utc(momento: datetime) -> str:
             "AnubisOS siempre debe producir timestamps con tzinfo explícito "
             "(usa datetime.now(UTC), no datetime.now())."
         )
-    return momento.astimezone(timezone.utc).isoformat()
+    return momento.astimezone(UTC).isoformat()
 
 
 def _a_microsegundos_epoch(momento: datetime) -> int:
-    return int(momento.astimezone(timezone.utc).timestamp() * 1_000_000)
+    return int(momento.astimezone(UTC).timestamp() * 1_000_000)
 
 
 def evento_a_timesketch(evento: TimelineEvent) -> TimesketchEvent:
@@ -141,8 +148,7 @@ def evento_a_timesketch(evento: TimelineEvent) -> TimesketchEvent:
     return TimesketchEvent(
         message=evento.description,
         datetime=_a_iso8601_utc(evento.timestamp),
-        timestamp_desc=_DESCRIPCION_POR_FUENTE.get(
-            evento.source, evento.source),
+        timestamp_desc=_DESCRIPCION_POR_FUENTE.get(evento.source, evento.source),
         timestamp=_a_microsegundos_epoch(evento.timestamp),
         extra=extra,
     )
@@ -158,16 +164,18 @@ class TimesketchExporter:
                 exportados.append(evento_a_timesketch(evento))
             except TimelineValidationError as exc:
                 errores += 1
-                logger.error(
-                    "No se pudo exportar un evento a Timesketch: %s", exc)
+                logger.error("No se pudo exportar un evento a Timesketch: %s", exc)
         if errores:
             logger.warning(
                 "%d evento(s) de %d no se pudieron exportar a Timesketch.",
-                errores, errores + len(exportados),
+                errores,
+                errores + len(exportados),
             )
         return exportados
 
-    def exportar_a_jsonl(self, eventos: Iterable[TimelineEvent], ruta: str | Path) -> int:
+    def exportar_a_jsonl(
+        self, eventos: Iterable[TimelineEvent], ruta: str | Path
+    ) -> int:
 
         destino = Path(ruta)
         exportados = self.exportar(eventos)
@@ -182,6 +190,7 @@ class TimesketchExporter:
             ) from exc
         logger.info(
             "Exportados %d eventos a %s (formato Timesketch JSONL).",
-            len(exportados), destino,
+            len(exportados),
+            destino,
         )
         return len(exportados)

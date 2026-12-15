@@ -15,6 +15,7 @@ Python (se perdía al reiniciar). Aquí el anti-flapping vive en el kernel:
 * Las IP protegidas también se aplican en el kernel (``accept`` antes del
   ``drop``), no solo como filtro en Python.
 """
+
 from __future__ import annotations
 
 import ipaddress
@@ -65,9 +66,11 @@ def descubrir_ips_criticas(
     router; si el SOC la bloqueara te dejaría sin red. Se protegen siempre.
     Todo es "mejor esfuerzo": si algo no está disponible simplemente se omite.
     """
+
     def _por_defecto(args: list[str]) -> str:
-        return subprocess.run(args, capture_output=True, text=True,
-                              timeout=5, check=False).stdout
+        return subprocess.run(
+            args, capture_output=True, text=True, timeout=5, check=False
+        ).stdout
 
     run = ejecutar or _por_defecto
     halladas: set[str] = set()
@@ -85,12 +88,22 @@ def descubrir_ips_criticas(
         pass
     for familia in (["-4"], ["-6"]):
         try:
-            for ruta in json.loads(run(["ip", "-j", *familia, "route", "show", "default"]) or "[]"):
+            for ruta in json.loads(
+                run(["ip", "-j", *familia, "route", "show", "default"]) or "[]"
+            ):
                 _anadir(ruta.get("gateway"))
-        except (OSError, ValueError, subprocess.SubprocessError, AttributeError, TypeError):
+        except (
+            OSError,
+            ValueError,
+            subprocess.SubprocessError,
+            AttributeError,
+            TypeError,
+        ):
             pass
     try:
-        for linea in resolv_conf.read_text(encoding="utf-8", errors="ignore").splitlines():
+        for linea in resolv_conf.read_text(
+            encoding="utf-8", errors="ignore"
+        ).splitlines():
             partes = linea.split()
             if len(partes) >= 2 and partes[0] == "nameserver":
                 _anadir(partes[1])
@@ -105,9 +118,9 @@ class FirewallError(RuntimeError):
 
 @dataclass(frozen=True)
 class PoliticaBloqueo:
-    base_seg: int = 300             # primer bloqueo: 5 min
-    max_seg: int = 86_400           # tope: 24 h
-    factor: int = 3                 # 5 min -> 15 min -> 45 min -> ...
+    base_seg: int = 300  # primer bloqueo: 5 min
+    max_seg: int = 86_400  # tope: 24 h
+    factor: int = 3  # 5 min -> 15 min -> 45 min -> ...
     ventana_reincidencia_seg: int = 86_400  # sin ataques en este tiempo se olvida
 
     def duracion(self, reincidencias: int) -> int:
@@ -118,23 +131,32 @@ class PoliticaBloqueo:
 @dataclass(frozen=True)
 class ResultadoBloqueo:
     ip: str
-    accion: str                     # "bloqueada" | "ya_bloqueada" | "simulada"
+    accion: str  # "bloqueada" | "ya_bloqueada" | "simulada"
     duracion_seg: int | None = None
     reincidencias: int = 0
 
     def como_dict(self) -> dict[str, Any]:
-        return {"ip": self.ip, "accion": self.accion,
-                "duracion_seg": self.duracion_seg,
-                "reincidencias": self.reincidencias}
+        return {
+            "ip": self.ip,
+            "accion": self.accion,
+            "duracion_seg": self.duracion_seg,
+            "reincidencias": self.reincidencias,
+        }
 
 
 Runner = Callable[[list[str], str | None], "subprocess.CompletedProcess[str]"]
 
 
-def _runner_por_defecto(args: list[str], entrada: str | None) -> subprocess.CompletedProcess[str]:
+def _runner_por_defecto(
+    args: list[str], entrada: str | None
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        args, input=entrada, capture_output=True, text=True,
-        timeout=10, check=False,
+        args,
+        input=entrada,
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
     )
 
 
@@ -142,7 +164,7 @@ def _runner_por_defecto(args: list[str], entrada: str | None) -> subprocess.Comp
 class KernelFirewall:
     politica: PoliticaBloqueo = field(default_factory=PoliticaBloqueo)
     runner: Runner = _runner_por_defecto
-    usar_sudo: bool | None = None   # None = automático (sudo si no eres root)
+    usar_sudo: bool | None = None  # None = automático (sudo si no eres root)
 
     def __post_init__(self) -> None:
         self._lock = threading.Lock()
@@ -174,13 +196,16 @@ class KernelFirewall:
     def _set_para(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str:
         return "bloqueadas_v4" if ip.version == 4 else "bloqueadas_v6"
 
-    def _nft(self, *args: str, entrada: str | None = None,
-             check: bool = True) -> subprocess.CompletedProcess[str]:
+    def _nft(
+        self, *args: str, entrada: str | None = None, check: bool = True
+    ) -> subprocess.CompletedProcess[str]:
         cmd = (["sudo", "-n"] if self.usar_sudo else []) + ["nft", *args]
         try:
             res = self.runner(cmd, entrada)
         except FileNotFoundError as exc:
-            raise FirewallError("nft no está instalado (sudo apt install nftables)") from exc
+            raise FirewallError(
+                "nft no está instalado (sudo apt install nftables)"
+            ) from exc
         except subprocess.TimeoutExpired as exc:
             raise FirewallError("nft no respondió a tiempo") from exc
         if res.returncode != 0:
@@ -188,9 +213,10 @@ class KernelFirewall:
             bajo = detalle.lower()
             # Fallos de permisos: nunca son un resultado "esperado" (p. ej.
             # IP no encontrada), así que se elevan aunque check=False.
-            if ("password" in bajo or "a terminal is required" in bajo):
+            if "password" in bajo or "a terminal is required" in bajo:
                 raise FirewallError(
-                    f"sudo pide contraseña para nft — configura NOPASSWD ({detalle})")
+                    f"sudo pide contraseña para nft — configura NOPASSWD ({detalle})"
+                )
             if "not permitted" in bajo or "permission denied" in bajo:
                 raise FirewallError(f"sin permisos para nft: {detalle}")
             if check:
@@ -236,8 +262,9 @@ class KernelFirewall:
 
         # `nft -f -` aplica todo como una sola transacción atómica.
         self._nft("-f", "-", entrada="\n".join(lineas) + "\n")
-        logger.info("Tabla nftables %s lista (%d IP protegidas).",
-                    TABLA, len(v4) + len(v6))
+        logger.info(
+            "Tabla nftables %s lista (%d IP protegidas).", TABLA, len(v4) + len(v6)
+        )
 
     # ── consulta ─────────────────────────────────────────────────────────
     def tabla_existe(self) -> bool:
@@ -246,8 +273,15 @@ class KernelFirewall:
 
     def esta_bloqueada(self, ip: str) -> bool:
         obj = self._parsear_ip(ip)
-        res = self._nft("get", "element", FAMILIA, TABLA, self._set_para(obj),
-                        f"{{ {obj} }}", check=False)
+        res = self._nft(
+            "get",
+            "element",
+            FAMILIA,
+            TABLA,
+            self._set_para(obj),
+            f"{{ {obj} }}",
+            check=False,
+        )
         return res.returncode == 0
 
     def listar(self) -> list[dict[str, Any]]:
@@ -263,12 +297,18 @@ class KernelFirewall:
                 continue
             for item in datos.get("nftables", []):
                 for elem in item.get("set", {}).get("elem", []):
-                    e = elem.get("elem", elem) if isinstance(elem, dict) else {"val": elem}
-                    salida.append({
-                        "ip": e.get("val"),
-                        "restan_seg": e.get("expires"),
-                        "total_seg": e.get("timeout"),
-                    })
+                    e = (
+                        elem.get("elem", elem)
+                        if isinstance(elem, dict)
+                        else {"val": elem}
+                    )
+                    salida.append(
+                        {
+                            "ip": e.get("val"),
+                            "restan_seg": e.get("expires"),
+                            "total_seg": e.get("timeout"),
+                        }
+                    )
         return salida
 
     # ── acciones ─────────────────────────────────────────────────────────
@@ -288,17 +328,34 @@ class KernelFirewall:
             reincidencias = previas + 1
             duracion = self.politica.duracion(reincidencias)
 
-            self._nft("add", "element", FAMILIA, TABLA, self._set_para(obj),
-                      f"{{ {ip_txt} timeout {duracion}s }}")
+            self._nft(
+                "add",
+                "element",
+                FAMILIA,
+                TABLA,
+                self._set_para(obj),
+                f"{{ {ip_txt} timeout {duracion}s }}",
+            )
             self._historial[ip_txt] = (reincidencias, ahora)
-        logger.info("IP %s bloqueada en el kernel %ds (reincidencia #%d).",
-                    ip_txt, duracion, reincidencias)
+        logger.info(
+            "IP %s bloqueada en el kernel %ds (reincidencia #%d).",
+            ip_txt,
+            duracion,
+            reincidencias,
+        )
         return ResultadoBloqueo(ip_txt, "bloqueada", duracion, reincidencias)
 
     def desbloquear(self, ip: str) -> bool:
         obj = self._parsear_ip(ip)
-        res = self._nft("delete", "element", FAMILIA, TABLA, self._set_para(obj),
-                        f"{{ {obj} }}", check=False)
+        res = self._nft(
+            "delete",
+            "element",
+            FAMILIA,
+            TABLA,
+            self._set_para(obj),
+            f"{{ {obj} }}",
+            check=False,
+        )
         with self._lock:
             self._historial.pop(str(obj), None)
         return res.returncode == 0

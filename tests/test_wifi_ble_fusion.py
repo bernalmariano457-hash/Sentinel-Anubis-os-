@@ -42,8 +42,9 @@ def test_rssi_a_distancia_es_monotona():
 
 
 def test_peso_por_distancia_favorece_lo_cercano():
-    assert peso_por_distancia(1.0) > peso_por_distancia(
-        10.0) > peso_por_distancia(100.0)
+    assert (
+        peso_por_distancia(1.0) > peso_por_distancia(10.0) > peso_por_distancia(100.0)
+    )
 
 
 def test_signal_a_dbm_valores_limite():
@@ -124,8 +125,7 @@ def test_parsear_iwlist_filtra_por_rssi_min():
 
 
 def test_bloque_a_punto_con_datos_minimos():
-    p = _bloque_a_punto(
-        {"bssid": "AA:BB:CC:DD:EE:FF", "rssi": -70}, rssi_min=-95)
+    p = _bloque_a_punto({"bssid": "AA:BB:CC:DD:EE:FF", "rssi": -70}, rssi_min=-95)
     assert p is not None
     assert p.bssid == "AA:BB:CC:DD:EE:FF"
     assert p.rssi == -70
@@ -134,8 +134,7 @@ def test_bloque_a_punto_con_datos_minimos():
 
 
 def test_bloque_a_punto_filtrado_por_rssi():
-    p = _bloque_a_punto({"bssid": "AA:BB:CC:DD:EE:FF",
-                        "rssi": -100}, rssi_min=-95)
+    p = _bloque_a_punto({"bssid": "AA:BB:CC:DD:EE:FF", "rssi": -100}, rssi_min=-95)
     assert p is None
 
 
@@ -262,10 +261,14 @@ def test_wifiscanner_registrar_y_cargar_posiciones():
 
 def test_estimacion_posicion_to_dict_serializa_metodo_como_string():
     import json
+
     est = EstimacionPosicion(
-        x=1.0, y=2.0, precision_m=3.0,
+        x=1.0,
+        y=2.0,
+        precision_m=3.0,
         metodo=MetodoPosicion.TRILATERACION,
-        fuentes_wifi=2, fuentes_ble=1,
+        fuentes_wifi=2,
+        fuentes_ble=1,
     )
     serializado = json.dumps(est.to_dict())
     assert '"metodo": "trilateration"' in serializado

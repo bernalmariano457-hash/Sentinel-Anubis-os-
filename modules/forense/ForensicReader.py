@@ -57,7 +57,8 @@ class ForensicReader:
 
                 rows = cursor.fetchall()
                 self.console.print(
-                    "\n[bold green]-- REGISTRO DE COMUNICACIONES --[/bold green]")
+                    "\n[bold green]-- REGISTRO DE COMUNICACIONES --[/bold green]"
+                )
 
                 for row in reversed(rows):
                     remitente_raw, mensaje, fecha_raw, es_mio = row
@@ -83,7 +84,8 @@ class ForensicReader:
 
         except sqlite3.Error as e:
             self.console.print(
-                f"[bold red][!] Error en WhatsApp Reader: {e}[/bold red]")
+                f"[bold red][!] Error en WhatsApp Reader: {e}[/bold red]"
+            )
 
     def leer_historial_chrome(self, db_path: str) -> None:
         try:
@@ -96,7 +98,8 @@ class ForensicReader:
                 rows = cursor.fetchall()
 
                 table = Table(
-                    title="[bold blue]HISTORIAL DE NAVEGACIÓN (CHROME)[/bold blue]")
+                    title="[bold blue]HISTORIAL DE NAVEGACIÓN (CHROME)[/bold blue]"
+                )
                 table.add_column("Fecha", style="dim")
                 table.add_column("Título", style="yellow")
                 table.add_column("URL", style="blue")
@@ -104,12 +107,14 @@ class ForensicReader:
                 for url, title, ts in rows:
                     fecha = self.formatear_fecha_chrome(ts)
                     titulo = (
-                        str(title)[:40] + "...") if title and len(str(title)) > 40 else str(title)
+                        (str(title)[:40] + "...")
+                        if title and len(str(title)) > 40
+                        else str(title)
+                    )
                     url_corta = str(url)[:40] + "..."
                     table.add_row(fecha, titulo, url_corta)
 
                 self.console.print(table)
 
         except sqlite3.Error as e:
-            self.console.print(
-                f"[bold red][!] Error en Chrome Reader: {e}[/bold red]")
+            self.console.print(f"[bold red][!] Error en Chrome Reader: {e}[/bold red]")

@@ -9,11 +9,18 @@ from rich.panel import Panel
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn
 
 SEVERIDAD_ORDEN: dict[str, int] = {
-    "CRITICO": 0, "ALTO": 1, "MEDIO": 2, "BAJO": 3, "INFO": 4
+    "CRITICO": 0,
+    "ALTO": 1,
+    "MEDIO": 2,
+    "BAJO": 3,
+    "INFO": 4,
 }
 SEVERIDAD_EMOJI: dict[str, str] = {
-    "CRITICO": "🔴", "ALTO": "🟠",
-    "MEDIO":   "🟡", "BAJO": "🔵", "INFO": "⚪",
+    "CRITICO": "🔴",
+    "ALTO": "🟠",
+    "MEDIO": "🟡",
+    "BAJO": "🔵",
+    "INFO": "⚪",
 }
 
 
@@ -21,8 +28,11 @@ class MotorReportes:
 
     def __init__(self, gestor_proyectos):
         self.gp = gestor_proyectos
-        self.console: Console = gestor_proyectos.console if hasattr(
-            gestor_proyectos, "console") else Console()
+        self.console: Console = (
+            gestor_proyectos.console
+            if hasattr(gestor_proyectos, "console")
+            else Console()
+        )
 
     # API pública
 
@@ -71,16 +81,18 @@ class MotorReportes:
             self.console.print(f"[red][!] Error al guardar reporte: {e}[/red]")
             return None
 
-        self.console.print(Panel(
-            f"[green]Reporte generado exitosamente[/green]\n\n"
-            f"[cyan]Archivo:[/cyan]    {nombre_archivo}\n"
-            f"[cyan]Ruta:[/cyan]       {ruta_reporte}\n"
-            f"[cyan]Hallazgos:[/cyan]  {len(p.hallazgos)}\n"
-            f"[cyan]Evidencias:[/cyan] {len(p.evidencias)}\n"
-            f"[cyan]Tamaño:[/cyan]     {len(contenido):,} caracteres",
-            title="[bold green]REPORTE GENERADO[/bold green]",
-            border_style="green",
-        ))
+        self.console.print(
+            Panel(
+                f"[green]Reporte generado exitosamente[/green]\n\n"
+                f"[cyan]Archivo:[/cyan]    {nombre_archivo}\n"
+                f"[cyan]Ruta:[/cyan]       {ruta_reporte}\n"
+                f"[cyan]Hallazgos:[/cyan]  {len(p.hallazgos)}\n"
+                f"[cyan]Evidencias:[/cyan] {len(p.evidencias)}\n"
+                f"[cyan]Tamaño:[/cyan]     {len(contenido):,} caracteres",
+                title="[bold green]REPORTE GENERADO[/bold green]",
+                border_style="green",
+            )
+        )
         return str(ruta_reporte)
 
     def generar_resumen_ejecutivo(self) -> None:
@@ -141,7 +153,8 @@ class MotorReportes:
             hora = ts[11:19] if len(ts) > 10 else ts
             if tipo == "evidencia":
                 lineas.append(
-                    f"[{hora}] 📋 EVIDENCIA — {item['tipo']}: {item['descripcion']}\n")
+                    f"[{hora}] 📋 EVIDENCIA — {item['tipo']}: {item['descripcion']}\n"
+                )
             else:
                 emoji = SEVERIDAD_EMOJI.get(item["severidad"], "⚪")
                 lineas.append(
@@ -154,8 +167,7 @@ class MotorReportes:
         ruta.parent.mkdir(parents=True, exist_ok=True)
         ruta.write_text(contenido, encoding="utf-8")
 
-        self.console.print(
-            Panel(contenido, title="TIMELINE", border_style="cyan"))
+        self.console.print(Panel(contenido, title="TIMELINE", border_style="cyan"))
         self.console.print(f"[dim]Guardado en: {ruta}[/dim]")
 
     # Secciones del reporte Markdown

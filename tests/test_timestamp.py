@@ -32,7 +32,9 @@ from sentinel.integrity.timestamp import (
 class _FakeProvider:
     """Test double for TimeProvider."""
 
-    def __init__(self, name: str, ts: Timestamp | None, raises: Exception | None = None) -> None:
+    def __init__(
+        self, name: str, ts: Timestamp | None, raises: Exception | None = None
+    ) -> None:
         self._name = name
         self._ts = ts
         self._raises = raises
@@ -53,9 +55,7 @@ def _ts(
     source: TimeSource = TimeSource.SYSTEM,
     uncertainty_ms: int = 100,
 ) -> Timestamp:
-    return Timestamp(
-        iso_utc=iso, source=source, uncertainty_ms=uncertainty_ms
-    )
+    return Timestamp(iso_utc=iso, source=source, uncertainty_ms=uncertainty_ms)
 
 
 class _FakeNtpResponse:
@@ -98,8 +98,7 @@ class TestUtcNowIso:
         _validate_iso_utc(s)
 
     def test_year_in_range(self) -> None:
-        year = datetime.fromisoformat(
-            utc_now_iso().replace("Z", "+00:00")).year
+        year = datetime.fromisoformat(utc_now_iso().replace("Z", "+00:00")).year
         assert MIN_YEAR <= year <= MAX_YEAR
 
 
@@ -166,13 +165,15 @@ class TestTimestamp:
 
     def test_rejects_invalid_iso(self) -> None:
         with pytest.raises(InvalidTimestampError):
-            Timestamp(iso_utc="garbage", source=TimeSource.SYSTEM,
-                      uncertainty_ms=100)
+            Timestamp(iso_utc="garbage", source=TimeSource.SYSTEM, uncertainty_ms=100)
 
     def test_rejects_naive_iso(self) -> None:
         with pytest.raises(InvalidTimestampError, match="timezone-aware"):
-            Timestamp(iso_utc="2026-10-26T14:00:05",
-                      source=TimeSource.SYSTEM, uncertainty_ms=100)
+            Timestamp(
+                iso_utc="2026-10-26T14:00:05",
+                source=TimeSource.SYSTEM,
+                uncertainty_ms=100,
+            )
 
     def test_rejects_non_utc_iso(self) -> None:
         with pytest.raises(InvalidTimestampError, match="non-UTC"):
@@ -184,18 +185,25 @@ class TestTimestamp:
 
     def test_rejects_non_enum_source(self) -> None:
         with pytest.raises(InvalidTimestampError, match="TimeSource"):
-            Timestamp(iso_utc="2026-10-26T14:00:05Z", source="system",
-                      uncertainty_ms=100)
+            Timestamp(
+                iso_utc="2026-10-26T14:00:05Z", source="system", uncertainty_ms=100
+            )
 
     def test_rejects_negative_uncertainty(self) -> None:
         with pytest.raises(InvalidTimestampError, match="non-negative"):
-            Timestamp(iso_utc="2026-10-26T14:00:05Z",
-                      source=TimeSource.SYSTEM, uncertainty_ms=-1)
+            Timestamp(
+                iso_utc="2026-10-26T14:00:05Z",
+                source=TimeSource.SYSTEM,
+                uncertainty_ms=-1,
+            )
 
     def test_rejects_non_int_uncertainty(self) -> None:
         with pytest.raises(InvalidTimestampError, match="non-negative"):
-            Timestamp(iso_utc="2026-10-26T14:00:05Z", source=TimeSource.SYSTEM,
-                      uncertainty_ms=1.5)
+            Timestamp(
+                iso_utc="2026-10-26T14:00:05Z",
+                source=TimeSource.SYSTEM,
+                uncertainty_ms=1.5,
+            )
 
     def test_to_dict_omits_detail_when_none(self) -> None:
         assert "provider_detail" not in _ts().to_dict()
@@ -219,8 +227,7 @@ class TestTimestamp:
             provider_detail="gpsd:/dev/ttyUSB0",
         )
         f = ts.to_manifest_fields()
-        assert set(f.keys()) == {"created_at",
-                                 "time_source", "time_uncertainty_ms"}
+        assert set(f.keys()) == {"created_at", "time_source", "time_uncertainty_ms"}
         assert f["created_at"] == "2026-10-26T14:00:05Z"
         assert f["time_source"] == "gps"
         assert f["time_uncertainty_ms"] == 5
@@ -281,21 +288,25 @@ class TestNtpClock:
 
     def test_uses_first_healthy_server(self) -> None:
         response = _FakeNtpResponse(
-            offset=0.050, delay=0.020, root_dispersion=0.005, stratum=2)
+            offset=0.050, delay=0.020, root_dispersion=0.005, stratum=2
+        )
         client = _FakeNtpClient(
             {"a.ntp": OSError("timeout"), "b.ntp": response, "c.ntp": response}
         )
         ts = NtpClock(servers=["a.ntp", "b.ntp", "c.ntp"], client=client).now()
         assert ts.source is TimeSource.NTP
         assert "b.ntp" in (ts.provider_detail or "") or "c.ntp" in (
-            ts.provider_detail or "")
+            ts.provider_detail or ""
+        )
         assert ts.uncertainty_ms >= 1
 
     def test_picks_lowest_uncertainty(self) -> None:
         resp_b = _FakeNtpResponse(
-            offset=0.0, delay=0.005, root_dispersion=0.001, stratum=1)
+            offset=0.0, delay=0.005, root_dispersion=0.001, stratum=1
+        )
         resp_c = _FakeNtpResponse(
-            offset=0.0, delay=0.050, root_dispersion=0.100, stratum=3)
+            offset=0.0, delay=0.050, root_dispersion=0.100, stratum=3
+        )
         client = _FakeNtpClient({"b.ntp": resp_b, "c.ntp": resp_c})
         ts = NtpClock(servers=["b.ntp", "c.ntp"], client=client).now()
         assert "b.ntp" in (ts.provider_detail or "")
@@ -307,29 +318,23 @@ class TestNtpClock:
 
     def test_offset_applied_to_local_clock(self) -> None:
         before = datetime.now(UTC)
-        response = _FakeNtpResponse(
-            offset=10.0, delay=0.010, root_dispersion=0.001)
-        ts = NtpClock(servers=["x"], client=_FakeNtpClient(
-            {"x": response})).now()
+        response = _FakeNtpResponse(offset=10.0, delay=0.010, root_dispersion=0.001)
+        ts = NtpClock(servers=["x"], client=_FakeNtpClient({"x": response})).now()
         after = datetime.now(UTC)
         parsed = ts.datetime
-        assert before + \
-            timedelta(seconds=9) <= parsed <= after + timedelta(seconds=11)
+        assert before + timedelta(seconds=9) <= parsed <= after + timedelta(seconds=11)
 
     def test_uncertainty_is_at_least_one_ms(self) -> None:
         response = _FakeNtpResponse(offset=0.0, delay=0.0, root_dispersion=0.0)
-        ts = NtpClock(servers=["x"], client=_FakeNtpClient(
-            {"x": response})).now()
+        ts = NtpClock(servers=["x"], client=_FakeNtpClient({"x": response})).now()
         assert ts.uncertainty_ms >= 1
 
     def test_flags_suspicious_year_from_ntp(self) -> None:
         far_past_offset_s = (
-            datetime(1970, 1, 1, tzinfo=UTC)
-            - datetime.now(UTC)
+            datetime(1970, 1, 1, tzinfo=UTC) - datetime.now(UTC)
         ).total_seconds()
         response = _FakeNtpResponse(offset=far_past_offset_s)
-        ts = NtpClock(servers=["x"], client=_FakeNtpClient(
-            {"x": response})).now()
+        ts = NtpClock(servers=["x"], client=_FakeNtpClient({"x": response})).now()
         assert ts.uncertainty_ms >= SYSTEM_SUSPICIOUS_UNCERTAINTY_MS
         assert ts.provider_detail is not None
         assert "before" in ts.provider_detail
@@ -421,7 +426,9 @@ class TestTimeResolver:
         resolver = TimeResolver()
         assert resolver.providers == ("gps", "ntp", "system")
 
-    def test_default_resolver_returns_system_when_gps_ntp_fail(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_default_resolver_returns_system_when_gps_ntp_fail(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         import sentinel.integrity.timestamp as ts_mod
 
         monkeypatch.setattr(ts_mod, "_NTP_AVAILABLE", False)

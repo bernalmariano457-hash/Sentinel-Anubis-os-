@@ -56,20 +56,19 @@ class UIWidgets:
             header_style="bold green",
             box=box.ROUNDED,
         )
-        tabla.add_column("Objetivo",           style="cyan",
-                         justify="center")
-        tabla.add_column("Protocolo",          style="yellow",
-                         justify="center")
-        tabla.add_column("Credenciales (U:P)",
-                         style="bold white", justify="center")
+        tabla.add_column("Objetivo", style="cyan", justify="center")
+        tabla.add_column("Protocolo", style="yellow", justify="center")
+        tabla.add_column("Credenciales (U:P)", style="bold white", justify="center")
         tabla.add_row(ip, servicio.upper(), credencial)
 
-        self._console.print(Panel(
-            tabla,
-            title="[bold green]MISSION ACCOMPLISHED[/bold green]",
-            border_style="bright_green",
-            expand=False,
-        ))
+        self._console.print(
+            Panel(
+                tabla,
+                title="[bold green]MISSION ACCOMPLISHED[/bold green]",
+                border_style="bright_green",
+                expand=False,
+            )
+        )
 
         if log:
             log.audit(f"Acceso obtenido en {ip} vía {servicio}", "Hydra")

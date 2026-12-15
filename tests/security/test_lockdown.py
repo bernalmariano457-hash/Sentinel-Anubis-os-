@@ -50,12 +50,16 @@ class TestSetup:
         assert (workspace / ".sentinel-vault.json").exists()
         assert not lockdown.is_locked()
 
-    def test_workspace_is_normalized_to_path(self, workspace: Path, alice: KeyManager) -> None:
+    def test_workspace_is_normalized_to_path(
+        self, workspace: Path, alice: KeyManager
+    ) -> None:
         assert isinstance(Lockdown(str(workspace), alice).workspace, Path)  # type: ignore[arg-type]
 
 
 class TestLock:
-    def test_lock_encrypts_and_removes_files(self, ready: Lockdown, workspace: Path, passphrase: str) -> None:
+    def test_lock_encrypts_and_removes_files(
+        self, ready: Lockdown, workspace: Path, passphrase: str
+    ) -> None:
         record = ready.lock(passphrase)
         assert not (workspace / "evidence").exists()
         assert not (workspace / "config").exists()
@@ -65,7 +69,12 @@ class TestLock:
         assert record.details["included"] == ["evidence", "custody.log", "config"]
 
     def test_lock_persists_state(
-        self, ready: Lockdown, workspace: Path, alice: KeyManager, ts: Timestamp, passphrase: str
+        self,
+        ready: Lockdown,
+        workspace: Path,
+        alice: KeyManager,
+        ts: Timestamp,
+        passphrase: str,
     ) -> None:
         ready.lock(passphrase, reason="incident", details={"case": "C-1"})
         persisted = read_state(workspace)
@@ -77,7 +86,9 @@ class TestLock:
         assert ready.is_locked()
         assert ready.current_state().state is LockState.LOCKED
 
-    def test_lock_requires_setup(self, lockdown: Lockdown, workspace: Path, passphrase: str) -> None:
+    def test_lock_requires_setup(
+        self, lockdown: Lockdown, workspace: Path, passphrase: str
+    ) -> None:
         with pytest.raises(LockdownError):
             lockdown.lock(passphrase)
         assert (workspace / "evidence").exists()
@@ -87,13 +98,17 @@ class TestLock:
         with pytest.raises(LockdownActiveError):
             ready.lock(passphrase)
 
-    def test_existing_blob_is_never_overwritten(self, ready: Lockdown, workspace: Path, passphrase: str) -> None:
+    def test_existing_blob_is_never_overwritten(
+        self, ready: Lockdown, workspace: Path, passphrase: str
+    ) -> None:
         ready.lock(passphrase)
         (workspace / STATE_FILENAME).unlink()
         with pytest.raises(LockdownActiveError):
             ready.lock(passphrase)
 
-    def test_wrong_passphrase_leaves_workspace_untouched(self, ready: Lockdown, workspace: Path) -> None:
+    def test_wrong_passphrase_leaves_workspace_untouched(
+        self, ready: Lockdown, workspace: Path
+    ) -> None:
         before = _snapshot(workspace)
         with pytest.raises(VaultAuthError):
             ready.lock(WRONG)
@@ -108,14 +123,21 @@ class TestLock:
             ready.lock(passphrase, include=("../outside",))
         assert not (workspace / STATE_FILENAME).exists()
 
-    def test_failed_seal_restores_previous_state(self, ready: Lockdown, workspace: Path, passphrase: str) -> None:
+    def test_failed_seal_restores_previous_state(
+        self, ready: Lockdown, workspace: Path, passphrase: str
+    ) -> None:
         with pytest.raises(VaultError):
             ready.lock(passphrase, include=("does-not-exist",))
         assert not ready.is_locked()
         assert (workspace / "evidence").exists()
 
     def test_lock_records_custody_entry(
-        self, ready: Lockdown, workspace: Path, alice: KeyManager, ts: Timestamp, passphrase: str
+        self,
+        ready: Lockdown,
+        workspace: Path,
+        alice: KeyManager,
+        ts: Timestamp,
+        passphrase: str,
     ) -> None:
         log = CustodyLog(workspace / "custody.log")
         log.append(alice, CustodyAction.EXPORT, timestamp=ts, details={"note": "seed"})
@@ -128,7 +150,9 @@ class TestLock:
 
 
 class TestUnlock:
-    def test_unlock_restores_files(self, ready: Lockdown, workspace: Path, passphrase: str) -> None:
+    def test_unlock_restores_files(
+        self, ready: Lockdown, workspace: Path, passphrase: str
+    ) -> None:
         before = _snapshot(workspace)
         ready.lock(passphrase)
         record = ready.unlock(passphrase)
@@ -137,7 +161,9 @@ class TestUnlock:
         assert not ready.is_locked()
         assert not (workspace / VAULT_BLOB_FILENAME).exists()
 
-    def test_unlock_wrong_passphrase_fails(self, ready: Lockdown, workspace: Path, passphrase: str) -> None:
+    def test_unlock_wrong_passphrase_fails(
+        self, ready: Lockdown, workspace: Path, passphrase: str
+    ) -> None:
         ready.lock(passphrase)
         with pytest.raises(VaultAuthError):
             ready.unlock(WRONG)
@@ -145,11 +171,15 @@ class TestUnlock:
         assert (workspace / VAULT_BLOB_FILENAME).exists()
         assert not (workspace / "evidence").exists()
 
-    def test_unlock_requires_locked_state(self, ready: Lockdown, passphrase: str) -> None:
+    def test_unlock_requires_locked_state(
+        self, ready: Lockdown, passphrase: str
+    ) -> None:
         with pytest.raises(LockdownNotActiveError):
             ready.unlock(passphrase)
 
-    def test_unlock_after_unlock_is_rejected(self, ready: Lockdown, passphrase: str) -> None:
+    def test_unlock_after_unlock_is_rejected(
+        self, ready: Lockdown, passphrase: str
+    ) -> None:
         ready.lock(passphrase)
         ready.unlock(passphrase)
         with pytest.raises(LockdownNotActiveError):
@@ -159,7 +189,9 @@ class TestUnlock:
         with pytest.raises(LockdownError):
             lockdown.unlock(passphrase)
 
-    def test_unlock_rejects_tampered_state(self, ready: Lockdown, workspace: Path, passphrase: str) -> None:
+    def test_unlock_rejects_tampered_state(
+        self, ready: Lockdown, workspace: Path, passphrase: str
+    ) -> None:
         ready.lock(passphrase)
         path = workspace / STATE_FILENAME
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -240,7 +272,9 @@ class TestFailsafeLock:
 
 
 class TestCycle:
-    def test_lock_unlock_lock(self, ready: Lockdown, workspace: Path, passphrase: str) -> None:
+    def test_lock_unlock_lock(
+        self, ready: Lockdown, workspace: Path, passphrase: str
+    ) -> None:
         before = _snapshot(workspace)
         ready.lock(passphrase)
         ready.unlock(passphrase)

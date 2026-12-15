@@ -51,8 +51,7 @@ class BrokerBackend(SDRBackend):
         self._iq_buffer: list[np.ndarray] = []
         self._iq_total = 0
         self.hw_name = (
-            f"RTL-SDR(broker) sr={sample_rate/1e6:.3f} MHz "
-            f"gain={gain} dB"
+            f"RTL-SDR(broker) sr={sample_rate/1e6:.3f} MHz " f"gain={gain} dB"
         )
         self._closed = False
         log.info("BrokerBackend attached: %s", self.hw_name)
@@ -69,8 +68,7 @@ class BrokerBackend(SDRBackend):
         if self._closed:
             return
         self._gain = gain
-        self._broker.set_gain("auto" if str(gain).lower() == "auto"
-                              else float(gain))
+        self._broker.set_gain("auto" if str(gain).lower() == "auto" else float(gain))
 
     def read_raw(self, n_samples: int) -> np.ndarray | None:
 
@@ -88,12 +86,16 @@ class BrokerBackend(SDRBackend):
         if self._iq_total < n_samples:
             log.warning(
                 "read_raw timeout: %d/%d muestras disponibles",
-                self._iq_total, n_samples,
+                self._iq_total,
+                n_samples,
             )
             return None
 
-        merged = (np.concatenate(self._iq_buffer)
-                  if len(self._iq_buffer) > 1 else self._iq_buffer[0])
+        merged = (
+            np.concatenate(self._iq_buffer)
+            if len(self._iq_buffer) > 1
+            else self._iq_buffer[0]
+        )
         out = merged[:n_samples].astype(np.complex64, copy=False)
         rest = merged[n_samples:]
         self._iq_buffer = [rest] if rest.size else []
@@ -136,4 +138,5 @@ def open_broker_backend(
             exc,
         )
         from modules.rf.rf_source import open_mock_backend
+
         return open_mock_backend(sample_rate, freq_hz)

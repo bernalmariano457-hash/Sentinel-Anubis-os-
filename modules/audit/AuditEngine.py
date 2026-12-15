@@ -44,8 +44,7 @@ class AuditEngine:
         self._verificar_dependencias()
 
     def _verificar_dependencias(self) -> None:
-        faltantes = [
-            h for h in self.HERRAMIENTAS_REQUERIDAS if shutil.which(h) is None]
+        faltantes = [h for h in self.HERRAMIENTAS_REQUERIDAS if shutil.which(h) is None]
         if faltantes:
             self.console.print(
                 f"[bold red][!] Herramientas no encontradas en PATH: "
@@ -77,7 +76,9 @@ class AuditEngine:
             if proc.returncode != 0:
                 log.warning(
                     "[%s] Salida con código %d: %s",
-                    fase, proc.returncode, proc.stderr[:200],
+                    fase,
+                    proc.returncode,
+                    proc.stderr[:200],
                 )
 
         except subprocess.TimeoutExpired:
@@ -100,8 +101,7 @@ class AuditEngine:
         scripts: str = "vuln",
         puertos: str | None = None,
     ) -> AuditResult:
-        self.main_app.animar_barra(
-            f"[Fase 3] Buscando vulnerabilidades en {target}...")
+        self.main_app.animar_barra(f"[Fase 3] Buscando vulnerabilidades en {target}...")
 
         cmd = ["nmap", "-sV", "--script", scripts, target]
         if puertos:
@@ -116,11 +116,12 @@ class AuditEngine:
         riesgo: int = 1,
         extra_args: list[str] | None = None,
     ) -> AuditResult:
-        self.main_app.animar_barra(
-            f"[Fase 4] Analizando inyección SQL en {url}...")
+        self.main_app.animar_barra(f"[Fase 4] Analizando inyección SQL en {url}...")
 
         cmd = [
-            "sqlmap", "-u", url,
+            "sqlmap",
+            "-u",
+            url,
             "--batch",
             "--banner",
             f"--level={nivel}",
@@ -144,16 +145,19 @@ class AuditEngine:
 
         try:
             from pymetasploit3.msfrpc import MsfRpcClient
+
             self.msf_client = MsfRpcClient(
                 password, server=host, port=port, username=user, ssl=True
             )
             version = self.msf_client.core.version
-            self.console.print(Panel(
-                f"[green]Metasploit conectado[/green]\n"
-                f"Versión: {version['version']}  |  "
-                f"API: {version['api_version']}",
-                title="[bold green]MSF RPC[/bold green]",
-            ))
+            self.console.print(
+                Panel(
+                    f"[green]Metasploit conectado[/green]\n"
+                    f"Versión: {version['version']}  |  "
+                    f"API: {version['api_version']}",
+                    title="[bold green]MSF RPC[/bold green]",
+                )
+            )
             log.info("Metasploit RPC conectado: %s", version)
             return True
 
@@ -177,15 +181,19 @@ class AuditEngine:
             )
             return None
 
-        invalidas = [k for k, v in opciones.items()
-                     if not _opcion_msf_segura(k) or not _opcion_msf_segura(v)]
+        invalidas = [
+            k
+            for k, v in opciones.items()
+            if not _opcion_msf_segura(k) or not _opcion_msf_segura(v)
+        ]
         if invalidas:
             self.console.print(
                 f"[red][!] Opciones rechazadas (caracteres de control): "
                 f"{', '.join(map(str, invalidas))}[/red]"
             )
             log.warning(
-                "Opciones MSF rechazadas por caracteres de control: %s", invalidas)
+                "Opciones MSF rechazadas por caracteres de control: %s", invalidas
+            )
             return None
 
         try:

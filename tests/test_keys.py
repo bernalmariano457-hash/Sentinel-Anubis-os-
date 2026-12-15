@@ -101,7 +101,7 @@ class TestGenerate:
         fp = km.identity.pubkey_fingerprint
         assert fp.startswith("SHA256:")
         assert len(fp) == len("SHA256:") + 64
-        int(fp[len("SHA256:"):], 16)  # must be hex
+        int(fp[len("SHA256:") :], 16)  # must be hex
 
     def test_pubkey_is_32_bytes(self, memory_keyring) -> None:
         km = KeyManager.generate("Alice")
@@ -187,7 +187,9 @@ class TestLoad:
     def test_load_roundtrip(self, memory_keyring) -> None:
         original = KeyManager.generate("Alice", operator_id="op-load")
         loaded = KeyManager.load("op-load", "Alice")
-        assert loaded.identity.pubkey_fingerprint == original.identity.pubkey_fingerprint
+        assert (
+            loaded.identity.pubkey_fingerprint == original.identity.pubkey_fingerprint
+        )
         sig = original.sign(b"hello")
         loaded.verify(b"hello", sig)
 
@@ -197,8 +199,7 @@ class TestLoad:
 
     def test_load_preserves_created_at(self, memory_keyring) -> None:
         KeyManager.generate("Alice", operator_id="op-t")
-        loaded = KeyManager.load(
-            "op-t", "Alice", created_at="2026-01-01T00:00:00Z")
+        loaded = KeyManager.load("op-t", "Alice", created_at="2026-01-01T00:00:00Z")
         assert loaded.identity.created_at == "2026-01-01T00:00:00Z"
 
     def test_does_not_touch_filesystem(self, memory_keyring, tmp_path: Path) -> None:
@@ -242,15 +243,13 @@ class TestPublicExport:
 
     def test_load_public_bad_schema_version(self, tmp_path: Path) -> None:
         path = tmp_path / "operator.pub"
-        path.write_text(json.dumps(
-            {"schema_version": "9.9"}), encoding="utf-8")
+        path.write_text(json.dumps({"schema_version": "9.9"}), encoding="utf-8")
         with pytest.raises(SentinelKeyError, match="schema_version"):
             KeyManager.load_public(path)
 
     def test_load_public_missing_field(self, tmp_path: Path) -> None:
         path = tmp_path / "operator.pub"
-        path.write_text(json.dumps(
-            {"schema_version": "1.0"}), encoding="utf-8")
+        path.write_text(json.dumps({"schema_version": "1.0"}), encoding="utf-8")
         with pytest.raises(SentinelKeyError, match="missing required field"):
             KeyManager.load_public(path)
 
@@ -319,7 +318,9 @@ class TestEncryptedBackup:
             display_name="Alice",
             created_at=original.identity.created_at,
         )
-        assert restored.identity.pubkey_fingerprint == original.identity.pubkey_fingerprint
+        assert (
+            restored.identity.pubkey_fingerprint == original.identity.pubkey_fingerprint
+        )
         assert restored.identity.created_at == original.identity.created_at
 
         sig = restored.sign(b"payload")

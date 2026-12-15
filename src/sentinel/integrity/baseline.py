@@ -70,8 +70,7 @@ class BaselineEntry:
         try:
             path, digest, size = d["path"], d["sha256"], d["size_bytes"]
         except (KeyError, TypeError) as e:
-            raise BaselineStructureError(
-                f"malformed baseline entry: {e}") from e
+            raise BaselineStructureError(f"malformed baseline entry: {e}") from e
         if (
             not isinstance(path, str)
             or not isinstance(digest, str)
@@ -114,7 +113,8 @@ class BaselineReport:
         if self.is_clean:
             return f"clean: {self.valid}/{self.checked} files verified"
         lines = [
-            f"{len(self.issues)} issue(s): {self.valid}/{self.checked} files valid"]
+            f"{len(self.issues)} issue(s): {self.valid}/{self.checked} files valid"
+        ]
         lines.extend(f"  {issue.code}: {issue.path}" for issue in self.issues)
         return "\n".join(lines)
 
@@ -143,15 +143,15 @@ class Baseline:
         version = d.get("schema_version")
         if version != BASELINE_SCHEMA_VERSION:
             raise BaselineStructureError(
-                f"unsupported baseline schema_version: {version!r}")
+                f"unsupported baseline schema_version: {version!r}"
+            )
         try:
             return cls(
                 schema_version=version,
                 created_at=_require_str(d, "created_at"),
                 operator_id=_require_str(d, "operator_id"),
                 root=_require_str(d, "root"),
-                files=tuple(BaselineEntry.from_dict(item)
-                            for item in d["files"]),
+                files=tuple(BaselineEntry.from_dict(item) for item in d["files"]),
                 exclude_patterns=_require_str_tuple(d, "exclude_patterns"),
                 include_patterns=_require_str_tuple(d, "include_patterns"),
                 signature=SignatureBundle.from_dict(d["signature"]),
@@ -175,19 +175,22 @@ class Baseline:
         if not base.is_dir():
             raise BaselineError(f"root is not a directory: {base}")
         base = base.resolve()
-        includes = tuple(
-            include_patterns) if include_patterns is not None else DEFAULT_INCLUDE_PATTERNS
-        excludes = tuple(
-            exclude_patterns) if exclude_patterns is not None else DEFAULT_EXCLUDE_PATTERNS
+        includes = (
+            tuple(include_patterns)
+            if include_patterns is not None
+            else DEFAULT_INCLUDE_PATTERNS
+        )
+        excludes = (
+            tuple(exclude_patterns)
+            if exclude_patterns is not None
+            else DEFAULT_EXCLUDE_PATTERNS
+        )
         entries = _collect_entries(base, includes, excludes)
         if not entries:
-            raise BaselineStructureError(
-                "no files matched the include patterns")
-        payload = _build_payload(
-            operator, timestamp, base, entries, includes, excludes)
+            raise BaselineStructureError("no files matched the include patterns")
+        payload = _build_payload(operator, timestamp, base, entries, includes, excludes)
         try:
-            signature = operator.sign(
-                DOMAIN_BASELINE + canonical_json(payload))
+            signature = operator.sign(DOMAIN_BASELINE + canonical_json(payload))
         except SentinelError as e:
             raise BaselineSignError(f"cannot sign baseline: {e}") from e
         return cls(
@@ -216,23 +219,23 @@ class Baseline:
         try:
             raw = json_path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as e:
-            raise BaselineLoadError(
-                f"cannot read baseline {json_path}: {e}") from e
+            raise BaselineLoadError(f"cannot read baseline {json_path}: {e}") from e
         try:
             data = json.loads(raw)
         except json.JSONDecodeError as e:
             raise BaselineLoadError(
-                f"baseline {json_path} is not valid JSON: {e}") from e
+                f"baseline {json_path} is not valid JSON: {e}"
+            ) from e
         baseline = cls.from_dict(data)
         if sig_path.exists():
             try:
                 detached = read_signature(sig_path)
             except SentinelError as e:
-                raise BaselineLoadError(
-                    f"cannot read signature {sig_path}: {e}") from e
+                raise BaselineLoadError(f"cannot read signature {sig_path}: {e}") from e
             if detached.to_dict() != baseline.signature.to_dict():
                 raise BaselineLoadError(
-                    "detached signature does not match the baseline")
+                    "detached signature does not match the baseline"
+                )
         return baseline
 
     def verify_signature(self, identity: OperatorIdentity) -> None:
@@ -240,10 +243,11 @@ class Baseline:
         try:
             identity.verify(data, self.signature)
         except SentinelError as e:
-            raise BaselineSignError(
-                f"baseline signature is invalid: {e}") from e
+            raise BaselineSignError(f"baseline signature is invalid: {e}") from e
 
-    def verify_files(self, root: Path | str | None = None, check_extras: bool = False) -> BaselineReport:
+    def verify_files(
+        self, root: Path | str | None = None, check_extras: bool = False
+    ) -> BaselineReport:
         base = Path(root) if root is not None else Path(self.root)
         if not base.is_dir():
             raise BaselineError(f"root is not a directory: {base}")
@@ -258,13 +262,23 @@ class Baseline:
                 issues.append(issue)
         if check_extras:
             known = {entry.path for entry in self.files}
-            for extra in _collect_entries(base, self.include_patterns, self.exclude_patterns):
+            for extra in _collect_entries(
+                base, self.include_patterns, self.exclude_patterns
+            ):
                 if extra.path not in known:
                     issues.append(
-                        BaselineIssue("extra", extra.path, None,
-                                      extra.sha256, None, extra.size_bytes)
+                        BaselineIssue(
+                            "extra",
+                            extra.path,
+                            None,
+                            extra.sha256,
+                            None,
+                            extra.size_bytes,
+                        )
                     )
-        return BaselineReport(root=str(base), checked=len(self.files), valid=valid, issues=tuple(issues))
+        return BaselineReport(
+            root=str(base), checked=len(self.files), valid=valid, issues=tuple(issues)
+        )
 
 
 def _build_payload(
@@ -298,13 +312,16 @@ def _payload_from_baseline(baseline: Baseline) -> dict[str, Any]:
     }
 
 
-def _collect_entries(root: Path, includes: Sequence[str], excludes: Sequence[str]) -> list[BaselineEntry]:
+def _collect_entries(
+    root: Path, includes: Sequence[str], excludes: Sequence[str]
+) -> list[BaselineEntry]:
     found: dict[str, Path] = {}
     for dirpath, dirnames, filenames in os.walk(root):
         base = Path(dirpath)
         rel_dir = base.relative_to(root)
-        dirnames[:] = sorted(d for d in dirnames if not _is_excluded(
-            (rel_dir / d).as_posix(), excludes))
+        dirnames[:] = sorted(
+            d for d in dirnames if not _is_excluded((rel_dir / d).as_posix(), excludes)
+        )
         for name in filenames:
             rel = (rel_dir / name).as_posix()
             if _is_excluded(rel, excludes) or not _is_included(rel, includes):
@@ -325,7 +342,9 @@ def _collect_entries(root: Path, includes: Sequence[str], excludes: Sequence[str
 
 
 def _matches(rel_path: str, pattern: str) -> bool:
-    return fnmatch.fnmatchcase(rel_path, pattern) or fnmatch.fnmatchcase(rel_path, pattern.replace("**/", ""))
+    return fnmatch.fnmatchcase(rel_path, pattern) or fnmatch.fnmatchcase(
+        rel_path, pattern.replace("**/", "")
+    )
 
 
 def _is_included(rel_path: str, patterns: Sequence[str]) -> bool:
@@ -361,17 +380,27 @@ def _safe_join(root: Path, rel: str) -> Path:
 def _check_entry(entry: BaselineEntry, target: Path) -> BaselineIssue | None:
     try:
         if target.is_symlink():
-            return BaselineIssue("modified", entry.path, entry.sha256, None, entry.size_bytes, None)
+            return BaselineIssue(
+                "modified", entry.path, entry.sha256, None, entry.size_bytes, None
+            )
         if not target.is_file():
-            return BaselineIssue("missing", entry.path, entry.sha256, None, entry.size_bytes, None)
+            return BaselineIssue(
+                "missing", entry.path, entry.sha256, None, entry.size_bytes, None
+            )
         size = target.stat().st_size
         if size != entry.size_bytes:
-            return BaselineIssue("size_changed", entry.path, entry.sha256, None, entry.size_bytes, size)
+            return BaselineIssue(
+                "size_changed", entry.path, entry.sha256, None, entry.size_bytes, size
+            )
         digest = hash_file(target)
     except OSError:
-        return BaselineIssue("unreadable", entry.path, entry.sha256, None, entry.size_bytes, None)
+        return BaselineIssue(
+            "unreadable", entry.path, entry.sha256, None, entry.size_bytes, None
+        )
     if digest != entry.sha256:
-        return BaselineIssue("modified", entry.path, entry.sha256, digest, entry.size_bytes, size)
+        return BaselineIssue(
+            "modified", entry.path, entry.sha256, digest, entry.size_bytes, size
+        )
     return None
 
 

@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
 try:
     import numpy as np
+
     _HAS_NUMPY = True
 except ImportError:
     _HAS_NUMPY = False
@@ -41,29 +42,29 @@ MAP_W = 58
 MAP_H = 22
 
 AP_STYLES: list[tuple[str, str]] = [
-    ("bright_cyan",    "◆"),
-    ("bright_yellow",  "★"),
+    ("bright_cyan", "◆"),
+    ("bright_yellow", "★"),
     ("bright_magenta", "▲"),
-    ("bright_green",   "●"),
-    ("bright_red",     "■"),
-    ("orange1",        "◉"),
-    ("deep_pink1",     "◈"),
-    ("spring_green1",  "⬟"),
+    ("bright_green", "●"),
+    ("bright_red", "■"),
+    ("orange1", "◉"),
+    ("deep_pink1", "◈"),
+    ("spring_green1", "⬟"),
 ]
 
 
 @dataclass
 class APConfig:
     ssid: str
-    x:    float
-    y:    float
+    x: float
+    y: float
 
 
 @dataclass
 class Config:
-    room_w:       float = 20.0
-    room_h:       float = 15.0
-    tx_power:     float = TX_POWER_DBM
+    room_w: float = 20.0
+    room_h: float = 15.0
+    tx_power: float = TX_POWER_DBM
     path_loss_exp: float = PATH_LOSS_EXP
     scan_interval: float = 2.0
     access_points: dict[str, APConfig] = field(default_factory=dict)
@@ -91,32 +92,38 @@ class Config:
 
     def save(self, path: Path = CONFIG_PATH) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({
-            "room_w":        self.room_w,
-            "room_h":        self.room_h,
-            "tx_power":      self.tx_power,
-            "path_loss_exp": self.path_loss_exp,
-            "scan_interval": self.scan_interval,
-            "access_points": {
-                bssid: {"ssid": ap.ssid, "x": ap.x, "y": ap.y}
-                for bssid, ap in self.access_points.items()
-            },
-        }, indent=2, ensure_ascii=False))
+        path.write_text(
+            json.dumps(
+                {
+                    "room_w": self.room_w,
+                    "room_h": self.room_h,
+                    "tx_power": self.tx_power,
+                    "path_loss_exp": self.path_loss_exp,
+                    "scan_interval": self.scan_interval,
+                    "access_points": {
+                        bssid: {"ssid": ap.ssid, "x": ap.x, "y": ap.y}
+                        for bssid, ap in self.access_points.items()
+                    },
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
 
 
 @dataclass
 class AccessPoint:
-    ssid:      str
-    bssid:     str
-    rssi_dbm:  float
-    channel:   int = 0
-    band:      str = "2.4G"
+    ssid: str
+    bssid: str
+    rssi_dbm: float
+    channel: int = 0
+    band: str = "2.4G"
     distance_m: float = 0.0
-    pos_x:     float = -1.0
-    pos_y:     float = -1.0
-    color:     str = "white"
-    icon:      str = "◆"
-    history:   list[float] = field(default_factory=list)
+    pos_x: float = -1.0
+    pos_y: float = -1.0
+    color: str = "white"
+    icon: str = "◆"
+    history: list[float] = field(default_factory=list)
 
     def quality(self) -> int:
         return int(max(0, min(100, 2 * (self.rssi_dbm + 100))))
@@ -141,12 +148,12 @@ class AccessPoint:
 
 @dataclass
 class TriangulationResult:
-    x:            float = 0.0
-    y:            float = 0.0
-    confidence:   float = 0.0
+    x: float = 0.0
+    y: float = 0.0
+    confidence: float = 0.0
     error_radius: float = 0.0
-    aps_used:     int = 0
-    method:       str = "none"
+    aps_used: int = 0
+    method: str = "none"
 
 
 def rssi_to_distance(rssi: float, tx: float, n: float) -> float:
@@ -189,12 +196,14 @@ def trilaterate(aps: list[AccessPoint]) -> TriangulationResult:
         a, b = known
         wa, wb = 1.0 / max(a.distance_m, 0.1), 1.0 / max(b.distance_m, 0.1)
         wt = wa + wb
-        x, y = (a.pos_x * wa + b.pos_x * wb) / \
-            wt, (a.pos_y * wa + b.pos_y * wb) / wt
+        x, y = (a.pos_x * wa + b.pos_x * wb) / wt, (a.pos_y * wa + b.pos_y * wb) / wt
         return TriangulationResult(
-            x=x, y=y, confidence=30.0,
+            x=x,
+            y=y,
+            confidence=30.0,
             error_radius=abs(a.distance_m - b.distance_m) / 2.0,
-            aps_used=2, method="weighted_midpoint",
+            aps_used=2,
+            method="weighted_midpoint",
         )
 
     ref = known[0]
@@ -205,15 +214,23 @@ def trilaterate(aps: list[AccessPoint]) -> TriangulationResult:
         w = 1.0 / max(ap.distance_m, 0.3)
         # Linearised trilateration: subtract ref equation from each AP equation.
         # 2(xi-x0)x + 2(yi-y0)y = d0²-di² - x0²-y0² + xi²+yi²
-        rows_A.append([
-            2.0 * (ap.pos_x - ref.pos_x) * w,
-            2.0 * (ap.pos_y - ref.pos_y) * w,
-        ])
-        rows_b.append((
-            ref.distance_m ** 2 - ap.distance_m ** 2
-            - ref.pos_x ** 2 - ref.pos_y ** 2
-            + ap.pos_x ** 2 + ap.pos_y ** 2
-        ) * w)
+        rows_A.append(
+            [
+                2.0 * (ap.pos_x - ref.pos_x) * w,
+                2.0 * (ap.pos_y - ref.pos_y) * w,
+            ]
+        )
+        rows_b.append(
+            (
+                ref.distance_m**2
+                - ap.distance_m**2
+                - ref.pos_x**2
+                - ref.pos_y**2
+                + ap.pos_x**2
+                + ap.pos_y**2
+            )
+            * w
+        )
 
     try:
         x, y = _lstsq(rows_A, rows_b)
@@ -228,7 +245,8 @@ def trilaterate(aps: list[AccessPoint]) -> TriangulationResult:
     confidence = max(0.0, min(100.0, 100.0 - mean_res * 6.0))
 
     return TriangulationResult(
-        x=x, y=y,
+        x=x,
+        y=y,
         confidence=confidence,
         error_radius=mean_res,
         aps_used=len(known),
@@ -250,8 +268,8 @@ class WiFiScanner:
 
     def scan(self) -> list[AccessPoint]:
         raw = {
-            "Linux":   self._linux,
-            "Darwin":  self._macos,
+            "Linux": self._linux,
+            "Darwin": self._macos,
             "Windows": self._windows,
         }.get(self._os, lambda: [])()
         return self._build(raw)
@@ -264,11 +282,10 @@ class WiFiScanner:
 
             if bssid in self._cache:
                 ap = self._cache[bssid]
-                ap.rssi_dbm = SMOOTH_ALPHA * rssi + \
-                    (1.0 - SMOOTH_ALPHA) * ap.rssi_dbm
+                ap.rssi_dbm = SMOOTH_ALPHA * rssi + (1.0 - SMOOTH_ALPHA) * ap.rssi_dbm
                 ap.ssid = entry.get("ssid", ap.ssid) or ap.ssid
                 ap.channel = entry.get("channel", ap.channel)
-                ap.band = entry.get("band",    ap.band)
+                ap.band = entry.get("band", ap.band)
             else:
                 color, icon = self._next_style()
                 ap = AccessPoint(
@@ -311,11 +328,19 @@ class WiFiScanner:
         try:
             raw = subprocess.check_output(
                 [
-                    "nmcli", "--mode", "multiline", "--fields",
-                    "SSID,BSSID,SIGNAL,CHAN,FREQ", "dev", "wifi",
-                    "list", "--rescan", "yes",
+                    "nmcli",
+                    "--mode",
+                    "multiline",
+                    "--fields",
+                    "SSID,BSSID,SIGNAL,CHAN,FREQ",
+                    "dev",
+                    "wifi",
+                    "list",
+                    "--rescan",
+                    "yes",
                 ],
-                timeout=10, stderr=subprocess.DEVNULL,
+                timeout=10,
+                stderr=subprocess.DEVNULL,
             ).decode(errors="replace")
         except Exception:
             return []
@@ -341,13 +366,15 @@ class WiFiScanner:
             ssid = e.get("SSID", "") or ""
             if ssid in ("--", ""):
                 ssid = "<oculto>"
-            result.append({
-                "ssid":    ssid,
-                "bssid":   e["BSSID"],
-                "rssi":    sig / 2.0 - 100.0,
-                "channel": int(chan) if chan.isdigit() else 0,
-                "band":    "5G" if freq.startswith("5") else "2.4G",
-            })
+            result.append(
+                {
+                    "ssid": ssid,
+                    "bssid": e["BSSID"],
+                    "rssi": sig / 2.0 - 100.0,
+                    "channel": int(chan) if chan.isdigit() else 0,
+                    "band": "5G" if freq.startswith("5") else "2.4G",
+                }
+            )
         return result
 
     def _wlan_iface(self) -> str:
@@ -365,7 +392,8 @@ class WiFiScanner:
         try:
             raw = subprocess.check_output(
                 ["sudo", "iwlist", iface, "scan"],
-                timeout=15, stderr=subprocess.DEVNULL,
+                timeout=15,
+                stderr=subprocess.DEVNULL,
             ).decode(errors="replace")
         except Exception:
             return []
@@ -386,13 +414,15 @@ class WiFiScanner:
             if not bssid:
                 continue
             chan = re.search(r"Channel[:=](\d+)", block)
-            result.append({
-                "ssid":    (ssid.group(1) if ssid else "") or "<oculto>",
-                "bssid":   bssid.group(1),
-                "rssi":    rssi_val,
-                "channel": int(chan.group(1)) if chan else 0,
-                "band":    "2.4G",
-            })
+            result.append(
+                {
+                    "ssid": (ssid.group(1) if ssid else "") or "<oculto>",
+                    "bssid": bssid.group(1),
+                    "rssi": rssi_val,
+                    "channel": int(chan.group(1)) if chan else 0,
+                    "band": "2.4G",
+                }
+            )
         return result
 
     # macOS
@@ -403,7 +433,9 @@ class WiFiScanner:
         )
         try:
             raw = subprocess.check_output(
-                [airport, "-s"], timeout=12, stderr=subprocess.DEVNULL,
+                [airport, "-s"],
+                timeout=12,
+                stderr=subprocess.DEVNULL,
             ).decode(errors="replace")
         except Exception:
             return []
@@ -421,13 +453,15 @@ class WiFiScanner:
                 ch = int(parts[3])
             except (ValueError, IndexError):
                 ch = 0
-            result.append({
-                "ssid":    parts[0],
-                "bssid":   parts[1],
-                "rssi":    rssi,
-                "channel": ch,
-                "band":    "5G" if ch > 14 else "2.4G",
-            })
+            result.append(
+                {
+                    "ssid": parts[0],
+                    "bssid": parts[1],
+                    "rssi": rssi,
+                    "channel": ch,
+                    "band": "5G" if ch > 14 else "2.4G",
+                }
+            )
         return result
 
     # Windows
@@ -435,7 +469,8 @@ class WiFiScanner:
         try:
             raw = subprocess.check_output(
                 ["netsh", "wlan", "show", "networks", "mode=bssid"],
-                timeout=10, stderr=subprocess.DEVNULL,
+                timeout=10,
+                stderr=subprocess.DEVNULL,
             ).decode("cp850", errors="replace")
         except Exception:
             return []
@@ -449,13 +484,15 @@ class WiFiScanner:
             if not (bssid and sig):
                 continue
             ch = int(chan.group(1)) if chan else 0
-            result.append({
-                "ssid":    ssid.group(1).strip() if ssid else "<oculto>",
-                "bssid":   bssid.group(1),
-                "rssi":    int(sig.group(1)) / 2.0 - 100.0,
-                "channel": ch,
-                "band":    "5G" if ch > 14 else "2.4G",
-            })
+            result.append(
+                {
+                    "ssid": ssid.group(1).strip() if ssid else "<oculto>",
+                    "bssid": bssid.group(1),
+                    "rssi": int(sig.group(1)) / 2.0 - 100.0,
+                    "channel": ch,
+                    "band": "5G" if ch > 14 else "2.4G",
+                }
+            )
         return result
 
 
@@ -483,8 +520,8 @@ def _render_map(
         sty[y][0] = sty[y][W - 1] = "bright_black"
     ch[0][0] = "╔"
     ch[0][W - 1] = "╗"
-    ch[H-1][0] = "╚"
-    ch[H-1][W-1] = "╝"
+    ch[H - 1][0] = "╚"
+    ch[H - 1][W - 1] = "╝"
 
     for ap in aps:
         if ap.pos_x < 0 or ap.distance_m <= 0:
@@ -538,13 +575,13 @@ def _ap_table(aps: list[AccessPoint]) -> Table:
         show_edge=False,
         padding=(0, 1),
     )
-    t.add_column("",      width=3,  no_wrap=True)
-    t.add_column("SSID",  min_width=14, style="bold")
+    t.add_column("", width=3, no_wrap=True)
+    t.add_column("SSID", min_width=14, style="bold")
     t.add_column("BSSID", style="bright_black", min_width=18)
-    t.add_column("RSSI",  justify="right", width=12)
+    t.add_column("RSSI", justify="right", width=12)
     t.add_column("Señal", width=8)
     t.add_column("Dist.", justify="right", width=9)
-    t.add_column("CH",    justify="center", width=5)
+    t.add_column("CH", justify="center", width=5)
     t.add_column("Banda", justify="center", width=6)
     t.add_column("Hist.", width=10)
 
@@ -554,12 +591,10 @@ def _ap_table(aps: list[AccessPoint]) -> Table:
             mn, mx = min(ap.history), max(ap.history)
             rng = mx - mn or 1.0
             bars = "▁▂▃▄▅▆▇█"
-            spark = "".join(bars[int((v - mn) / rng * 7)]
-                            for v in ap.history[-8:])
+            spark = "".join(bars[int((v - mn) / rng * 7)] for v in ap.history[-8:])
 
         pos_tag = (
-            f"[bright_black]({ap.pos_x:.0f},{ap.pos_y:.0f})[/]"
-            if ap.pos_x >= 0 else ""
+            f"[bright_black]({ap.pos_x:.0f},{ap.pos_y:.0f})[/]" if ap.pos_x >= 0 else ""
         )
         t.add_row(
             f"[{ap.color}]{ap.icon}[/]",
@@ -578,27 +613,28 @@ def _ap_table(aps: list[AccessPoint]) -> Table:
 def _tri_panel(result: TriangulationResult) -> Panel:
     body = Text()
     if result.method == "insufficient_data":
-        body.append("\n  ⚠  Sin anclas configuradas\n",   "yellow")
+        body.append("\n  ⚠  Sin anclas configuradas\n", "yellow")
         body.append(
-            "  Ejecuta  --setup  para asignar posiciones a los APs\n\n", "bright_black")
+            "  Ejecuta  --setup  para asignar posiciones a los APs\n\n", "bright_black"
+        )
     elif result.method in ("wls", "weighted_midpoint"):
         c_style = (
-            "bright_green" if result.confidence >= 70 else
-            "yellow" if result.confidence >= 40 else
-            "bright_red"
+            "bright_green"
+            if result.confidence >= 70
+            else "yellow" if result.confidence >= 40 else "bright_red"
         )
         body.append("\n  Posición estimada\n\n", c_style)
         body.append(f"   X  {result.x:7.2f} m\n", "bold bright_white")
         body.append(f"   Y  {result.y:7.2f} m\n\n", "bold bright_white")
         body.append(
-            f"   Confianza   [{c_style}]{result.confidence:.0f} %[/]\n", "white")
-        body.append(
-            f"   Error       ±{result.error_radius:.2f} m\n",            "white")
-        body.append(
-            f"   APs usados  {result.aps_used}\n",                       "white")
-        body.append(
-            f"   Método      {result.method}\n",                         "bright_black")
-    return Panel(body, title="[bold]Trilateración[/]", border_style="bright_cyan", padding=(0, 1))
+            f"   Confianza   [{c_style}]{result.confidence:.0f} %[/]\n", "white"
+        )
+        body.append(f"   Error       ±{result.error_radius:.2f} m\n", "white")
+        body.append(f"   APs usados  {result.aps_used}\n", "white")
+        body.append(f"   Método      {result.method}\n", "bright_black")
+    return Panel(
+        body, title="[bold]Trilateración[/]", border_style="bright_cyan", padding=(0, 1)
+    )
 
 
 def _legend(aps: list[AccessPoint]) -> Text:
@@ -645,7 +681,8 @@ def _screen(
                     "\n  Sin mapa — usa  --setup  para asignar posiciones a los APs\n",
                     "dim bright_black",
                 ),
-                "center", vertical="middle",
+                "center",
+                vertical="middle",
             ),
             title="[bold]Plano[/]",
             border_style="bright_black",
@@ -670,22 +707,20 @@ def setup_wizard(cfg: Config, scanner: WiFiScanner, console: Console) -> None:
 
     def ask(prompt: str, default: str) -> str:
         val = console.input(
-            f"  [bright_cyan]{prompt}[/] [[bright_black]{default}[/]]: ").strip()
+            f"  [bright_cyan]{prompt}[/] [[bright_black]{default}[/]]: "
+        ).strip()
         return val if val else default
 
     console.print(Rule("[bold bright_cyan]Asistente de configuración[/]"))
     console.print()
 
-    cfg.room_w = float(
-        ask("Ancho de la sala (m)",               str(cfg.room_w)))
-    cfg.room_h = float(
-        ask("Alto de la sala (m)",                str(cfg.room_h)))
-    cfg.tx_power = float(
-        ask("TxPower a 1 m (dBm)",               str(cfg.tx_power)))
-    cfg.path_loss_exp = float(ask("Exponente de pérdida n  [2=libre, 3.5=interior]",
-                                  str(cfg.path_loss_exp)))
-    cfg.scan_interval = float(
-        ask("Intervalo de escaneo (s)",          str(cfg.scan_interval)))
+    cfg.room_w = float(ask("Ancho de la sala (m)", str(cfg.room_w)))
+    cfg.room_h = float(ask("Alto de la sala (m)", str(cfg.room_h)))
+    cfg.tx_power = float(ask("TxPower a 1 m (dBm)", str(cfg.tx_power)))
+    cfg.path_loss_exp = float(
+        ask("Exponente de pérdida n  [2=libre, 3.5=interior]", str(cfg.path_loss_exp))
+    )
+    cfg.scan_interval = float(ask("Intervalo de escaneo (s)", str(cfg.scan_interval)))
 
     console.print()
     console.print("  [bright_black]Escaneando redes…[/]")
@@ -694,7 +729,8 @@ def setup_wizard(cfg: Config, scanner: WiFiScanner, console: Console) -> None:
     if not aps:
         console.print("  [red]No se detectaron redes Wi-Fi.[/]")
         console.print(
-            "  [bright_black]Verifica que la interfaz esté activa y los permisos.[/]")
+            "  [bright_black]Verifica que la interfaz esté activa y los permisos.[/]"
+        )
         return
 
     console.print(f"  [bright_green]{len(aps)} redes detectadas[/]\n")
@@ -712,9 +748,13 @@ def setup_wizard(cfg: Config, scanner: WiFiScanner, console: Console) -> None:
     )
 
     for ap in aps:
-        ans = console.input(
-            f"  [{ap.color}]{ap.icon}[/]  {ap.ssid} — ¿Asignar posición? [[bright_black]s/N[/]]: "
-        ).strip().lower()
+        ans = (
+            console.input(
+                f"  [{ap.color}]{ap.icon}[/]  {ap.ssid} — ¿Asignar posición? [[bright_black]s/N[/]]: "
+            )
+            .strip()
+            .lower()
+        )
         if ans not in ("s", "si", "sí", "y", "yes"):
             continue
         try:
@@ -727,8 +767,7 @@ def setup_wizard(cfg: Config, scanner: WiFiScanner, console: Console) -> None:
         console.print(f"  [bright_green]✔[/]  {ap.ssid} → ({x}, {y})")
 
     cfg.save()
-    console.print(
-        f"\n  [bright_green]Configuración guardada en[/]  {CONFIG_PATH}\n")
+    console.print(f"\n  [bright_green]Configuración guardada en[/]  {CONFIG_PATH}\n")
 
 
 def _detect_iface() -> str:
@@ -745,6 +784,7 @@ def _detect_iface() -> str:
     if os_name == "Darwin":
         return "en0"
     return "Wi-Fi"
+
 
 #  MÓDULO SENTINEL — WiFiTriangulation
 #  Uso:  WiFiTriangulation(sentinel).menu()
@@ -783,14 +823,16 @@ class WiFiTriangulation:
         from rich.prompt import Prompt
 
         while True:
-            self._con.print(Panel(
-                "[1] Monitor en vivo\n"
-                "[2] Asistente de configuración (setup)\n"
-                "[3] Cambiar interfaz Wi-Fi\n"
-                "[0] Volver",
-                title=f"[bold cyan]📡  {self._MODULE}[/bold cyan]",
-                border_style="cyan",
-            ))
+            self._con.print(
+                Panel(
+                    "[1] Monitor en vivo\n"
+                    "[2] Asistente de configuración (setup)\n"
+                    "[3] Cambiar interfaz Wi-Fi\n"
+                    "[0] Volver",
+                    title=f"[bold cyan]📡  {self._MODULE}[/bold cyan]",
+                    border_style="cyan",
+                )
+            )
             opcion = Prompt.ask(
                 f"[bold cyan]{self._MODULE}[/bold cyan]",
                 choices=["0", "1", "2", "3"],
@@ -822,8 +864,7 @@ class WiFiTriangulation:
                     aps = self._scanner.scan()
                     result = trilaterate(aps)
                     n += 1
-                    live.update(
-                        _screen(aps, result, self._cfg, n, self._iface))
+                    live.update(_screen(aps, result, self._cfg, n, self._iface))
                     time.sleep(self._cfg.scan_interval)
         except KeyboardInterrupt:
             self._con.print("\n[bold bright_cyan]  Monitoreo detenido.[/]")
@@ -835,7 +876,7 @@ class WiFiTriangulation:
         self._info("Iniciando asistente de configuración…")
         try:
             setup_wizard(self._cfg, self._scanner, self._con)
-            self._cfg = Config.load(self._cfg_path)   # recargar tras guardar
+            self._cfg = Config.load(self._cfg_path)  # recargar tras guardar
             self._scanner = WiFiScanner(self._cfg)
             self._info("Configuración recargada correctamente.")
         except Exception as exc:
@@ -844,6 +885,7 @@ class WiFiTriangulation:
 
     def _cambiar_iface(self) -> None:
         from rich.prompt import Prompt
+
         nueva = Prompt.ask(
             "Interfaz Wi-Fi",
             default=self._iface,

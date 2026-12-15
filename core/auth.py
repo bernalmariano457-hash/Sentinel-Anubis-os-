@@ -15,6 +15,7 @@ from rich.prompt import Prompt
 
 try:
     import bcrypt
+
     _BCRYPT = True
 except ImportError:
     _BCRYPT = False
@@ -52,8 +53,7 @@ def _verificar(password: str, almacenado: str) -> bool:
 
     if almacenado.startswith("$2"):
         if not _BCRYPT:
-            log.warning(
-                "Hash bcrypt encontrado pero bcrypt no está instalado.")
+            log.warning("Hash bcrypt encontrado pero bcrypt no está instalado.")
             return False
         try:
             return bcrypt.checkpw(password.encode(), almacenado.encode())
@@ -76,9 +76,8 @@ def _verificar(password: str, almacenado: str) -> bool:
 
 
 def _es_legacy(almacenado: str) -> bool:
-    return (
-        almacenado.startswith("sha256s:") or
-        (len(almacenado) == 64 and ":" not in almacenado)
+    return almacenado.startswith("sha256s:") or (
+        len(almacenado) == 64 and ":" not in almacenado
     )
 
 
@@ -211,14 +210,16 @@ class GestorAuth:
         return "interactive"
 
     def configurar_primera_vez(self) -> str:
-        self.console.print(Panel(
-            "[bold cyan]ANUBIS OS — SETUP DE SEGURIDAD[/bold cyan]\n"
-            "[white]No se detectó clave de operador.\n"
-            "Configure su acceso maestro.[/white]\n\n"
-            f"[dim]Hash almacenado en:[/dim] [white]{_CREDS_FILE}[/white]",
-            border_style="cyan",
-            title="[bold]PRIMERA CONFIGURACIÓN[/bold]",
-        ))
+        self.console.print(
+            Panel(
+                "[bold cyan]ANUBIS OS — SETUP DE SEGURIDAD[/bold cyan]\n"
+                "[white]No se detectó clave de operador.\n"
+                "Configure su acceso maestro.[/white]\n\n"
+                f"[dim]Hash almacenado en:[/dim] [white]{_CREDS_FILE}[/white]",
+                border_style="cyan",
+                title="[bold]PRIMERA CONFIGURACIÓN[/bold]",
+            )
+        )
         while True:
             nueva = Prompt.ask(
                 "[?] Contraseña Maestra [dim](mín. 8 caracteres)[/dim]",
@@ -226,13 +227,15 @@ class GestorAuth:
             )
             if len(nueva) < 8:
                 self.console.print(
-                    "[red][!] Contraseña demasiado corta (mínimo 8 caracteres).[/red]")
+                    "[red][!] Contraseña demasiado corta (mínimo 8 caracteres).[/red]"
+                )
                 continue
 
             confirmar = Prompt.ask("[?] Confirme su contraseña", password=True)
             if nueva != confirmar:
                 self.console.print(
-                    "[red][!] Las claves no coinciden. Intente de nuevo.[/red]")
+                    "[red][!] Las claves no coinciden. Intente de nuevo.[/red]"
+                )
                 continue
 
             h = _hash(nueva)
@@ -251,11 +254,8 @@ class GestorAuth:
         modo = self._modo_auth()
 
         if modo == "disabled":
-            log.warning(
-                "Autenticación DESACTIVADA (SENTINEL_AUTH_MODE=disabled)")
-            self.log.warning(
-                "Auth desactivada por variable de entorno.", "GestorAuth"
-            )
+            log.warning("Autenticación DESACTIVADA (SENTINEL_AUTH_MODE=disabled)")
+            self.log.warning("Auth desactivada por variable de entorno.", "GestorAuth")
             return True
 
         if modo == "systemd":
@@ -275,13 +275,10 @@ class GestorAuth:
                 "[bold]SENTINEL_AUTH_MODE=disabled[/bold] en el entorno.[/yellow]"
             )
             log.error("Auth systemd: sin credencial y sin TTY.")
-            self.log.error(
-                "Auth systemd: sin credencial y sin TTY.", "GestorAuth"
-            )
+            self.log.error("Auth systemd: sin credencial y sin TTY.", "GestorAuth")
             return False
 
-        primer_arranque = self.config.get(
-            "sistema", {}).get("primer_arranque", True)
+        primer_arranque = self.config.get("sistema", {}).get("primer_arranque", True)
         if primer_arranque or not self._creds.existe():
             self.configurar_primera_vez()
             self.config.setdefault("sistema", {})["primer_arranque"] = False
@@ -291,12 +288,14 @@ class GestorAuth:
         if bloqueado:
             mins = restante // 60
             segs = restante % 60
-            self.console.print(Panel(
-                f"[bold red]⛔ SISTEMA BLOQUEADO[/bold red]\n\n"
-                f"Demasiados intentos fallidos.\n"
-                f"Intenta de nuevo en [bold]{mins}m {segs}s[/bold].",
-                border_style="red",
-            ))
+            self.console.print(
+                Panel(
+                    f"[bold red]⛔ SISTEMA BLOQUEADO[/bold red]\n\n"
+                    f"Demasiados intentos fallidos.\n"
+                    f"Intenta de nuevo en [bold]{mins}m {segs}s[/bold].",
+                    border_style="red",
+                )
+            )
             self.log.warning(
                 f"Intento de acceso durante bloqueo activo ({restante}s restantes).",
                 "GestorAuth",
@@ -352,12 +351,10 @@ class GestorAuth:
     def cambiar_password(self, actual: str, nueva: str) -> bool:
         hash_actual = self._creds.leer()
         if not _verificar(actual, hash_actual):
-            self.log.warning(
-                "Intento de cambio de contraseña fallido.", "GestorAuth")
+            self.log.warning("Intento de cambio de contraseña fallido.", "GestorAuth")
             return False
         if len(nueva) < 8:
-            raise ValueError(
-                "La nueva contraseña debe tener al menos 8 caracteres.")
+            raise ValueError("La nueva contraseña debe tener al menos 8 caracteres.")
         self._creds.escribir(_hash(nueva))
         self.log.success("Contraseña actualizada correctamente.", "GestorAuth")
         return True

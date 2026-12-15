@@ -91,8 +91,7 @@ class VaultMeta:
         if version not in _SUPPORTED_SCHEMAS:
             raise VaultError(f"unsupported vault schema_version: {version!r}")
         try:
-            values = [d["salt_b64"], d["wrapped_dek_b64"],
-                      d["wrapped_dek_nonce_b64"]]
+            values = [d["salt_b64"], d["wrapped_dek_b64"], d["wrapped_dek_nonce_b64"]]
         except KeyError as e:
             raise VaultError(f"vault metadata missing field: {e}") from e
         if not all(isinstance(v, str) for v in values):
@@ -121,8 +120,7 @@ def _derive_kek(passphrase: str, salt: bytes) -> bytes:
 
 def _check_passphrase(passphrase: str) -> None:
     if len(passphrase) < MIN_PASSPHRASE_LEN:
-        raise ValueError(
-            f"passphrase must be at least {MIN_PASSPHRASE_LEN} characters")
+        raise ValueError(f"passphrase must be at least {MIN_PASSPHRASE_LEN} characters")
 
 
 def _atomic_write(path: Path, data: bytes) -> None:
@@ -314,7 +312,7 @@ def change_passphrase(workspace: Path | str, old: str, new: str) -> None:
 def _encode_recovery_key(raw: bytes) -> str:
     check = hashlib.sha256(raw).digest()[:_RECOVERY_CHECK_LEN]
     text = base64.b32encode(raw + check).decode("ascii").rstrip("=")
-    return "-".join(text[i:i + 5] for i in range(0, len(text), 5))
+    return "-".join(text[i : i + 5] for i in range(0, len(text), 5))
 
 
 def _decode_recovery_key(text: str) -> bytes:
@@ -376,7 +374,9 @@ def _unwrap_dek_with_recovery(meta: VaultMeta, recovery_key: str) -> bytes:
         raise VaultAuthError("invalid recovery key") from e
 
 
-def recover_passphrase(workspace: Path | str, recovery_key: str, new_passphrase: str) -> None:
+def recover_passphrase(
+    workspace: Path | str, recovery_key: str, new_passphrase: str
+) -> None:
     """Set a new passphrase using the recovery key. The sealed blob is untouched
     and the recovery key stays valid."""
     _check_passphrase(new_passphrase)

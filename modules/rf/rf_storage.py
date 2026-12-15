@@ -93,15 +93,26 @@ _PRAGMA_BLOCK: tuple[str, ...] = (
 )
 
 _SIGNAL_CSV_FIELDS: tuple[str, ...] = (
-    "timestamp", "freq_mhz", "potencia", "snr_db",
-    "bw_khz", "piso_dbm", "kurtosis", "mod_hint", "banda",
+    "timestamp",
+    "freq_mhz",
+    "potencia",
+    "snr_db",
+    "bw_khz",
+    "piso_dbm",
+    "kurtosis",
+    "mod_hint",
+    "banda",
 )
 
 _SWEEP_CSV_FIELDS: tuple[str, ...] = (
-    "freq_mhz", "pot_max", "piso", "snr", "banda",
+    "freq_mhz",
+    "pot_max",
+    "piso",
+    "snr",
+    "banda",
 )
 
-_SIGMF_VERSION: str  = "1.0.0"
+_SIGMF_VERSION: str = "1.0.0"
 _SIGMF_DATATYPE: str = "cf32_le"
 
 
@@ -261,8 +272,7 @@ class SignalDB:
         batch_timestamp = _utc_now_iso()
         session_id = self.current_session_id
         rows = [
-            _signal_to_row(signal, session_id, batch_timestamp)
-            for signal in signals
+            _signal_to_row(signal, session_id, batch_timestamp) for signal in signals
         ]
         with self._write_lock, self._write_conn() as conn:
             conn.executemany(_INSERT_SIGNAL_SQL, rows)
@@ -312,7 +322,15 @@ class SignalDB:
                 "INSERT INTO sweeps "
                 "(session_id, timestamp, freq_ini, freq_fin, paso_mhz, puntos, activas) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (self.current_session_id, ts, freq_ini, freq_fin, paso, puntos, activas),
+                (
+                    self.current_session_id,
+                    ts,
+                    freq_ini,
+                    freq_fin,
+                    paso,
+                    puntos,
+                    activas,
+                ),
             )
 
     def register_iq(
@@ -333,21 +351,24 @@ class SignalDB:
                 "hw_type, filename, size_mb, notes) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
-                    self.current_session_id, ts, freq_mhz, duration_s,
-                    sample_rate, hw_type, filename, size_mb, notes,
+                    self.current_session_id,
+                    ts,
+                    freq_mhz,
+                    duration_s,
+                    sample_rate,
+                    hw_type,
+                    filename,
+                    size_mb,
+                    notes,
                 ),
             )
 
     def purge_old(self, retention_days: int) -> None:
         if retention_days <= 0:
             return
-        cutoff = (
-            datetime.now(UTC) - timedelta(days=retention_days)
-        ).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(days=retention_days)).isoformat()
         with self._write_lock, self._write_conn() as conn:
-            conn.execute(
-                "DELETE FROM sessions WHERE started_at < ?", (cutoff,)
-            )
+            conn.execute("DELETE FROM sessions WHERE started_at < ?", (cutoff,))
         log.info("RF records older than %s purged", cutoff)
 
     def stats(self) -> dict[str, Any]:
@@ -364,10 +385,10 @@ class SignalDB:
             else 0.0
         )
         return {
-            "sessions":   counts["sessions"],
-            "signals":    counts["signals"],
-            "sweeps":     counts["sweeps"],
-            "iq_files":   counts["iq_recordings"],
+            "sessions": counts["sessions"],
+            "signals": counts["signals"],
+            "sweeps": counts["sweeps"],
+            "iq_files": counts["iq_recordings"],
             "db_size_mb": db_size_mb,
         }
 
@@ -376,24 +397,24 @@ def _build_signal_csv_row(signal: Any) -> dict[str, Any]:
     d = _signal_to_dict(signal)
     return {
         "timestamp": d.get("timestamp", ""),
-        "freq_mhz":  d.get("freq_mhz",  ""),
-        "potencia":  d.get("potencia",  ""),
-        "snr_db":    d.get("snr_db",    ""),
-        "bw_khz":    d.get("bw_khz",    ""),
-        "piso_dbm":  d.get("piso_dbm",  ""),
-        "kurtosis":  d.get("kurtosis",  ""),
-        "mod_hint":  d.get("mod_hint",  ""),
-        "banda":     d.get("banda",     ""),
+        "freq_mhz": d.get("freq_mhz", ""),
+        "potencia": d.get("potencia", ""),
+        "snr_db": d.get("snr_db", ""),
+        "bw_khz": d.get("bw_khz", ""),
+        "piso_dbm": d.get("piso_dbm", ""),
+        "kurtosis": d.get("kurtosis", ""),
+        "mod_hint": d.get("mod_hint", ""),
+        "banda": d.get("banda", ""),
     }
 
 
 def _build_sweep_csv_row(result: dict[str, Any]) -> dict[str, Any]:
     return {
         "freq_mhz": result.get("freq_mhz", ""),
-        "pot_max":  result.get("pot_max",  ""),
-        "piso":     result.get("piso",     ""),
-        "snr":      result.get("snr",      ""),
-        "banda":    result["banda"]["nombre"] if result.get("banda") else "",
+        "pot_max": result.get("pot_max", ""),
+        "piso": result.get("piso", ""),
+        "snr": result.get("snr", ""),
+        "banda": result["banda"]["nombre"] if result.get("banda") else "",
     }
 
 
@@ -409,7 +430,7 @@ class CSVExporter:
         freq_mhz: float,
         hw_type: str = "",
     ) -> Path:
-        ts     = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+        ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
         hw_tag = hw_type.replace(" ", "_") if hw_type else "unknown"
         target = self._csv_path / f"scan_{freq_mhz:.3f}MHz_{hw_tag}_{ts}.csv"
         try:
@@ -429,7 +450,7 @@ class CSVExporter:
         freq_ini: float,
         freq_fin: float,
     ) -> Path:
-        ts     = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+        ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
         target = self._csv_path / f"sweep_{freq_ini:.0f}-{freq_fin:.0f}MHz_{ts}.csv"
         try:
             with open(target, "w", newline="", encoding="utf-8") as fh:
@@ -456,7 +477,7 @@ class SigMFWriter:
         hw_type: str = "",
         notes: str = "",
     ) -> SigMFRecording:
-        ts   = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+        ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
         base = self._iq_path / f"iq_{freq_hz / 1e6:.3f}MHz_{ts}"
         return SigMFRecording(base, freq_hz, sample_rate, hw_type, notes)
 
@@ -471,16 +492,16 @@ class SigMFRecording:
         hw_type: str,
         notes: str,
     ) -> None:
-        self._data_path:   Path = Path(f"{base_path}.sigmf-data")
-        self._meta_path:   Path = Path(f"{base_path}.sigmf-meta")
-        self._freq_hz:     float = freq_hz
-        self._sample_rate: int   = sample_rate
-        self._hw_type:     str   = hw_type
-        self._notes:       str   = notes
-        self._samples:     int   = 0
-        self._started_iso: str   = _utc_now_iso()
+        self._data_path: Path = Path(f"{base_path}.sigmf-data")
+        self._meta_path: Path = Path(f"{base_path}.sigmf-meta")
+        self._freq_hz: float = freq_hz
+        self._sample_rate: int = sample_rate
+        self._hw_type: str = hw_type
+        self._notes: str = notes
+        self._samples: int = 0
+        self._started_iso: str = _utc_now_iso()
         self._annotations: list[dict[str, Any]] = []
-        self._file:        BufferedWriter | None = None
+        self._file: BufferedWriter | None = None
 
     def __enter__(self) -> SigMFRecording:
         self._file = open(self._data_path, "wb")
@@ -500,18 +521,20 @@ class SigMFRecording:
         label: str,
         comment: str = "",
     ) -> None:
-        self._annotations.append({
-            "core:sample_start": sample_start,
-            "core:sample_count": sample_count,
-            "core:label":        label,
-            "core:comment":      comment,
-        })
+        self._annotations.append(
+            {
+                "core:sample_start": sample_start,
+                "core:sample_count": sample_count,
+                "core:label": label,
+                "core:comment": comment,
+            }
+        )
 
     def __exit__(
         self,
         exc_type: type[BaseException] | None,
-        exc_val:  BaseException | None,
-        exc_tb:   object,
+        exc_val: BaseException | None,
+        exc_tb: object,
     ) -> None:
         if self._file is not None:
             try:
@@ -521,36 +544,36 @@ class SigMFRecording:
                 self._file = None
         self._write_meta()
         size_mb = (
-            self._data_path.stat().st_size / 1e6
-            if self._data_path.exists()
-            else 0.0
+            self._data_path.stat().st_size / 1e6 if self._data_path.exists() else 0.0
         )
         log.info(
             "SigMF recording closed — %d samples  %.1f MB -> %s",
-            self._samples, size_mb, self._data_path.name,
+            self._samples,
+            size_mb,
+            self._data_path.name,
         )
 
     def _write_meta(self) -> None:
-        duration_s = (
-            self._samples / self._sample_rate if self._sample_rate else 0.0
-        )
+        duration_s = self._samples / self._sample_rate if self._sample_rate else 0.0
         meta: dict[str, Any] = {
             "global": {
-                "core:datatype":        _SIGMF_DATATYPE,
-                "core:sample_rate":     self._sample_rate,
-                "core:version":         _SIGMF_VERSION,
-                "core:hw":              self._hw_type,
-                "core:description":     self._notes or "APEX SENTINEL capture",
-                "core:author":          "rfscanner",
-                "core:date":            self._started_iso,
+                "core:datatype": _SIGMF_DATATYPE,
+                "core:sample_rate": self._sample_rate,
+                "core:version": _SIGMF_VERSION,
+                "core:hw": self._hw_type,
+                "core:description": self._notes or "APEX SENTINEL capture",
+                "core:author": "rfscanner",
+                "core:date": self._started_iso,
                 "rfscanner:duration_s": round(duration_s, 3),
-                "rfscanner:samples":    self._samples,
+                "rfscanner:samples": self._samples,
             },
-            "captures": [{
-                "core:sample_start": 0,
-                "core:frequency":    self._freq_hz,
-                "core:datetime":     self._started_iso,
-            }],
+            "captures": [
+                {
+                    "core:sample_start": 0,
+                    "core:frequency": self._freq_hz,
+                    "core:datetime": self._started_iso,
+                }
+            ],
             "annotations": self._annotations,
         }
         with open(self._meta_path, "w", encoding="utf-8") as fh:

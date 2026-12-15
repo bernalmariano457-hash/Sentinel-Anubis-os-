@@ -28,6 +28,7 @@ logger = logging.getLogger("apex_sentinel.event_bus")
 
 class EventType(StrEnum):
     """Catálogo canónico de tipos de eventos reconocidos por el sistema."""
+
     EVIDENCE_CREATED = "EVIDENCE_CREATED"
     EVIDENCE_SEALED = "EVIDENCE_SEALED"
     CHAIN_VERIFIED = "CHAIN_VERIFIED"
@@ -41,6 +42,7 @@ class EventType(StrEnum):
 @dataclass(frozen=True)
 class Event:
     """Estructura inmutable de un evento publicado en el bus."""
+
     type: str
     payload: dict[str, Any] = field(default_factory=dict)
     source: str = "unknown"
@@ -87,7 +89,11 @@ class EventBus:
             self._wildcard_subscribers.append(handler)
         else:
             self._subscribers[key].append(handler)
-        logger.debug("Suscriptor registrado para '%s': %s", key, getattr(handler, "__name__", repr(handler)))
+        logger.debug(
+            "Suscriptor registrado para '%s': %s",
+            key,
+            getattr(handler, "__name__", repr(handler)),
+        )
 
     def unsubscribe(self, event_type: str | EventType, handler: EventHandler) -> bool:
         """Elimina un manejador previamente suscrito. Retorna True si existía, False en caso contrario."""
@@ -140,9 +146,15 @@ class EventBus:
 
     async def _dispatch(self, event: Event) -> None:
         """Invoca a todos los manejadores suscritos a un evento, aislando fallos individuales."""
-        handlers: list[EventHandler] = list(self._subscribers.get(event.type, [])) + list(self._wildcard_subscribers)
+        handlers: list[EventHandler] = list(
+            self._subscribers.get(event.type, [])
+        ) + list(self._wildcard_subscribers)
         if not handlers:
-            logger.debug("Evento '%s' (id=%s) publicado sin suscriptores.", event.type, event.event_id)
+            logger.debug(
+                "Evento '%s' (id=%s) publicado sin suscriptores.",
+                event.type,
+                event.event_id,
+            )
             return
         for handler in handlers:
             try:
@@ -152,7 +164,9 @@ class EventBus:
             except Exception:
                 logger.exception(
                     "Error no controlado en el manejador '%s' para el evento '%s' (id=%s).",
-                    getattr(handler, "__name__", repr(handler)), event.type, event.event_id,
+                    getattr(handler, "__name__", repr(handler)),
+                    event.type,
+                    event.event_id,
                 )
 
     def _record_history(self, event: Event) -> None:
@@ -176,10 +190,14 @@ class EventBus:
     async def start(self) -> None:
         """Inicia el bucle de despacho de eventos en una tarea de fondo (idempotente)."""
         if self._running:
-            logger.warning("EventBus ya se encuentra en ejecución; se ignora la solicitud de inicio.")
+            logger.warning(
+                "EventBus ya se encuentra en ejecución; se ignora la solicitud de inicio."
+            )
             return
         self._running = True
-        self._dispatcher_task = asyncio.create_task(self._run_dispatcher(), name="apex-sentinel-event-bus")
+        self._dispatcher_task = asyncio.create_task(
+            self._run_dispatcher(), name="apex-sentinel-event-bus"
+        )
         logger.info("EventBus iniciado.")
 
     async def stop(self, *, drain: bool = True, timeout: float = 10.0) -> None:
@@ -193,7 +211,9 @@ class EventBus:
             try:
                 await asyncio.wait_for(self._queue.join(), timeout=timeout)
             except TimeoutError:
-                logger.warning("Tiempo de espera agotado drenando la cola de eventos antes del apagado.")
+                logger.warning(
+                    "Tiempo de espera agotado drenando la cola de eventos antes del apagado."
+                )
 
         self._running = False
         if self._dispatcher_task is not None:

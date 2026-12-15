@@ -11,28 +11,48 @@ log: Final = logging.getLogger("sentinel.rf.config")
 
 _T = TypeVar("_T")
 
-_VALID_SAMPLE_RATES_HZ: Final[frozenset[int]] = frozenset({
-    250_000,
-    1_024_000,
-    1_536_000,
-    1_792_000,
-    1_920_000,
-    2_048_000,
-    2_160_000,
-    2_560_000,
-    2_880_000,
-    3_200_000,
-})
+_VALID_SAMPLE_RATES_HZ: Final[frozenset[int]] = frozenset(
+    {
+        250_000,
+        1_024_000,
+        1_536_000,
+        1_792_000,
+        1_920_000,
+        2_048_000,
+        2_160_000,
+        2_560_000,
+        2_880_000,
+        3_200_000,
+    }
+)
 
-_VALID_FFT_SIZES: Final[frozenset[int]] = frozenset({256, 512, 1_024, 2_048, 4_096, 8_192})
+_VALID_FFT_SIZES: Final[frozenset[int]] = frozenset(
+    {256, 512, 1_024, 2_048, 4_096, 8_192}
+)
 
-_VALID_DSP_WINDOWS: Final[frozenset[str]] = frozenset({
-    "blackman", "hann", "hamming", "flattop", "kaiser", "nuttall",
-})
+_VALID_DSP_WINDOWS: Final[frozenset[str]] = frozenset(
+    {
+        "blackman",
+        "hann",
+        "hamming",
+        "flattop",
+        "kaiser",
+        "nuttall",
+    }
+)
 
-_VALID_DEMOD_MODES: Final[frozenset[str]] = frozenset({
-    "none", "wfm", "nfm", "am", "usb", "lsb", "cw", "raw",
-})
+_VALID_DEMOD_MODES: Final[frozenset[str]] = frozenset(
+    {
+        "none",
+        "wfm",
+        "nfm",
+        "am",
+        "usb",
+        "lsb",
+        "cw",
+        "raw",
+    }
+)
 
 _CONFIG_SEARCH_PATHS: Final[tuple[Path, ...]] = (
     Path("config.toml"),
@@ -42,16 +62,21 @@ _CONFIG_SEARCH_PATHS: Final[tuple[Path, ...]] = (
 )
 
 _ENV_OVERRIDE_MAP: Final[tuple[tuple[str, str, str, type], ...]] = (
-    ("RF_GAIN_DB",     "hardware", "gain_db",        float),
-    ("RF_PPM",         "hardware", "ppm_correction", int),
-    ("RF_DEVICE",      "hardware", "device_index",   int),
-    ("RF_SAMPLE_RATE", "hardware", "sample_rate",    int),
-    ("RF_DATA_DIR",    "storage",  "data_dir",       str),
-    ("RF_SNR_THRESH",  "dsp",      "snr_threshold",  float),
-    ("RF_DEMOD_MODE",  "demod",    "mode",           str),
-    ("RF_FFT_SIZE",    "dsp",      "fft_size",       int),
-    ("RF_DSP_WINDOW",  "dsp",      "window",         str),
-    ("RF_BIAS_TEE",    "hardware", "bias_tee",       lambda v: v.lower() in ("1", "true", "yes")),
+    ("RF_GAIN_DB", "hardware", "gain_db", float),
+    ("RF_PPM", "hardware", "ppm_correction", int),
+    ("RF_DEVICE", "hardware", "device_index", int),
+    ("RF_SAMPLE_RATE", "hardware", "sample_rate", int),
+    ("RF_DATA_DIR", "storage", "data_dir", str),
+    ("RF_SNR_THRESH", "dsp", "snr_threshold", float),
+    ("RF_DEMOD_MODE", "demod", "mode", str),
+    ("RF_FFT_SIZE", "dsp", "fft_size", int),
+    ("RF_DSP_WINDOW", "dsp", "window", str),
+    (
+        "RF_BIAS_TEE",
+        "hardware",
+        "bias_tee",
+        lambda v: v.lower() in ("1", "true", "yes"),
+    ),
 )
 
 
@@ -131,7 +156,9 @@ class HardwareConfig:
         if not (0 <= self.device_index <= 7):
             raise ValueError(f"device_index out of range [0, 7]: {self.device_index}")
         if not (-200 <= self.ppm_correction <= 200):
-            raise ValueError(f"ppm_correction out of range [-200, 200]: {self.ppm_correction}")
+            raise ValueError(
+                f"ppm_correction out of range [-200, 200]: {self.ppm_correction}"
+            )
         if not (0.0 <= self.gain_db <= 80.0):
             raise ValueError(f"gain_db out of range [0.0, 80.0]: {self.gain_db}")
         if self.sample_rate not in _VALID_SAMPLE_RATES_HZ:
@@ -166,11 +193,17 @@ class DspConfig:
                 f"fft_size must be a power of 2 in {sorted(_VALID_FFT_SIZES)}: {self.fft_size}"
             )
         if self.window not in _VALID_DSP_WINDOWS:
-            raise ValueError(f"window not recognized: {self.window}. Valid: {_VALID_DSP_WINDOWS}")
+            raise ValueError(
+                f"window not recognized: {self.window}. Valid: {_VALID_DSP_WINDOWS}"
+            )
         if not (0.0 < self.snr_threshold < 60.0):
-            raise ValueError(f"snr_threshold out of range (0, 60): {self.snr_threshold}")
+            raise ValueError(
+                f"snr_threshold out of range (0, 60): {self.snr_threshold}"
+            )
         if not (0.0 <= self.welch_overlap < 1.0):
-            raise ValueError(f"welch_overlap must be in [0.0, 1.0): {self.welch_overlap}")
+            raise ValueError(
+                f"welch_overlap must be in [0.0, 1.0): {self.welch_overlap}"
+            )
         if self.samples_per_read < self.fft_size:
             raise ValueError(
                 f"samples_per_read ({self.samples_per_read}) must be >= fft_size ({self.fft_size})"
@@ -204,11 +237,15 @@ class DemodConfig:
 
     def validate(self) -> None:
         if self.mode not in _VALID_DEMOD_MODES:
-            raise ValueError(f"unknown demod mode: {self.mode}. Valid: {_VALID_DEMOD_MODES}")
+            raise ValueError(
+                f"unknown demod mode: {self.mode}. Valid: {_VALID_DEMOD_MODES}"
+            )
         if not (0.0 <= self.volume <= 1.0):
             raise ValueError(f"volume must be in [0.0, 1.0]: {self.volume}")
         if not (8_000 <= self.audio_rate <= 192_000):
-            raise ValueError(f"audio_rate out of range [8000, 192000]: {self.audio_rate}")
+            raise ValueError(
+                f"audio_rate out of range [8000, 192000]: {self.audio_rate}"
+            )
 
     @property
     def is_active(self) -> bool:
@@ -310,14 +347,23 @@ def _read_toml_safe(cfg_path: Path) -> dict[str, Any]:
         return {}
 
 
-def _extract(raw: dict[str, Any], section: str, key: str, default: _T, cast: type | Callable) -> _T:
+def _extract(
+    raw: dict[str, Any], section: str, key: str, default: _T, cast: type | Callable
+) -> _T:
     raw_value = raw.get(section, {}).get(key, default)
     if raw_value is default:
         return default
     try:
         return cast(raw_value)  # type: ignore[return-value]
     except (TypeError, ValueError) as exc:
-        log.warning("Config value [%s].%s=%r invalid (%s) — using default %r", section, key, raw_value, exc, default)
+        log.warning(
+            "Config value [%s].%s=%r invalid (%s) — using default %r",
+            section,
+            key,
+            raw_value,
+            exc,
+            default,
+        )
         return default
 
 
@@ -342,14 +388,22 @@ def _apply_env_overrides(
             continue
         try:
             setattr(target_obj, attr_name, cast(raw_env_value))
-            log.debug("Env override applied: [%s].%s=%s (via %s)", section_name, attr_name, raw_env_value, env_var)
+            log.debug(
+                "Env override applied: [%s].%s=%s (via %s)",
+                section_name,
+                attr_name,
+                raw_env_value,
+                env_var,
+            )
         except Exception as exc:
             log.warning("Invalid env override %s=%r: %s", env_var, raw_env_value, exc)
 
 
 def load_config(path: str | None = None) -> RFConfig:
     cfg_path = Path(path) if path else _find_config_file()
-    raw: dict[str, Any] = _read_toml_safe(cfg_path) if cfg_path and cfg_path.exists() else {}
+    raw: dict[str, Any] = (
+        _read_toml_safe(cfg_path) if cfg_path and cfg_path.exists() else {}
+    )
 
     if not raw:
         log.info("No config.toml found — using built-in defaults")

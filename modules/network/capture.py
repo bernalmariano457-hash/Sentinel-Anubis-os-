@@ -18,11 +18,11 @@ class CaptureThread(threading.Thread):
         self,
         sdr_manager,
         sample_queue: queue.Queue,
-        freq_hz:      float,
-        n_muestras:   int = 524_288,
-        settle_ms:    int = 50,
+        freq_hz: float,
+        n_muestras: int = 524_288,
+        settle_ms: int = 50,
         reconnect_attempts: int = 5,
-        reconnect_delay_s:  float = 2.0,
+        reconnect_delay_s: float = 2.0,
     ):
         super().__init__(name="rfscanner-capture", daemon=True)
         self._mgr = sdr_manager
@@ -35,7 +35,7 @@ class CaptureThread(threading.Thread):
 
         self._running = threading.Event()
         self._running.set()
-        self._error:     Exception | None = None
+        self._error: Exception | None = None
         self._samples_total = 0
         self._reads_ok = 0
         self._reads_fail = 0
@@ -54,9 +54,9 @@ class CaptureThread(threading.Thread):
     def stats(self) -> dict:
         return {
             "samples_total": self._samples_total,
-            "reads_ok":      self._reads_ok,
-            "reads_fail":    self._reads_fail,
-            "queue_size":    self._queue.qsize(),
+            "reads_ok": self._reads_ok,
+            "reads_fail": self._reads_fail,
+            "queue_size": self._queue.qsize(),
         }
 
     def run(self) -> None:
@@ -86,12 +86,15 @@ class CaptureThread(threading.Thread):
             except HardwareDisconnectedError as e:
                 self._reads_fail += 1
                 fail_count += 1
-                log.warning(f"Hardware desconectado: {e} "
-                            f"(intento {fail_count}/{self._reconnect_attempts})")
+                log.warning(
+                    f"Hardware desconectado: {e} "
+                    f"(intento {fail_count}/{self._reconnect_attempts})"
+                )
 
                 if fail_count >= self._reconnect_attempts:
                     log.error(
-                        "Máximo de intentos de reconexión alcanzado. Deteniendo captura.")
+                        "Máximo de intentos de reconexión alcanzado. Deteniendo captura."
+                    )
                     self._error = e
                     self._running.clear()
                     break
@@ -114,8 +117,10 @@ class CaptureThread(threading.Thread):
         with contextlib.suppress(queue.Full):
             self._queue.put_nowait(_STOP_SENTINEL)
 
-        log.info(f"CaptureThread detenido — "
-                 f"{self._reads_ok} lecturas OK, {self._reads_fail} errores")
+        log.info(
+            f"CaptureThread detenido — "
+            f"{self._reads_ok} lecturas OK, {self._reads_fail} errores"
+        )
 
 
 class CapturePipeline:
@@ -135,10 +140,10 @@ class CapturePipeline:
 
     def start(
         self,
-        freq_hz:    float,
+        freq_hz: float,
         duration_s: float = 0,
         n_muestras: int = 524_288,
-        gain_db:    float | None = None,
+        gain_db: float | None = None,
     ) -> None:
 
         if self._running:
@@ -190,13 +195,13 @@ class CapturePipeline:
                     continue
 
                 frame = {
-                    "freqs":    freqs,
-                    "psd":      psd,
-                    "picos":    picos,
-                    "freq_hz":  freq_hz,
+                    "freqs": freqs,
+                    "psd": psd,
+                    "picos": picos,
+                    "freq_hz": freq_hz,
                     "freq_mhz": freq_hz / 1e6,
                     "iteration": iteration,
-                    "elapsed":   elapsed,
+                    "elapsed": elapsed,
                     "capture_stats": self._capture.stats,
                 }
 
@@ -238,17 +243,15 @@ class CapturePipeline:
 
     def _install_signal_handlers(self) -> None:
         try:
-            self._orig_sigint = signal.signal(
-                signal.SIGINT,  self._handle_signal)
-            self._orig_sigterm = signal.signal(
-                signal.SIGTERM, self._handle_signal)
+            self._orig_sigint = signal.signal(signal.SIGINT, self._handle_signal)
+            self._orig_sigterm = signal.signal(signal.SIGTERM, self._handle_signal)
         except (OSError, ValueError):
             pass  # No disponible fuera del hilo principal
 
     def _restore_signal_handlers(self) -> None:
         try:
             if self._orig_sigint:
-                signal.signal(signal.SIGINT,  self._orig_sigint)
+                signal.signal(signal.SIGINT, self._orig_sigint)
             if self._orig_sigterm:
                 signal.signal(signal.SIGTERM, self._orig_sigterm)
         except (OSError, ValueError):

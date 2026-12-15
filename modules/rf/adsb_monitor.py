@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
 import contextlib
 
+from core.sdr_broker import SDRBroker, SDRFrame, SDRMode
 from modules.rf.adsb_decoder import (
     DEFAULT_SAMPLE_RATE_HZ,
     STALE_TIMEOUT_S,
@@ -29,8 +30,6 @@ from modules.rf.adsb_decoder import (
     icao_country_code,
     is_emergency_squawk,
 )
-
-from core.sdr_broker import SDRBroker, SDRFrame, SDRMode
 
 log: logging.Logger = logging.getLogger("sentinel.rf.adsb")
 
@@ -91,10 +90,8 @@ def _put_drop_oldest(target_queue: queue.Queue[Chunk], item: Chunk) -> None:
 
 def _cf32_to_u8(iq: np.ndarray) -> bytes:
     """Convertir IQ complex64 [-1, 1] → uint8 interleaved [0, 255]."""
-    real_u8 = (np.real(iq) * _U8_OFFSET +
-               _U8_OFFSET).clip(0, 255).astype(np.uint8)
-    imag_u8 = (np.imag(iq) * _U8_OFFSET +
-               _U8_OFFSET).clip(0, 255).astype(np.uint8)
+    real_u8 = (np.real(iq) * _U8_OFFSET + _U8_OFFSET).clip(0, 255).astype(np.uint8)
+    imag_u8 = (np.imag(iq) * _U8_OFFSET + _U8_OFFSET).clip(0, 255).astype(np.uint8)
     return np.stack((real_u8, imag_u8), axis=1).ravel().tobytes()
 
 
@@ -125,9 +122,7 @@ class BrokerProducer(threading.Thread):
         self.error: BaseException | None = None
 
         if not self._broker.hardware_ok:
-            raise RuntimeError(
-                "RTL-SDR library no disponible (pyrtlsdr no instalado)"
-            )
+            raise RuntimeError("RTL-SDR library no disponible (pyrtlsdr no instalado)")
 
         if not self._broker.started:
             self._broker.start(
@@ -161,16 +156,13 @@ class BrokerProducer(threading.Thread):
                 buffer_len += len(frame.iq)
 
                 if buffer_len >= self._chunk_samples:
-                    merged = (
-                        np.concatenate(buffer) if len(
-                            buffer) > 1 else buffer[0]
-                    )
+                    merged = np.concatenate(buffer) if len(buffer) > 1 else buffer[0]
                     iq_u8 = _cf32_to_u8(merged[: self._chunk_samples])
                     _put_drop_oldest(
                         self._queue,
                         Chunk(kind="iq", payload=iq_u8),
                     )
-                    rest = merged[self._chunk_samples:]
+                    rest = merged[self._chunk_samples :]
                     buffer = [rest] if rest.size else []
                     buffer_len = int(rest.size)
 
@@ -201,8 +193,7 @@ class DemoFrameProducer(threading.Thread):
         n_frames = len(DEMO_HEX_FRAMES)
         while not self._stop_event.is_set():
             raw_frame = bytes.fromhex(DEMO_HEX_FRAMES[idx % n_frames])
-            _put_drop_oldest(self._queue, Chunk(
-                kind="frame", payload=raw_frame))
+            _put_drop_oldest(self._queue, Chunk(kind="frame", payload=raw_frame))
             idx += 1
             self._stop_event.wait(self._interval_s)
 
@@ -240,14 +231,10 @@ class ConsumerThread(threading.Thread):
                     if raw_frames:
                         with self._lock:
                             for raw_frame in raw_frames:
-                                self._registry.ingest_raw_frame(
-                                    raw_frame, timestamp_s
-                                )
+                                self._registry.ingest_raw_frame(raw_frame, timestamp_s)
                 else:
                     with self._lock:
-                        self._registry.ingest_raw_frame(
-                            chunk.payload, timestamp_s
-                        )
+                        self._registry.ingest_raw_frame(chunk.payload, timestamp_s)
             except Exception as exc:
                 log.exception("Error procesando bloque ADS-B")
                 self.error = exc
@@ -323,8 +310,9 @@ def _build_aircraft_table(registry: FlightStateRegistry) -> Table:
 
     for ac in registry.active_aircraft():
         alt_color = _altitude_color(ac.altitude_ft)
-        row_style = "on dark_red" if ac.tcas_ra_active else (
-            "dim" if ac.age_s > 30 else "")
+        row_style = (
+            "on dark_red" if ac.tcas_ra_active else ("dim" if ac.age_s > 30 else "")
+        )
         dist_km = registry.distance_to_aircraft_km(ac)
         brg_deg = registry.bearing_to_aircraft_deg(ac)
         country_cc = icao_country_code(ac.icao)
@@ -337,17 +325,27 @@ def _build_aircraft_table(registry: FlightStateRegistry) -> Table:
             country_cc,
             ac.icao,
             ac.callsign or "[dim]\u00b7[/dim]",
-            _format_optional(
-                ac.latitude, "+.4f") if ac.latitude is not None else "[dim]\u00b7[/dim]",
-            _format_optional(
-                ac.longitude, "+.4f") if ac.longitude is not None else "[dim]\u00b7[/dim]",
+            (
+                _format_optional(ac.latitude, "+.4f")
+                if ac.latitude is not None
+                else "[dim]\u00b7[/dim]"
+            ),
+            (
+                _format_optional(ac.longitude, "+.4f")
+                if ac.longitude is not None
+                else "[dim]\u00b7[/dim]"
+            ),
             f"[{alt_color}]{_format_optional(ac.altitude_ft)}[/{alt_color}]",
             _format_optional(ac.groundspeed_kt),
             hdg_str,
             _format_vertical_rate(ac.vertical_rate),
             _format_squawk(ac.squawk),
             f"{dist_km:.0f}" if dist_km is not None else "[dim]\u00b7[/dim]",
-            f"{compass_arrow(brg_deg)} {brg_deg:.0f}\u00b0" if brg_deg is not None else "[dim]\u00b7[/dim]",
+            (
+                f"{compass_arrow(brg_deg)} {brg_deg:.0f}\u00b0"
+                if brg_deg is not None
+                else "[dim]\u00b7[/dim]"
+            ),
             str(ac.msg_count),
             _format_age_bar(ac.age_s),
             style=row_style,
@@ -359,16 +357,18 @@ def _build_stats_panel(registry: FlightStateRegistry) -> Panel:
     n_active = len(registry.active_aircraft())
     spark = registry.sparkline(18)
     body = Text.assemble(
-        ("Aviones   ", "dim"), (f"{n_active:>4}\n", "bold bright_white"),
-        ("Msgs      ", "dim"), (f"{registry.total_messages:>4}\n", "white"),
-        ("Pos.      ",
-         "dim"), (f"{registry.total_position_fixes:>4}\n", "bright_green"),
-        ("Sin verif.",
-         "dim"), (f"{registry.total_unverified_frames:>4}\n", "bright_red"),
-        ("msg/s     ",
-         "dim"), (f"{registry.messages_per_second():>4.1f}\n", "bright_yellow"),
-        ("Uptime    ",
-         "dim"), (f"{registry.session_uptime_s():>4.0f}s\n\n", "dim"),
+        ("Aviones   ", "dim"),
+        (f"{n_active:>4}\n", "bold bright_white"),
+        ("Msgs      ", "dim"),
+        (f"{registry.total_messages:>4}\n", "white"),
+        ("Pos.      ", "dim"),
+        (f"{registry.total_position_fixes:>4}\n", "bright_green"),
+        ("Sin verif.", "dim"),
+        (f"{registry.total_unverified_frames:>4}\n", "bright_red"),
+        ("msg/s     ", "dim"),
+        (f"{registry.messages_per_second():>4.1f}\n", "bright_yellow"),
+        ("Uptime    ", "dim"),
+        (f"{registry.session_uptime_s():>4.0f}s\n\n", "dim"),
         (spark, "bright_blue"),
     )
     return Panel(body, title="[dim]Stats[/dim]", border_style="grey27", padding=(0, 1))
@@ -401,6 +401,7 @@ class ADSBMonitorPipeline:
         refresh_hz: int = RENDER_REFRESH_HZ,
     ) -> None:
         from rich.console import Console as _Console
+
         self.registry = registry
         self._console = console or _Console()
         self._refresh_hz = refresh_hz
@@ -488,15 +489,16 @@ class AircraftMonitor:
         self._console: Console = getattr(sentinel, "console", None)
         if self._console is None:
             from rich.console import Console as _Console
+
             self._console = _Console()
         self._sentinel_log = getattr(sentinel, "log", None)
 
         rf_cfg = getattr(getattr(sentinel, "rf", None), "cfg", None)
         hw_cfg = getattr(rf_cfg, "hardware", None)
-        self._gain_db: float = float(
-            getattr(hw_cfg, "gain_db", DEFAULT_GAIN_DB))
+        self._gain_db: float = float(getattr(hw_cfg, "gain_db", DEFAULT_GAIN_DB))
         self._sample_rate: int = int(
-            getattr(hw_cfg, "sample_rate", DEFAULT_SAMPLE_RATE_HZ))
+            getattr(hw_cfg, "sample_rate", DEFAULT_SAMPLE_RATE_HZ)
+        )
         self._ppm_corr: int = int(getattr(hw_cfg, "ppm_correction", 0))
         self._device_index: int = int(getattr(hw_cfg, "device_index", 0))
 
@@ -514,14 +516,12 @@ class AircraftMonitor:
             self._sentinel_log.info(msg, self._MODULE_LABEL)
 
     def _log_warn(self, msg: str) -> None:
-        self._console.print(
-            f"[yellow][!][{self._MODULE_LABEL}] {msg}[/yellow]")
+        self._console.print(f"[yellow][!][{self._MODULE_LABEL}] {msg}[/yellow]")
         if self._sentinel_log:
             self._sentinel_log.warning(msg, self._MODULE_LABEL)
 
     def _log_error(self, msg: str) -> None:
-        self._console.print(
-            f"[bold red][x][{self._MODULE_LABEL}] {msg}[/bold red]")
+        self._console.print(f"[bold red][x][{self._MODULE_LABEL}] {msg}[/bold red]")
         if self._sentinel_log:
             self._sentinel_log.error(msg, self._MODULE_LABEL)
 
@@ -529,14 +529,16 @@ class AircraftMonitor:
         from rich.prompt import Prompt
 
         while True:
-            self._console.print(Panel(
-                "[1] Monitor en vivo (vía SDRBroker)\n"
-                "[2] Demo sin hardware\n"
-                "[3] Configurar receptor (lat/lon/gain)\n"
-                "[0] Volver",
-                title=f"[bold cyan]{self._MODULE_LABEL}[/bold cyan]",
-                border_style="cyan",
-            ))
+            self._console.print(
+                Panel(
+                    "[1] Monitor en vivo (vía SDRBroker)\n"
+                    "[2] Demo sin hardware\n"
+                    "[3] Configurar receptor (lat/lon/gain)\n"
+                    "[0] Volver",
+                    title=f"[bold cyan]{self._MODULE_LABEL}[/bold cyan]",
+                    border_style="cyan",
+                )
+            )
             choice = Prompt.ask(
                 f"[bold cyan]{self._MODULE_LABEL}[/bold cyan]",
                 choices=["0", "1", "2", "3"],
@@ -588,29 +590,37 @@ class AircraftMonitor:
     def _configure_receiver(self) -> None:
         from rich.prompt import FloatPrompt, IntPrompt
 
-        self._console.print(Panel(
-            f"lat: {self._rx_lat}\n"
-            f"lon: {self._rx_lon}\n"
-            f"gain_db: {self._gain_db}\n"
-            f"sample_rate: {self._sample_rate}\n"
-            f"ppm_correction: {self._ppm_corr}\n"
-            f"device_index: {self._device_index}",
-            title="[bold cyan]Configuración actual[/bold cyan]",
-            border_style="cyan",
-        ))
+        self._console.print(
+            Panel(
+                f"lat: {self._rx_lat}\n"
+                f"lon: {self._rx_lon}\n"
+                f"gain_db: {self._gain_db}\n"
+                f"sample_rate: {self._sample_rate}\n"
+                f"ppm_correction: {self._ppm_corr}\n"
+                f"device_index: {self._device_index}",
+                title="[bold cyan]Configuración actual[/bold cyan]",
+                border_style="cyan",
+            )
+        )
 
         self._rx_lat = FloatPrompt.ask(
-            "lat", default=self._rx_lat, console=self._console)
+            "lat", default=self._rx_lat, console=self._console
+        )
         self._rx_lon = FloatPrompt.ask(
-            "lon", default=self._rx_lon, console=self._console)
+            "lon", default=self._rx_lon, console=self._console
+        )
         self._gain_db = FloatPrompt.ask(
-            "gain_db", default=self._gain_db, console=self._console)
+            "gain_db", default=self._gain_db, console=self._console
+        )
         self._sample_rate = IntPrompt.ask(
-            "sample_rate", default=self._sample_rate, console=self._console)
+            "sample_rate", default=self._sample_rate, console=self._console
+        )
         self._ppm_corr = IntPrompt.ask(
-            "ppm_correction", default=self._ppm_corr, console=self._console)
+            "ppm_correction", default=self._ppm_corr, console=self._console
+        )
         self._device_index = IntPrompt.ask(
-            "device_index", default=self._device_index, console=self._console)
+            "device_index", default=self._device_index, console=self._console
+        )
 
         self._log_info(
             f"Receptor actualizado: lat={self._rx_lat} lon={self._rx_lon} "

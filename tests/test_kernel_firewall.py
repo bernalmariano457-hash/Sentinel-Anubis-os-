@@ -6,22 +6,20 @@ import subprocess
 
 import pytest
 
-from core.kernel_firewall import (
-    FirewallError,
-    KernelFirewall,
-    PoliticaBloqueo,
-)
+from core.kernel_firewall import FirewallError, KernelFirewall, PoliticaBloqueo
 
 
 class NftFalso:
 
     def __init__(self) -> None:
         self.sets: dict[str, dict[str, int]] = {
-            "bloqueadas_v4": {}, "bloqueadas_v6": {}}
+            "bloqueadas_v4": {},
+            "bloqueadas_v6": {},
+        }
         self.llamadas: list[list[str]] = []
         self.scripts: list[str] = []
         self.tabla = True
-        self.error: str | None = None   # simula fallo de sudo/permisos
+        self.error: str | None = None  # simula fallo de sudo/permisos
 
     def __call__(self, args: list[str], entrada: str | None):
         self.llamadas.append(args)
@@ -30,8 +28,7 @@ class NftFalso:
         if self.error:
             return subprocess.CompletedProcess(args, 1, "", self.error)
         ok = subprocess.CompletedProcess(args, 0, "", "")
-        no = subprocess.CompletedProcess(
-            args, 1, "", "No such file or directory")
+        no = subprocess.CompletedProcess(args, 1, "", "No such file or directory")
         if a[:2] == ["-f", "-"]:
             self.scripts.append(entrada or "")
             return ok
@@ -51,8 +48,10 @@ class NftFalso:
             self.sets[a[4]].clear()
             return ok
         if a[0] == "-j":
-            elem = [{"elem": {"val": ip, "timeout": t, "expires": t}}
-                    for ip, t in self.sets[a[-1]].items()]
+            elem = [
+                {"elem": {"val": ip, "timeout": t, "expires": t}}
+                for ip, t in self.sets[a[-1]].items()
+            ]
             doc = {"nftables": [{"set": {"name": a[-1], "elem": elem}}]}
             return subprocess.CompletedProcess(args, 0, json.dumps(doc), "")
         return ok
@@ -69,8 +68,11 @@ def nft() -> NftFalso:
 
 @pytest.fixture()
 def fw(nft: NftFalso) -> KernelFirewall:
-    return KernelFirewall(politica=PoliticaBloqueo(base_seg=300, max_seg=3000, factor=3),
-                          runner=nft, usar_sudo=False)
+    return KernelFirewall(
+        politica=PoliticaBloqueo(base_seg=300, max_seg=3000, factor=3),
+        runner=nft,
+        usar_sudo=False,
+    )
 
 
 def test_politica_escala_y_respeta_el_maximo() -> None:
@@ -84,16 +86,20 @@ def test_primer_bloqueo_usa_duracion_base(fw: KernelFirewall, nft: NftFalso) -> 
     assert nft.sets["bloqueadas_v4"] == {"203.0.113.9": 300}
 
 
-def test_bloquear_es_idempotente_y_no_cuenta_reincidencia(fw: KernelFirewall, nft: NftFalso) -> None:
+def test_bloquear_es_idempotente_y_no_cuenta_reincidencia(
+    fw: KernelFirewall, nft: NftFalso
+) -> None:
     fw.bloquear("203.0.113.9")
     r = fw.bloquear("203.0.113.9")
     assert (r.accion, r.reincidencias) == ("ya_bloqueada", 0)
     assert sum(1 for c in nft.llamadas if "add" in c and "element" in c) == 1
 
 
-def test_reincidente_tras_caducar_recibe_bloqueo_mas_largo(fw: KernelFirewall, nft: NftFalso) -> None:
+def test_reincidente_tras_caducar_recibe_bloqueo_mas_largo(
+    fw: KernelFirewall, nft: NftFalso
+) -> None:
     fw.bloquear("203.0.113.9")
-    nft.caducar("203.0.113.9")           # el kernel lo liberó
+    nft.caducar("203.0.113.9")  # el kernel lo liberó
     r = fw.bloquear("203.0.113.9")
     assert (r.duracion_seg, r.reincidencias) == (900, 2)
 
@@ -103,11 +109,22 @@ def test_ipv6_va_al_set_v6(fw: KernelFirewall, nft: NftFalso) -> None:
     assert "2001:db8::bad" in nft.sets["bloqueadas_v6"]
 
 
-@pytest.mark.parametrize("malo", [
-    "1.2.3.4; reboot", "$(id)", "1.2.3.4 timeout 0s", "127.0.0.1",
-    "0.0.0.0", "224.0.0.1", "::1", "",
-])
-def test_entradas_peligrosas_no_llegan_a_nft(fw: KernelFirewall, nft: NftFalso, malo: str) -> None:
+@pytest.mark.parametrize(
+    "malo",
+    [
+        "1.2.3.4; reboot",
+        "$(id)",
+        "1.2.3.4 timeout 0s",
+        "127.0.0.1",
+        "0.0.0.0",
+        "224.0.0.1",
+        "::1",
+        "",
+    ],
+)
+def test_entradas_peligrosas_no_llegan_a_nft(
+    fw: KernelFirewall, nft: NftFalso, malo: str
+) -> None:
     with pytest.raises(FirewallError):
         fw.bloquear(malo)
     assert nft.llamadas == []
@@ -120,11 +137,13 @@ def test_desbloquear_y_listar(fw: KernelFirewall, nft: NftFalso) -> None:
     assert fw.desbloquear("203.0.113.9") is False
 
 
-def test_asegurar_tabla_aplica_protegidas_en_una_transaccion(fw: KernelFirewall, nft: NftFalso) -> None:
+def test_asegurar_tabla_aplica_protegidas_en_una_transaccion(
+    fw: KernelFirewall, nft: NftFalso
+) -> None:
     fw.asegurar_tabla(["127.0.0.1", "10.0.0.5", "fe80::1", "basura"])
     assert len(nft.scripts) == 1
     s = nft.scripts[0]
-    assert "flush chain inet sentinel_soc entrada" in s      # sin reglas duplicadas
+    assert "flush chain inet sentinel_soc entrada" in s  # sin reglas duplicadas
     assert "protegidas_v4 { 127.0.0.1, 10.0.0.5 }" in s
     assert "protegidas_v6 { fe80::1 }" in s
     assert "basura" not in s
@@ -139,6 +158,7 @@ def test_usa_sudo_sin_contrasena_si_no_eres_root(nft: NftFalso) -> None:
 def test_nft_no_instalado_da_error_claro() -> None:
     def runner(args, entrada):
         raise FileNotFoundError
+
     with pytest.raises(FirewallError, match="no está instalado"):
         KernelFirewall(runner=runner, usar_sudo=False).bloquear("203.0.113.9")
 
@@ -149,16 +169,20 @@ def test_tabla_existe(fw: KernelFirewall, nft: NftFalso) -> None:
     assert fw.tabla_existe() is False
 
 
-@pytest.mark.parametrize("mensaje", [
-    "sudo: a password is required",
-    "sudo: a terminal is required to read the password",
-    "Error: Operation not permitted",
-])
+@pytest.mark.parametrize(
+    "mensaje",
+    [
+        "sudo: a password is required",
+        "sudo: a terminal is required to read the password",
+        "Error: Operation not permitted",
+    ],
+)
 def test_errores_de_permisos_no_se_disfrazan_de_no_encontrado(
-        fw: KernelFirewall, nft: NftFalso, mensaje: str) -> None:
+    fw: KernelFirewall, nft: NftFalso, mensaje: str
+) -> None:
     nft.error = mensaje
     with pytest.raises(FirewallError):
-        fw.esta_bloqueada("203.0.113.9")     # usa check=False internamente
+        fw.esta_bloqueada("203.0.113.9")  # usa check=False internamente
     with pytest.raises(FirewallError):
         fw.desbloquear("203.0.113.9")
     with pytest.raises(FirewallError):
@@ -174,12 +198,12 @@ from core.soc_manager import SOCManager  # noqa: E402
 
 @pytest.fixture()
 def soc(fw: KernelFirewall, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(KernelFirewall, "disponible",
-                        staticmethod(lambda: True))
+    monkeypatch.setattr(KernelFirewall, "disponible", staticmethod(lambda: True))
     consola = Console(record=True, width=100, force_terminal=False)
     logs: list[str] = []
     sentinel = types.SimpleNamespace(
-        console=consola, log=types.SimpleNamespace(info=lambda m, *a: logs.append(m)))
+        console=consola, log=types.SimpleNamespace(info=lambda m, *a: logs.append(m))
+    )
     mgr = SOCManager(sentinel, runtime=None)  # type: ignore[arg-type]
     mgr._fw = fw
     # type: ignore[attr-defined]
@@ -207,7 +231,9 @@ def test_bloqueos_lista_ip_y_tiempos(soc, fw: KernelFirewall) -> None:
     assert "203.0.113.9" in out and "5m 00s" in out
 
 
-def test_desbloquear_ip_y_reinicia_escalado(soc, fw: KernelFirewall, nft: NftFalso) -> None:
+def test_desbloquear_ip_y_reinicia_escalado(
+    soc, fw: KernelFirewall, nft: NftFalso
+) -> None:
     fw.bloquear("203.0.113.9")
     soc.desbloquear(["203.0.113.9"])
     assert "desbloqueada" in soc.salida()
@@ -232,7 +258,9 @@ def test_desbloquear_sin_argumentos_muestra_uso(soc) -> None:
     assert "Uso: soc desbloquear" in soc.salida()
 
 
-def test_desbloquear_todo_pide_confirmacion(soc, fw: KernelFirewall, monkeypatch) -> None:
+def test_desbloquear_todo_pide_confirmacion(
+    soc, fw: KernelFirewall, monkeypatch
+) -> None:
     fw.bloquear("203.0.113.9")
     fw.bloquear("203.0.113.10")
     monkeypatch.setattr(soc._sentinel.console, "input", lambda *a, **k: "n")

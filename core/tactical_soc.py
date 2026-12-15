@@ -1,15 +1,15 @@
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import json
 import logging
 import subprocess
 import tempfile
 import time
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, AsyncIterator, Callable
+from typing import Any
 
 from core.evidence_bridge import register_evidence
 from core.kernel_firewall import FirewallError, KernelFirewall, normalizar_ip
@@ -29,8 +29,12 @@ class IngestaSuricata:
 
     _CHUNK = 1 << 20  # 1 MiB por lectura
 
-    def __init__(self, ruta_eve_json: str | Path, poll_interval: float = 1.0,
-                 desde_inicio: bool = False) -> None:
+    def __init__(
+        self,
+        ruta_eve_json: str | Path,
+        poll_interval: float = 1.0,
+        desde_inicio: bool = False,
+    ) -> None:
         self._ruta = Path(ruta_eve_json)
         self._poll_interval = poll_interval
         self._offset: int | None = 0 if desde_inicio else None
@@ -43,10 +47,13 @@ class IngestaSuricata:
                 st = self._ruta.stat()
                 self._avisado_faltante = False
                 if self._offset is None:
-                    self._offset = st.st_size        # solo lo que llegue desde ahora
+                    self._offset = st.st_size  # solo lo que llegue desde ahora
                 elif self._inode is not None and (
-                        st.st_ino != self._inode or st.st_size < self._offset):
-                    logger.info("Rotación detectada en %s; leyendo desde el inicio.", self._ruta)
+                    st.st_ino != self._inode or st.st_size < self._offset
+                ):
+                    logger.info(
+                        "Rotación detectada en %s; leyendo desde el inicio.", self._ruta
+                    )
                     self._offset = 0
                 self._inode = st.st_ino
 
@@ -56,12 +63,12 @@ class IngestaSuricata:
                         datos = fh.read(self._CHUNK)
                     fin = datos.rfind(b"\n")
                     if fin == -1:
-                        if len(datos) >= self._CHUNK:      # línea absurdamente larga
+                        if len(datos) >= self._CHUNK:  # línea absurdamente larga
                             logger.warning("Línea > %d bytes descartada.", self._CHUNK)
                             self._offset += len(datos)
                             continue
-                        break                              # línea incompleta: esperar
-                    bloque = datos[:fin + 1]
+                        break  # línea incompleta: esperar
+                    bloque = datos[: fin + 1]
                     self._offset += len(bloque)
                     for linea in bloque.splitlines():
                         linea = linea.strip()
@@ -73,9 +80,11 @@ class IngestaSuricata:
                             logger.debug("Línea JSON inválida ignorada.")
             except FileNotFoundError:
                 if self._offset is None:
-                    self._offset = 0     # si aparece después, leerlo completo
+                    self._offset = 0  # si aparece después, leerlo completo
                 if not self._avisado_faltante:
-                    logger.warning("No existe %s: esperando a que Suricata lo cree.", self._ruta)
+                    logger.warning(
+                        "No existe %s: esperando a que Suricata lo cree.", self._ruta
+                    )
                     self._avisado_faltante = True
             except OSError as exc:
                 logger.warning("Error leyendo %s: %s", self._ruta, exc)
@@ -83,7 +92,9 @@ class IngestaSuricata:
 
 
 class FeedSimulado:
-    def __init__(self, eventos_simulados: list[dict[str, Any]], intervalo: float = 3.0) -> None:
+    def __init__(
+        self, eventos_simulados: list[dict[str, Any]], intervalo: float = 3.0
+    ) -> None:
         self._eventos = eventos_simulados
         self._intervalo = intervalo
 
@@ -107,7 +118,7 @@ class TacticalSOC:
     def __init__(
         self,
         ingesta: IngestaSuricata | FeedSimulado,
-        playbook: "ResponsePlaybook",
+        playbook: ResponsePlaybook,
         regla: ReglaRespuesta,
         on_alerta: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
@@ -118,10 +129,16 @@ class TacticalSOC:
         self._ultimo_bloqueo: dict[str, float] = {}
         # Se comparan en forma canónica (IPv6 largo, ::ffff:a.b.c.d, etc.).
         self._protegidas = frozenset(
-            n for n in map(normalizar_ip, regla.ips_protegidas) if n)
+            n for n in map(normalizar_ip, regla.ips_protegidas) if n
+        )
         self.estadisticas: dict[str, int] = {
-            "alertas": 0, "bajo_umbral": 0, "ip_invalida": 0, "protegidas": 0,
-            "cooldown": 0, "respondidas": 0, "errores": 0,
+            "alertas": 0,
+            "bajo_umbral": 0,
+            "ip_invalida": 0,
+            "protegidas": 0,
+            "cooldown": 0,
+            "respondidas": 0,
+            "errores": 0,
         }
 
     async def ejecutar(self) -> None:
@@ -181,7 +198,8 @@ class TacticalSOC:
             return
         limite = ahora - max(self._regla.cooldown_seg * 10, 3600.0)
         self._ultimo_bloqueo = {
-            ip: t for ip, t in self._ultimo_bloqueo.items() if t >= limite}
+            ip: t for ip, t in self._ultimo_bloqueo.items() if t >= limite
+        }
 
     @staticmethod
     def _ip_valida(valor: str) -> bool:
@@ -201,31 +219,36 @@ class ResponsePlaybook:
         self._operator_id = operator_id
         self._firewall = firewall
 
-    async def responder(self, evento: dict[str, Any], ip_origen: str, dry_run: bool) -> None:
+    async def responder(
+        self, evento: dict[str, Any], ip_origen: str, dry_run: bool
+    ) -> None:
         firma = evento.get("alert", {}).get("signature", "?")
         logger.critical("ALERTA CRÍTICA de %s — %s", ip_origen, firma)
 
         bloqueo: dict[str, Any] | None = None
         bloqueada = False
         if dry_run:
-            logger.info(
-                "[dry-run] Se habría bloqueado %s en el firewall.", ip_origen)
+            logger.info("[dry-run] Se habría bloqueado %s en el firewall.", ip_origen)
         elif self._firewall is not None:
             # Anti-flapping en el kernel: set de nftables con caducidad,
             # bloqueo idempotente y duración creciente en reincidentes.
             try:
                 res = await self._loop.run_in_executor(
-                    None, self._firewall.bloquear, ip_origen)
+                    None, self._firewall.bloquear, ip_origen
+                )
                 bloqueo = res.como_dict()
                 bloqueada = True
                 if res.accion == "ya_bloqueada":
-                    logger.info("IP %s ya estaba bloqueada en el kernel; "
-                                "sin cambios.", ip_origen)
+                    logger.info(
+                        "IP %s ya estaba bloqueada en el kernel; " "sin cambios.",
+                        ip_origen,
+                    )
             except FirewallError as e:
                 logger.error("No se pudo bloquear %s: %s", ip_origen, e)
         else:
             bloqueada = await self._loop.run_in_executor(
-                None, self._bloquear_iptables, ip_origen)
+                None, self._bloquear_iptables, ip_origen
+            )
 
         snapshot = await self._loop.run_in_executor(None, self._tomar_snapshot)
         paquete = {
@@ -236,7 +259,9 @@ class ResponsePlaybook:
         }
 
         def _guardar_y_firmar():
-            with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False, encoding='utf-8') as f:
+            with tempfile.NamedTemporaryFile(
+                mode="w", suffix=".json", delete=False, encoding="utf-8"
+            ) as f:
                 json.dump(paquete, f, indent=2)
                 temp_path = Path(f.name)
 
@@ -245,28 +270,36 @@ class ResponsePlaybook:
                 operator_id=self._operator_id,
                 artifact_path=temp_path,
                 artifact_type="soc_alerta",
-                details={"ip": ip_origen, "firma": firma}
+                details={"ip": ip_origen, "firma": firma},
             )
 
         try:
             await self._loop.run_in_executor(None, _guardar_y_firmar)
         except Exception:
             logger.exception(
-                "Fallo al sellar la evidencia de la alerta de %s", ip_origen)
+                "Fallo al sellar la evidencia de la alerta de %s", ip_origen
+            )
 
     @staticmethod
     def _bloquear_iptables(ip_origen: str) -> bool:
         """Respaldo si nftables no está disponible (sin caducidad)."""
         try:
-            existe = subprocess.run(
-                ["sudo", "iptables", "-C", "INPUT", "-s", ip_origen, "-j", "DROP"],
-                capture_output=True, check=False).returncode == 0
+            existe = (
+                subprocess.run(
+                    ["sudo", "iptables", "-C", "INPUT", "-s", ip_origen, "-j", "DROP"],
+                    capture_output=True,
+                    check=False,
+                ).returncode
+                == 0
+            )
             if existe:
                 logger.info("IP %s ya estaba bloqueada en iptables.", ip_origen)
                 return True
             subprocess.run(
                 ["sudo", "iptables", "-A", "INPUT", "-s", ip_origen, "-j", "DROP"],
-                check=True, capture_output=True)
+                check=True,
+                capture_output=True,
+            )
             logger.info("IP %s bloqueada vía iptables.", ip_origen)
             return True
         except Exception as e:
@@ -276,12 +309,14 @@ class ResponsePlaybook:
     @staticmethod
     def _tomar_snapshot() -> dict[str, Any]:
         snapshot: dict[str, Any] = {"timestamp": time.time()}
-        comandos = {"procesos": ["tasklist"]
-                    if subprocess.os.name == "nt" else ["ps", "aux"]}
+        comandos = {
+            "procesos": ["tasklist"] if subprocess.os.name == "nt" else ["ps", "aux"]
+        }
         for clave, comando in comandos.items():
             try:
                 resultado = subprocess.run(
-                    comando, capture_output=True, text=True, timeout=5, check=False)
+                    comando, capture_output=True, text=True, timeout=5, check=False
+                )
                 snapshot[clave] = resultado.stdout
             except Exception as exc:
                 snapshot[clave] = f"<no disponible: {exc}>"

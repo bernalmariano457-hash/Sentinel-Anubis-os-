@@ -29,8 +29,8 @@ class ConfigManager:
         except FileNotFoundError:
             return {
                 "sistema": {
-                    "nombre":          "Sentinel",
-                    "version":         self._version,
+                    "nombre": "Sentinel",
+                    "version": self._version,
                     "primer_arranque": True,
                 }
             }

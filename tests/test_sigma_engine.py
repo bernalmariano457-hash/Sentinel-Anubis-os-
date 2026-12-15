@@ -189,10 +189,14 @@ detection:
 
 class TestMultiplesReglas:
     def test_parsear_reglas_multidocumento(self):
-        texto = REGLA_CMD_EXE + "\n---\n" + REGLA_CMD_EXE.replace(
-            "Suspicious cmd.exe Execution", "Segunda regla"
+        texto = (
+            REGLA_CMD_EXE
+            + "\n---\n"
+            + REGLA_CMD_EXE.replace("Suspicious cmd.exe Execution", "Segunda regla")
         )
         reglas = parsear_reglas(texto)
         assert len(reglas) == 2
         assert {r.titulo for r in reglas} == {
-            "Suspicious cmd.exe Execution", "Segunda regla"}
+            "Suspicious cmd.exe Execution",
+            "Segunda regla",
+        }

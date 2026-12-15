@@ -66,41 +66,51 @@ def _acceso(principal: Principal | None) -> tuple[ControlAcceso, Console, list[s
     return ctl, consola, avisos
 
 
-@pytest.mark.parametrize(("cmd", "args", "esperado"), [
-    ("soc", ["stop"], Permission.SOC_STOP),
-    ("soc", ["detener"], Permission.SOC_STOP),
-    ("soc", ["off"], Permission.SOC_STOP),
-    ("soc", ["desbloquear", "1.2.3.4"], Permission.IP_UNBLOCK),
-    ("soc", ["unblock", "--todo"], Permission.IP_UNBLOCK),
-    ("soc", ["start"], Permission.SOC_START),
-    ("soc", ["iniciar", "--live"], Permission.SOC_START),
-    ("soc", [], None),
-    ("soc", ["status"], None),
-    ("soc", ["bloqueos"], None),
-    ("plugins", ["confiar", "x.py"], Permission.PLUGIN_TRUST),
-    ("plugin", ["revocar", "x.py"], Permission.PLUGIN_TRUST),
-    ("plugins", ["reload"], None),
-    ("plugins", [], None),
-    ("operador", ["add", "a", "admin"], Permission.OPERATORS_MANAGE),
-    ("operadores", ["reset", "a"], Permission.OPERATORS_MANAGE),
-    ("operador", ["lista"], None),
-    ("operador", ["passwd"], None),
-    ("operador", ["yo"], None),
-    ("phishing", [], Permission.OFFENSIVE),
-    ("eviltwin", [], Permission.OFFENSIVE),
-    ("panic", [], Permission.PANIC),
-    ("status", [], None),
-    ("nada", [], None),
-])
-def test_politica_de_comandos(cmd: str, args: list[str], esperado: Permission | None) -> None:
+@pytest.mark.parametrize(
+    ("cmd", "args", "esperado"),
+    [
+        ("soc", ["stop"], Permission.SOC_STOP),
+        ("soc", ["detener"], Permission.SOC_STOP),
+        ("soc", ["off"], Permission.SOC_STOP),
+        ("soc", ["desbloquear", "1.2.3.4"], Permission.IP_UNBLOCK),
+        ("soc", ["unblock", "--todo"], Permission.IP_UNBLOCK),
+        ("soc", ["start"], Permission.SOC_START),
+        ("soc", ["iniciar", "--live"], Permission.SOC_START),
+        ("soc", [], None),
+        ("soc", ["status"], None),
+        ("soc", ["bloqueos"], None),
+        ("plugins", ["confiar", "x.py"], Permission.PLUGIN_TRUST),
+        ("plugin", ["revocar", "x.py"], Permission.PLUGIN_TRUST),
+        ("plugins", ["reload"], None),
+        ("plugins", [], None),
+        ("operador", ["add", "a", "admin"], Permission.OPERATORS_MANAGE),
+        ("operadores", ["reset", "a"], Permission.OPERATORS_MANAGE),
+        ("operador", ["lista"], None),
+        ("operador", ["passwd"], None),
+        ("operador", ["yo"], None),
+        ("phishing", [], Permission.OFFENSIVE),
+        ("eviltwin", [], Permission.OFFENSIVE),
+        ("panic", [], Permission.PANIC),
+        ("status", [], None),
+        ("nada", [], None),
+    ],
+)
+def test_politica_de_comandos(
+    cmd: str, args: list[str], esperado: Permission | None
+) -> None:
     assert required_permission(cmd, args) is esperado
 
 
 def test_matriz_de_roles() -> None:
     assert all(ADMIN.can(p) for p in Permission)
     assert OPER.can(Permission.SOC_START)
-    for p in (Permission.SOC_STOP, Permission.IP_UNBLOCK, Permission.PLUGIN_TRUST,
-              Permission.PANIC, Permission.OPERATORS_MANAGE):
+    for p in (
+        Permission.SOC_STOP,
+        Permission.IP_UNBLOCK,
+        Permission.PLUGIN_TRUST,
+        Permission.PANIC,
+        Permission.OPERATORS_MANAGE,
+    ):
         assert not OPER.can(p)
     assert not any(VIEW.can(p) for p in Permission)
 
@@ -126,7 +136,9 @@ def test_alta_y_autenticacion(store: OperatorStore) -> None:
     assert store.authenticate("nadie", "clave-larga-1") is None
 
 
-def test_no_guarda_la_clave_en_claro_y_el_archivo_es_privado(store: OperatorStore) -> None:
+def test_no_guarda_la_clave_en_claro_y_el_archivo_es_privado(
+    store: OperatorStore,
+) -> None:
     store.add("alice", "clave-larga-1", Role.OPERATOR)
     assert "clave-larga-1" not in store.path.read_text(encoding="utf-8")
     assert (store.path.stat().st_mode & 0o777) == 0o600
@@ -234,13 +246,24 @@ def test_funciona_con_el_hash_real_de_auth(tmp_path: Path) -> None:
     assert s.authenticate("alice", "clave-larga-2") is None
 
 
-def _ident(store: OperatorStore, *, interactive: bool, ids: list[str] | None = None,
-           pws: list[str] | None = None, env: dict[str, str] | None = None) -> Principal | None:
+def _ident(
+    store: OperatorStore,
+    *,
+    interactive: bool,
+    ids: list[str] | None = None,
+    pws: list[str] | None = None,
+    env: dict[str, str] | None = None,
+) -> Principal | None:
     ids_, pws_ = iter(ids or []), iter(pws or [])
     return identificar(
-        store, interactive=interactive, legacy_id="op-mariano",
-        ask_id=lambda: next(ids_), ask_password=lambda: next(pws_),
-        say=lambda m: None, env=env if env is not None else {})
+        store,
+        interactive=interactive,
+        legacy_id="op-mariano",
+        ask_id=lambda: next(ids_),
+        ask_password=lambda: next(pws_),
+        say=lambda m: None,
+        env=env if env is not None else {},
+    )
 
 
 def test_modo_legado_no_cambia_nada(store: OperatorStore) -> None:
@@ -251,17 +274,18 @@ def test_modo_legado_no_cambia_nada(store: OperatorStore) -> None:
 
 def test_login_interactivo(store: OperatorStore) -> None:
     store.add("alice", "clave-larga-1", Role.OPERATOR)
-    assert _ident(store, interactive=True, ids=[
-                  " Alice "], pws=["clave-larga-1"]) == OPER
+    assert (
+        _ident(store, interactive=True, ids=[" Alice "], pws=["clave-larga-1"]) == OPER
+    )
 
 
 def test_login_reintenta_y_luego_niega(store: OperatorStore) -> None:
     store.add("alice", "clave-larga-1", Role.OPERATOR)
-    ok = _ident(store, interactive=True, ids=[
-                "alice", "alice"], pws=["x", "clave-larga-1"])
+    ok = _ident(
+        store, interactive=True, ids=["alice", "alice"], pws=["x", "clave-larga-1"]
+    )
     assert ok == OPER
-    assert _ident(store, interactive=True, ids=[
-                  "alice"] * 3, pws=["x"] * 3) is None
+    assert _ident(store, interactive=True, ids=["alice"] * 3, pws=["x"] * 3) is None
 
 
 def test_login_con_operador_bloqueado(store: OperatorStore) -> None:
@@ -269,29 +293,34 @@ def test_login_con_operador_bloqueado(store: OperatorStore) -> None:
     for _ in range(MAX_FALLOS):
         store.authenticate("alice", "mala-mala-mala")
     # Ni siquiera con la clave correcta entra mientras dure el bloqueo.
-    assert _ident(store, interactive=True, ids=[
-                  "alice"] * 3, pws=["clave-larga-1"] * 3) is None
+    assert (
+        _ident(store, interactive=True, ids=["alice"] * 3, pws=["clave-larga-1"] * 3)
+        is None
+    )
 
 
 def test_no_interactivo_usa_la_variable_de_entorno(store: OperatorStore) -> None:
     store.add("alice", "clave-larga-1", Role.OPERATOR)
-    assert _ident(store, interactive=False, env={
-                  roles.ENV_OPERATOR: "alice"}) == OPER
+    assert _ident(store, interactive=False, env={roles.ENV_OPERATOR: "alice"}) == OPER
 
 
 @pytest.mark.parametrize("env", [{}, {roles.ENV_OPERATOR: "fantasma"}])
 def test_no_interactivo_sin_operador_valido_es_observador(
-        store: OperatorStore, env: dict[str, str]) -> None:
+    store: OperatorStore, env: dict[str, str]
+) -> None:
     store.add("alice", "clave-larga-1", Role.OPERATOR)
     assert _ident(store, interactive=False, env=env) == ANONIMO
 
 
-def test_no_interactivo_con_operador_desactivado_es_observador(store: OperatorStore) -> None:
+def test_no_interactivo_con_operador_desactivado_es_observador(
+    store: OperatorStore,
+) -> None:
     store.bootstrap("root", _hash("m"))
     store.add("alice", "clave-larga-1", Role.OPERATOR)
     store.set_disabled("alice", True)
-    assert _ident(store, interactive=False, env={
-                  roles.ENV_OPERATOR: "alice"}) == ANONIMO
+    assert (
+        _ident(store, interactive=False, env={roles.ENV_OPERATOR: "alice"}) == ANONIMO
+    )
 
 
 def _soc(principal: Principal | None):
@@ -300,10 +329,14 @@ def _soc(principal: Principal | None):
     rt = types.SimpleNamespace(
         tarea_activa=lambda n: True,
         cancelar_tarea=lambda n: cancelados.append(n),
-        activo=True)
+        activo=True,
+    )
     sent = types.SimpleNamespace(
-        console=consola, log=types.SimpleNamespace(info=lambda *a, **k: None),
-        requiere=ctl.requiere, operator_id="x")
+        console=consola,
+        log=types.SimpleNamespace(info=lambda *a, **k: None),
+        requiere=ctl.requiere,
+        operator_id="x",
+    )
     return SOCManager(sent, rt), cancelados, consola
 
 
@@ -349,7 +382,9 @@ def entorno_plugins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     (carpeta / "p.py").write_text(
         "from core.PluginSystem import PluginBase\n"
         "class P(PluginBase):\n    NOMBRE='p'\n    COMANDOS=['pp']\n"
-        "    def ejecutar(self, comando, args=None):\n        pass\n", encoding="utf-8")
+        "    def ejecutar(self, comando, args=None):\n        pass\n",
+        encoding="utf-8",
+    )
     (carpeta / ".confianza.json").write_text("{}", encoding="utf-8")
 
     def montar(principal: Principal | None, respuesta: str = "s"):
@@ -358,7 +393,8 @@ def entorno_plugins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         # type: ignore[method-assign]
         consola.input = lambda *a, **k: (preguntas.append(1), respuesta)[1]
         sent = types.SimpleNamespace(
-            console=consola, operator_id="x", puede=ctl.puede, requiere=ctl.requiere)
+            console=consola, operator_id="x", puede=ctl.puede, requiere=ctl.requiere
+        )
         return ps.GestorPlugins(sent), preguntas, consola
 
     return carpeta, montar
@@ -413,11 +449,14 @@ MASTER = "clave-maestra-1"
 @pytest.fixture
 def cmd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     from core.auth import _hash
+
     ruta = tmp_path / "operators.json"
     monkeypatch.setattr(
-        cs, "OperatorStore", lambda: OperatorStore(ruta, _hash_fast, _verify_fast))
-    monkeypatch.setattr(cs.SistemaCommands, "_generar_llave",
-                        lambda self, op: llaves.append(op))
+        cs, "OperatorStore", lambda: OperatorStore(ruta, _hash_fast, _verify_fast)
+    )
+    monkeypatch.setattr(
+        cs.SistemaCommands, "_generar_llave", lambda self, op: llaves.append(op)
+    )
     llaves: list[str] = []
     master_hash = _hash(MASTER)
 
@@ -425,15 +464,20 @@ def cmd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         ctl, consola, _ = _acceso(principal)
         bitacora: list[str] = []
         sent = types.SimpleNamespace(
-            console=consola, operator_id=principal.operator_id if principal else "-",
-            acceso=ctl, requiere=ctl.requiere,
+            console=consola,
+            operator_id=principal.operator_id if principal else "-",
+            acceso=ctl,
+            requiere=ctl.requiere,
             log=types.SimpleNamespace(
                 audit=lambda m, *a, **k: bitacora.append(m),
-                warning=lambda m, *a, **k: bitacora.append(m)),
-            auth=types.SimpleNamespace(hash_almacenado=lambda: master_hash))
+                warning=lambda m, *a, **k: bitacora.append(m),
+            ),
+            auth=types.SimpleNamespace(hash_almacenado=lambda: master_hash),
+        )
         it = iter(claves)
-        monkeypatch.setattr(cs.SistemaCommands, "_pedir_clave",
-                            staticmethod(lambda m: next(it)))
+        monkeypatch.setattr(
+            cs.SistemaCommands, "_pedir_clave", staticmethod(lambda m: next(it))
+        )
         return cs.SistemaCommands(sent), consola, ruta, bitacora
 
     return montar, llaves
@@ -453,12 +497,15 @@ LEGACY_ADMIN = Principal("op-mariano", Role.ADMIN, legacy=True)
 def test_primer_alta_activa_multioperador_y_conserva_al_admin(cmd) -> None:
     from core.auth import _hash as hash_real
     from core.auth import _verificar
+
     montar, llaves = cmd
     c, _, ruta, bitacora = montar(
-        LEGACY_ADMIN, [MASTER, "clave-alice-1", "clave-alice-1"])
+        LEGACY_ADMIN, [MASTER, "clave-alice-1", "clave-alice-1"]
+    )
     c.operador(["add", "alice", "operador"])
-    ops = {o["operator_id"]: o["role"]
-           for o in OperatorStore(ruta, _hash, _verify).list()}
+    ops = {
+        o["operator_id"]: o["role"] for o in OperatorStore(ruta, _hash, _verify).list()
+    }
     assert ops == {"op-mariano": "admin", "alice": "operador"}
     assert llaves == ["alice"]
     assert any("alice" in m for m in bitacora)
@@ -478,16 +525,27 @@ def test_alta_con_clave_maestra_incorrecta_no_crea_nada(cmd) -> None:
 def test_alta_con_claves_que_no_coinciden(cmd) -> None:
     montar, _ = cmd
     c, consola, ruta, _ = montar(
-        LEGACY_ADMIN, [MASTER, "clave-alice-1", "otra-distinta-9"])
+        LEGACY_ADMIN, [MASTER, "clave-alice-1", "otra-distinta-9"]
+    )
     c.operador(["add", "alice", "operador"])
     assert not ruta.exists()
     assert "No coinciden" in consola.export_text()
 
 
-@pytest.mark.parametrize("sub", [["add", "x", "admin"], ["rol", "a", "admin"],
-                                 ["quitar", "a"], ["reset", "a"], ["desactivar", "a"]])
+@pytest.mark.parametrize(
+    "sub",
+    [
+        ["add", "x", "admin"],
+        ["rol", "a", "admin"],
+        ["quitar", "a"],
+        ["reset", "a"],
+        ["desactivar", "a"],
+    ],
+)
 @pytest.mark.parametrize("principal", [OPER, VIEW])
-def test_no_admin_no_gestiona_operadores(cmd, principal: Principal, sub: list[str]) -> None:
+def test_no_admin_no_gestiona_operadores(
+    cmd, principal: Principal, sub: list[str]
+) -> None:
     montar, _ = cmd
     # si pidiera claves, next() fallaría
     c, consola, ruta, _ = montar(principal, [])
@@ -505,8 +563,7 @@ def test_rol_desconocido(cmd) -> None:
 
 def test_cambiar_rol_y_no_quitarse_a_si_mismo(cmd, tmp_path: Path) -> None:
     montar, _ = cmd
-    c, _, ruta, _ = montar(
-        LEGACY_ADMIN, [MASTER, "clave-alice-1", "clave-alice-1"])
+    c, _, ruta, _ = montar(LEGACY_ADMIN, [MASTER, "clave-alice-1", "clave-alice-1"])
     c.operador(["add", "alice", "observador"])
     st = OperatorStore(ruta, _hash, _verify)
     # Tras el alta el admin es un operador registrado; su hash es el real de auth,
@@ -543,12 +600,16 @@ def _despachar(principal: Principal | None, entrada: str, tmp_path: Path):
     llamadas: list[list[str]] = []
     auditoria: list[str] = []
     fake = types.SimpleNamespace(
-        workspace=tmp_path, console=consola, operator_id="x",
+        workspace=tmp_path,
+        console=consola,
+        operator_id="x",
         requiere=ctl.requiere,
         log=types.SimpleNamespace(
-            audit=lambda m, *a, **k: auditoria.append(m), error=lambda *a, **k: None),
+            audit=lambda m, *a, **k: auditoria.append(m), error=lambda *a, **k: None
+        ),
         _command_map={"soc": lambda a: llamadas.append(a)},
-        plugins=None)
+        plugins=None,
+    )
     resultado = Main.ApexSentinel._despachar(fake, entrada)
     return resultado, llamadas, consola, auditoria
 
@@ -561,8 +622,7 @@ def test_despachador_bloquea_soc_stop(tmp_path: Path, principal) -> None:
 
 
 def test_despachador_deja_pasar_y_audita_al_admin(tmp_path: Path) -> None:
-    _, llamadas, _, auditoria = _despachar(
-        ADMIN, "soc desbloquear 1.2.3.4", tmp_path)
+    _, llamadas, _, auditoria = _despachar(ADMIN, "soc desbloquear 1.2.3.4", tmp_path)
     assert llamadas == [["desbloquear", "1.2.3.4"]]
     assert any("ip.unblock" in m for m in auditoria)
 

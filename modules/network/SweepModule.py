@@ -11,24 +11,21 @@ from typing import Any
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
-from rich.progress import (
-    Progress,
-    SpinnerColumn,
-    TextColumn,
-    TimeElapsedColumn,
-)
+from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 from rich.text import Text
 
 # Scapy
 try:
     from scapy.all import ARP, Ether, srp
+
     _SCAPY_OK = True
 except ImportError:
     _SCAPY_OK = False
 
 try:
     import requests as _requests
+
     _REQUESTS_OK = True
 except ImportError:
     _REQUESTS_OK = False
@@ -40,101 +37,99 @@ _ARP_TIMEOUT_DEFAULT = 3
 _VENDOR_API_TIMEOUT = 2
 _VENDOR_API_URL = "https://api.macvendors.com/{}"
 _EVIDENCE_DIR = Path("data/evidence/sweep")
-_CSV_FIELDS = ["ip", "mac", "fabricante",
-               "nivel_riesgo", "descripcion", "timestamp"]
+_CSV_FIELDS = ["ip", "mac", "fabricante", "nivel_riesgo", "descripcion", "timestamp"]
 
 
 OUI_DATABASE: dict[str, dict] = {
     "A4:C1:38": {
-        "fabricante":  "Tuya Smart",
+        "fabricante": "Tuya Smart",
         "descripcion": "Módulos IoT — usado en cámaras ocultas comerciales",
-        "riesgo":      "CRÍTICO",
+        "riesgo": "CRÍTICO",
     },
     "48:8A:D2": {
-        "fabricante":  "Shenzhen Generic",
+        "fabricante": "Shenzhen Generic",
         "descripcion": "Hardware genérico chino — micrófonos y cámaras IP baratas",
-        "riesgo":      "CRÍTICO",
+        "riesgo": "CRÍTICO",
     },
     "00:1D:6D": {
-        "fabricante":  "OvisLink",
+        "fabricante": "OvisLink",
         "descripcion": "Cámaras de vigilancia de bajo perfil",
-        "riesgo":      "CRÍTICO",
+        "riesgo": "CRÍTICO",
     },
     "8C:CE:4E": {
-        "fabricante":  "Hikvision",
+        "fabricante": "Hikvision",
         "descripcion": "Sistemas CCTV/IP — cámaras de vigilancia profesionales",
-        "riesgo":      "CRÍTICO",
+        "riesgo": "CRÍTICO",
     },
     "00:23:63": {
-        "fabricante":  "Dahua Technology",
+        "fabricante": "Dahua Technology",
         "descripcion": "Cámaras IP y NVR — fabricante CCTV chino",
-        "riesgo":      "CRÍTICO",
+        "riesgo": "CRÍTICO",
     },
     "70:85:C2": {
-        "fabricante":  "Hanwha Vision (Samsung)",
+        "fabricante": "Hanwha Vision (Samsung)",
         "descripcion": "Cámaras IP de seguridad — línea SmartCam",
-        "riesgo":      "ALTO",
+        "riesgo": "ALTO",
     },
     "24:0A:C4": {
-        "fabricante":  "Espressif",
+        "fabricante": "Espressif",
         "descripcion": "ESP32 — frecuente en hardware espía casero / IoT",
-        "riesgo":      "ALTO",
+        "riesgo": "ALTO",
     },
     "5C:CF:7F": {
-        "fabricante":  "Espressif",
+        "fabricante": "Espressif",
         "descripcion": "ESP8266 — módulos Wi-Fi usados en keyloggers y grabadores",
-        "riesgo":      "ALTO",
+        "riesgo": "ALTO",
     },
     "E8:DB:84": {
-        "fabricante":  "Espressif",
+        "fabricante": "Espressif",
         "descripcion": "ESP32-S — variante frecuente en hardware de intercepción",
-        "riesgo":      "ALTO",
+        "riesgo": "ALTO",
     },
     "A0:20:A6": {
-        "fabricante":  "Raspberry Pi Foundation",
+        "fabricante": "Raspberry Pi Foundation",
         "descripcion": "Raspberry Pi — dispositivo legítimo con usos de pentesting",
-        "riesgo":      "MEDIO",
+        "riesgo": "MEDIO",
     },
     "B0:4E:26": {
-        "fabricante":  "Sony",
+        "fabricante": "Sony",
         "descripcion": "Posible cámara/grabador Sony — verificar contexto",
-        "riesgo":      "MEDIO",
+        "riesgo": "MEDIO",
     },
     "00:1A:C1": {
-        "fabricante":  "3Com",
+        "fabricante": "3Com",
         "descripcion": "Hardware legado — posible punto de transmisión encubierta",
-        "riesgo":      "MEDIO",
+        "riesgo": "MEDIO",
     },
     "C8:3A:35": {
-        "fabricante":  "Tenda",
+        "fabricante": "Tenda",
         "descripcion": "Router Tenda — backdoors documentados en firmware",
-        "riesgo":      "ALTO",
+        "riesgo": "ALTO",
     },
     "14:CF:E2": {
-        "fabricante":  "TP-Link",
+        "fabricante": "TP-Link",
         "descripcion": "TP-Link — verificar firmware / CVEs activos",
-        "riesgo":      "INFO",
+        "riesgo": "INFO",
     },
 }
 
 _RIESGO_STYLE: dict[str, str] = {
     "CRÍTICO": "bold red",
-    "ALTO":    "red",
-    "MEDIO":   "yellow",
-    "INFO":    "cyan",
-    "LIMPIO":  "green",
+    "ALTO": "red",
+    "MEDIO": "yellow",
+    "INFO": "cyan",
+    "LIMPIO": "green",
 }
 
 
 @dataclass
 class Dispositivo:
-    ip:           str
-    mac:          str
-    fabricante:   str = "Desconocido"
-    descripcion:  str = "—"
+    ip: str
+    mac: str
+    fabricante: str = "Desconocido"
+    descripcion: str = "—"
     nivel_riesgo: str = "LIMPIO"
-    timestamp:    str = field(
-        default_factory=lambda: datetime.now().isoformat())
+    timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
 
     @property
     def es_amenaza(self) -> bool:
@@ -151,13 +146,12 @@ class Dispositivo:
 
 @dataclass
 class ResultadoSweep:
-    rango:       str
-    total:       int
-    amenazas:    int
+    rango: str
+    total: int
+    amenazas: int
     dispositivos: list[Dispositivo]
-    duracion_s:  float
-    timestamp:   str = field(
-        default_factory=lambda: datetime.now().isoformat())
+    duracion_s: float
+    timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
 
     @property
     def perimetro_limpio(self) -> bool:
@@ -173,10 +167,10 @@ class SweepModule:
 
     def escanear_perimetro(
         self,
-        ip_rango:  str = "192.168.1.0/24",
-        timeout:   int = _ARP_TIMEOUT_DEFAULT,
-        exportar:  bool = False,
-        resolver:  bool = False,
+        ip_rango: str = "192.168.1.0/24",
+        timeout: int = _ARP_TIMEOUT_DEFAULT,
+        exportar: bool = False,
+        resolver: bool = False,
     ) -> ResultadoSweep | None:
         if not _SCAPY_OK:
             self.console.print(
@@ -210,9 +204,7 @@ class SweepModule:
         if exportar:
             csv_path = self._exportar_csv(resultado)
             if csv_path:
-                self.console.print(
-                    f"[dim][+] Evidencia exportada → {csv_path}[/dim]"
-                )
+                self.console.print(f"[dim][+] Evidencia exportada → {csv_path}[/dim]")
 
         self._registrar(resultado)
 
@@ -222,9 +214,7 @@ class SweepModule:
         )
         return resultado
 
-    def _arp_scan(
-        self, ip_rango: str, timeout: int
-    ) -> list[dict[str, Any]] | None:
+    def _arp_scan(self, ip_rango: str, timeout: int) -> list[dict[str, Any]] | None:
         paquete = Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=ip_rango)
 
         with Progress(
@@ -248,14 +238,9 @@ class SweepModule:
                 log.error(f"ARP scan OSError: {e}")
                 return None
 
-        return [
-            {"ip": r.psrc, "mac": r.hwsrc.upper()}
-            for _, r in answered
-        ]
+        return [{"ip": r.psrc, "mac": r.hwsrc.upper()} for _, r in answered]
 
-    def _clasificar(
-        self, hosts: list[dict], resolver: bool
-    ) -> list[Dispositivo]:
+    def _clasificar(self, hosts: list[dict], resolver: bool) -> list[Dispositivo]:
         dispositivos: list[Dispositivo] = []
 
         for h in hosts:
@@ -283,8 +268,7 @@ class SweepModule:
                 )
 
             dispositivos.append(dev)
-            log.debug(
-                f"{mac} ({h['ip']}) → {dev.nivel_riesgo} [{dev.fabricante}]")
+            log.debug(f"{mac} ({h['ip']}) → {dev.nivel_riesgo} [{dev.fabricante}]")
 
         return dispositivos
 
@@ -320,14 +304,16 @@ class SweepModule:
                 writer = csv.DictWriter(f, fieldnames=_CSV_FIELDS)
                 writer.writeheader()
                 for d in resultado.dispositivos:
-                    writer.writerow({
-                        "ip":           d.ip,
-                        "mac":          d.mac,
-                        "fabricante":   d.fabricante,
-                        "nivel_riesgo": d.nivel_riesgo,
-                        "descripcion":  d.descripcion,
-                        "timestamp":    d.timestamp,
-                    })
+                    writer.writerow(
+                        {
+                            "ip": d.ip,
+                            "mac": d.mac,
+                            "fabricante": d.fabricante,
+                            "nivel_riesgo": d.nivel_riesgo,
+                            "descripcion": d.descripcion,
+                            "timestamp": d.timestamp,
+                        }
+                    )
             return out
         except OSError as e:
             log.error(f"Error exportando CSV: {e}")
@@ -359,14 +345,16 @@ class SweepModule:
                 log.warning(f"Error registrando evento OK: {e}")
 
     def _cabecera(self, ip_rango: str) -> None:
-        self.console.print(Panel(
-            f"[cyan]Rango:[/cyan]    {ip_rango}\n"
-            f"[cyan]Protocolo:[/cyan] ARP Broadcast\n"
-            f"[cyan]Modo:[/cyan]     TSCM — Búsqueda de hardware de vigilancia",
-            title="[bold cyan]BARRIDO DE PERÍMETRO[/bold cyan]",
-            border_style="cyan",
-            box=box.HEAVY_HEAD,
-        ))
+        self.console.print(
+            Panel(
+                f"[cyan]Rango:[/cyan]    {ip_rango}\n"
+                f"[cyan]Protocolo:[/cyan] ARP Broadcast\n"
+                f"[cyan]Modo:[/cyan]     TSCM — Búsqueda de hardware de vigilancia",
+                title="[bold cyan]BARRIDO DE PERÍMETRO[/bold cyan]",
+                border_style="cyan",
+                box=box.HEAVY_HEAD,
+            )
+        )
 
     def _renderizar(self, r: ResultadoSweep) -> None:
         tb = Table(
@@ -375,16 +363,17 @@ class SweepModule:
             show_edge=True,
             expand=True,
         )
-        tb.add_column("IP",          style="cyan",  min_width=15, no_wrap=True)
-        tb.add_column("MAC",         style="white", min_width=17, no_wrap=True)
-        tb.add_column("Fabricante",  style="white", min_width=20)
-        tb.add_column("Riesgo",      justify="center", min_width=9)
-        tb.add_column("Descripción", style="dim",   min_width=30)
+        tb.add_column("IP", style="cyan", min_width=15, no_wrap=True)
+        tb.add_column("MAC", style="white", min_width=17, no_wrap=True)
+        tb.add_column("Fabricante", style="white", min_width=20)
+        tb.add_column("Riesgo", justify="center", min_width=9)
+        tb.add_column("Descripción", style="dim", min_width=30)
 
         for d in sorted(
             r.dispositivos,
-            key=lambda x: ["CRÍTICO", "ALTO", "MEDIO",
-                           "INFO", "LIMPIO"].index(x.nivel_riesgo)
+            key=lambda x: ["CRÍTICO", "ALTO", "MEDIO", "INFO", "LIMPIO"].index(
+                x.nivel_riesgo
+            ),
         ):
             riesgo_txt = Text(d.nivel_riesgo, style=d.riesgo_style)
             tb.add_row(
@@ -395,20 +384,22 @@ class SweepModule:
                 d.descripcion,
             )
 
-        self.console.print(Panel(
-            tb,
-            title=f"[bold cyan]DISPOSITIVOS DETECTADOS [{r.total}][/bold cyan]",
-            border_style="cyan",
-            box=box.HEAVY_HEAD,
-        ))
+        self.console.print(
+            Panel(
+                tb,
+                title=f"[bold cyan]DISPOSITIVOS DETECTADOS [{r.total}][/bold cyan]",
+                border_style="cyan",
+                box=box.HEAVY_HEAD,
+            )
+        )
 
         g = Table.grid(padding=(0, 3))
         g.add_column(style="dim cyan", justify="right", min_width=20)
         g.add_column(style="white")
 
-        g.add_row("Rango escaneado",  r.rango)
-        g.add_row("Hosts activos",    str(r.total))
-        g.add_row("Duración",         f"{r.duracion_s:.1f}s")
+        g.add_row("Rango escaneado", r.rango)
+        g.add_row("Hosts activos", str(r.total))
+        g.add_row("Duración", f"{r.duracion_s:.1f}s")
 
         if r.perimetro_limpio:
             g.add_row(
@@ -428,9 +419,11 @@ class SweepModule:
             else "[bold red]RESULTADO — AMENAZAS DETECTADAS[/bold red]"
         )
 
-        self.console.print(Panel(
-            g,
-            title=titulo,
-            border_style=border,
-            box=box.HEAVY_HEAD,
-        ))
+        self.console.print(
+            Panel(
+                g,
+                title=titulo,
+                border_style=border,
+                box=box.HEAVY_HEAD,
+            )
+        )

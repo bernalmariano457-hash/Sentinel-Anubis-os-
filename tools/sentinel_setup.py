@@ -12,6 +12,7 @@ sys.path.insert(0, str(_HERE))
 
 try:
     import bcrypt
+
     _BCRYPT = True
 except ImportError:
     _BCRYPT = False
@@ -24,6 +25,7 @@ def _hash(password: str) -> str:
     if _BCRYPT:
         return bcrypt.hashpw(password.encode(), bcrypt.gensalt(12)).decode()
     import hashlib
+
     salt = os.urandom(16).hex()
     h = hashlib.sha256((salt + password).encode()).hexdigest()
     return f"sha256s:{salt}:{h}"
@@ -40,12 +42,15 @@ def setup_credenciales(forzar: bool = False) -> None:
             return
 
     print("\n── CONFIGURACIÓN DE CONTRASEÑA MAESTRA ──")
-    modo = "bcrypt (seguro)" if _BCRYPT else "SHA-256 con sal (instala bcrypt para mayor seguridad)"
+    modo = (
+        "bcrypt (seguro)"
+        if _BCRYPT
+        else "SHA-256 con sal (instala bcrypt para mayor seguridad)"
+    )
     print(f"[·] Modo de hash: {modo}\n")
 
     while True:
-        password = getpass.getpass(
-            "[?] Nueva contraseña maestra (mín. 8 caracteres): ")
+        password = getpass.getpass("[?] Nueva contraseña maestra (mín. 8 caracteres): ")
         if len(password) < 8:
             print("[!] Contraseña demasiado corta.\n")
             continue
@@ -100,24 +105,28 @@ def verificar_integridad() -> None:
             config = json.load(f)
         if "password_hash" in config.get("sistema", {}):
             print(
-                "  [⚠] config.json contiene password_hash — elimínalo o ejecuta --reset")
+                "  [⚠] config.json contiene password_hash — elimínalo o ejecuta --reset"
+            )
         else:
             print("  [✓] config.json limpio (sin credenciales)")
     else:
         print("  [!] config.json no encontrado")
 
     # bcrypt
-    print(f"  {'[✓]' if _BCRYPT else '[!]'} bcrypt {'disponible' if _BCRYPT else 'NO disponible — pip install bcrypt'}")
+    print(
+        f"  {'[✓]' if _BCRYPT else '[!]'} bcrypt {'disponible' if _BCRYPT else 'NO disponible — pip install bcrypt'}"
+    )
     print()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Sentinel — Configuración de seguridad")
-    parser.add_argument("--reset",  action="store_true",
-                        help="Forzar nueva contraseña")
-    parser.add_argument("--check",  action="store_true",
-                        help="Verificar integridad de configuración")
+        description="Sentinel — Configuración de seguridad"
+    )
+    parser.add_argument("--reset", action="store_true", help="Forzar nueva contraseña")
+    parser.add_argument(
+        "--check", action="store_true", help="Verificar integridad de configuración"
+    )
     args = parser.parse_args()
 
     if args.check:

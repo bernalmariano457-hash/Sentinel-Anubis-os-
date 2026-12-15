@@ -21,7 +21,12 @@ from modules.network.geo_export import (
     _proximidad,
     _sanitizar_prefijo,
 )
-from modules.network.wifi_ble_fusion import EstimacionPosicion, FuenteWifi, MetodoPosicion, PuntoAP
+from modules.network.wifi_ble_fusion import (
+    EstimacionPosicion,
+    FuenteWifi,
+    MetodoPosicion,
+    PuntoAP,
+)
 
 _KML_NS = "http://www.opengis.net/kml/2.2"
 
@@ -142,35 +147,51 @@ def test_exportar_ve_dispositivos_incluso_si_bt_module_reemplaza_el_dict():
 
 def test_exportar_kml_y_geojson_de_extremo_a_extremo_con_cdata_real():
     disp_normal = _DispositivoBLEFalso(
-        address="AA:BB:CC:DD:EE:FF", rssi=-55, nombre="Auriculares",
-        fabricante="Acme", servicios=["audio"],
+        address="AA:BB:CC:DD:EE:FF",
+        rssi=-55,
+        nombre="Auriculares",
+        fabricante="Acme",
+        servicios=["audio"],
     )
     disp_raro = _DispositivoBLEFalso(
-        address="11:22:33:44:55:66", rssi=-70,
+        address="11:22:33:44:55:66",
+        rssi=-70,
         nombre='<script>alert(1)</script> y ]]> raro & "cosas"',
     )
-    bt = _BtModuleFalso({
-        disp_normal.address: disp_normal,
-        disp_raro.address: disp_raro,
-    })
+    bt = _BtModuleFalso(
+        {
+            disp_normal.address: disp_normal,
+            disp_raro.address: disp_raro,
+        }
+    )
     exporter = GeoExporter(bt_module=bt)
 
     ap = PuntoAP(
-        bssid="DE:AD:BE:EF:00:01", ssid="Red_Casa & Cia",
-        rssi=-60, frecuencia=2437, canal=6, distancia_m=8.0,
+        bssid="DE:AD:BE:EF:00:01",
+        ssid="Red_Casa & Cia",
+        rssi=-60,
+        frecuencia=2437,
+        canal=6,
+        distancia_m=8.0,
         fuente=FuenteWifi.NMCLI,
     )
     estimacion = EstimacionPosicion(
-        x=1.0, y=2.0, precision_m=3.5,
+        x=1.0,
+        y=2.0,
+        precision_m=3.5,
         metodo=MetodoPosicion.TRILATERACION,
-        fuentes_wifi=1, fuentes_ble=1,
+        fuentes_wifi=1,
+        fuentes_ble=1,
     )
 
     with tempfile.TemporaryDirectory() as tmp:
         rutas = exporter.exportar(
-            lat_origen=19.0, lon_origen=-99.0,
-            estimacion=estimacion, aps=[ap],
-            directorio=tmp, prefijo="test/../evil",
+            lat_origen=19.0,
+            lon_origen=-99.0,
+            estimacion=estimacion,
+            aps=[ap],
+            directorio=tmp,
+            prefijo="test/../evil",
         )
 
         assert Path(rutas["kml"]).parent == Path(tmp)
@@ -183,9 +204,7 @@ def test_exportar_kml_y_geojson_de_extremo_a_extremo_con_cdata_real():
 
         root = ET.fromstring(kml_texto)
 
-        descripciones = [
-            d.text for d in root.iter(f"{{{_KML_NS}}}description")
-        ]
+        descripciones = [d.text for d in root.iter(f"{{{_KML_NS}}}description")]
         assert any(desc and "]]&gt;" in desc for desc in descripciones)
 
         geo = json.loads(Path(rutas["geojson"]).read_text(encoding="utf-8"))

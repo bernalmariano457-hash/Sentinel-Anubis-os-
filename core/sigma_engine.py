@@ -18,7 +18,7 @@ import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Union
+from typing import Any
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
@@ -27,6 +27,7 @@ logger = logging.getLogger("apex_sentinel_sigma")
 
 
 # ───────────────────────── Excepciones ─────────────────────────────────
+
 
 class SigmaError(Exception):
     """Error base del motor de reglas Sigma. Nunca se deja escapar una
@@ -48,6 +49,7 @@ class SigmaConditionError(SigmaError):
 
 
 # ───────────────────────── Esquema (pydantic) ──────────────────────────
+
 
 class SigmaLogSource(BaseModel):
     """``logsource`` tiene muchos campos posibles según el producto
@@ -91,13 +93,15 @@ class SigmaRuleModel(BaseModel):
         if not bloques:
             raise ValueError(
                 "`detection` necesita al menos un bloque de selección "
-                "además de `condition`.")
+                "además de `condition`."
+            )
         for nombre in bloques:
             bloque = v[nombre]
             if not isinstance(bloque, (dict, list)):
                 raise ValueError(
                     f"El bloque de detección '{nombre}' debe ser un mapeo "
-                    "o una lista de mapeos.")
+                    "o una lista de mapeos."
+                )
         return v
 
 
@@ -155,7 +159,8 @@ class _CondParser:
         nodo = self._expr()
         if self._pos != len(self._tokens):
             raise SigmaConditionError(
-                f"Token inesperado en la condición: '{self._tokens[self._pos]}'.")
+                f"Token inesperado en la condición: '{self._tokens[self._pos]}'."
+            )
         return nodo
 
     def _peek(self) -> str | None:
@@ -194,12 +199,12 @@ class _CondParser:
             nodo = self._expr()
             if self._peek() != ")":
                 raise SigmaConditionError(
-                    "Falta un paréntesis de cierre ')' en la condición.")
+                    "Falta un paréntesis de cierre ')' en la condición."
+                )
             self._consumir()
             return nodo
         if tok in ("and", "or", ")"):
-            raise SigmaConditionError(
-                f"Token inesperado en la condición: '{tok}'.")
+            raise SigmaConditionError(f"Token inesperado en la condición: '{tok}'.")
         self._consumir()
         return _Ident(tok)
 
@@ -209,7 +214,8 @@ def _verificar_identificadores(nodo: _CondAST, bloques: dict[str, Any]) -> None:
         if nodo.nombre not in bloques:
             raise SigmaConditionError(
                 f"La condición referencia el bloque '{nodo.nombre}', que no "
-                "existe en `detection`.")
+                "existe en `detection`."
+            )
     elif isinstance(nodo, _Not):
         _verificar_identificadores(nodo.hijo, bloques)
     elif isinstance(nodo, _BinOp):
@@ -222,7 +228,9 @@ def _verificar_identificadores(nodo: _CondAST, bloques: dict[str, Any]) -> None:
 _MODIFICADORES_SOPORTADOS = frozenset({"contains", "startswith", "endswith", "re"})
 
 
-def _valor_coincide(valor_regla: Any, valor_evento: Any, modificador: str | None) -> bool:
+def _valor_coincide(
+    valor_regla: Any, valor_evento: Any, modificador: str | None
+) -> bool:
     if modificador is None:
         if isinstance(valor_regla, list):
             return valor_evento in valor_regla
@@ -241,7 +249,9 @@ def _valor_coincide(valor_regla: Any, valor_evento: Any, modificador: str | None
         return any(texto_evento.endswith(str(c)) for c in candidatos)
     if modificador == "re":
         return any(re.search(str(c), texto_evento) is not None for c in candidatos)
-    raise SigmaConditionError(f"Modificador de campo no soportado: '{modificador}'.")  # pragma: no cover
+    raise SigmaConditionError(
+        f"Modificador de campo no soportado: '{modificador}'."
+    )  # pragma: no cover
 
 
 def _evaluar_mapa(mapa: dict[str, Any], evento: dict[str, Any]) -> bool:
@@ -251,13 +261,14 @@ def _evaluar_mapa(mapa: dict[str, Any], evento: dict[str, Any]) -> bool:
         mod = modificador or None
         if mod is not None and mod not in _MODIFICADORES_SOPORTADOS:
             raise SigmaConditionError(
-                f"Modificador de campo no soportado: '{mod}' (campo '{campo}').")
+                f"Modificador de campo no soportado: '{mod}' (campo '{campo}')."
+            )
         if not _valor_coincide(valor_regla, evento.get(campo), mod):
             return False
     return True
 
 
-def _evaluar_bloque(bloque: Union[dict[str, Any], list[Any]], evento: dict[str, Any]) -> bool:
+def _evaluar_bloque(bloque: dict[str, Any] | list[Any], evento: dict[str, Any]) -> bool:
     """Una lista de mapeos bajo un mismo bloque se combina con OR (semántica Sigma)."""
     if isinstance(bloque, dict):
         return _evaluar_mapa(bloque, evento)
@@ -265,6 +276,7 @@ def _evaluar_bloque(bloque: Union[dict[str, Any], list[Any]], evento: dict[str, 
 
 
 # ───────────────────────── API pública ─────────────────────────────────
+
 
 @dataclass(frozen=True)
 class SigmaRule:
@@ -321,7 +333,8 @@ def parsear_regla(texto_yaml: str) -> SigmaRule:
     except ValidationError as exc:
         logger.error(
             "Regla Sigma '%s' no cumple el esquema: %s",
-            bruto.get("title", "<sin título>"), exc,
+            bruto.get("title", "<sin título>"),
+            exc,
         )
         raise SigmaSchemaError(f"Regla Sigma inválida: {exc}") from exc
 

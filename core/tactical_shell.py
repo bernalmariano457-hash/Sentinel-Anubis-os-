@@ -51,11 +51,12 @@ apagado ordenado.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any
 
 from prompt_toolkit import PromptSession
-from prompt_toolkit.completion import Completer, Completion, FuzzyCompleter, NestedCompleter
+from prompt_toolkit.completion import Completer, FuzzyCompleter, NestedCompleter
 from prompt_toolkit.document import Document
 from prompt_toolkit.formatted_text import FormattedText
 from prompt_toolkit.history import FileHistory
@@ -85,29 +86,43 @@ SUBCOMANDOS: dict[str, tuple[str, ...]] = {
     "jobs": ("resultado", "cancelar", "limpiar"),
     "plugin": ("reload", "ayuda", "confiar", "revocar"),
     "plugins": ("reload", "ayuda", "confiar", "revocar"),
-    "soc": ("start", "iniciar", "on", "stop", "detener", "off",
-            "bloqueos", "blocks", "bans", "desbloquear", "unblock", "status"),
+    "soc": (
+        "start",
+        "iniciar",
+        "on",
+        "stop",
+        "detener",
+        "off",
+        "bloqueos",
+        "blocks",
+        "bans",
+        "desbloquear",
+        "unblock",
+        "status",
+    ),
 }
 
 # Paleta: cian / acero / verde, acorde a los tags de rich que ya usa
 # Main.py (steel_blue1, sea_green3, orange3...). prompt_toolkit no lee
 # markup de rich, así que la paleta se repite aquí como hex.
-ESTILO = Style.from_dict({
-    "": "#d6dbe0",                              # texto base (acero claro)
-    "cmd.valido": "#39ff9c bold",                # verde neón
-    "cmd.invalido": "#ff5f5f bold",              # rojo
-    "prompt.sistema": "#58d6ff bold",            # cian
-    "prompt.proyecto": "#39ff9c",
-    "completion-menu.completion": "bg:#10242b #8fb6c2",
-    "completion-menu.completion.current": "bg:#1a4f5e #ffffff bold",
-    "bottom-toolbar": "bg:#10242b #8fb6c2",
-    "bottom-toolbar.proyecto": "bg:#10242b #39ff9c bold",
-    "bottom-toolbar.soc-live": "bg:#10242b #ff5f5f bold",
-    "bottom-toolbar.soc-sim": "bg:#10242b #ffd866 bold",
-    "bottom-toolbar.soc-off": "bg:#10242b #6b7d85",
-    "bottom-toolbar.bateria-baja": "bg:#10242b #ff5f5f bold",
-    "bottom-toolbar.hora": "bg:#10242b #58d6ff",
-})
+ESTILO = Style.from_dict(
+    {
+        "": "#d6dbe0",  # texto base (acero claro)
+        "cmd.valido": "#39ff9c bold",  # verde neón
+        "cmd.invalido": "#ff5f5f bold",  # rojo
+        "prompt.sistema": "#58d6ff bold",  # cian
+        "prompt.proyecto": "#39ff9c",
+        "completion-menu.completion": "bg:#10242b #8fb6c2",
+        "completion-menu.completion.current": "bg:#1a4f5e #ffffff bold",
+        "bottom-toolbar": "bg:#10242b #8fb6c2",
+        "bottom-toolbar.proyecto": "bg:#10242b #39ff9c bold",
+        "bottom-toolbar.soc-live": "bg:#10242b #ff5f5f bold",
+        "bottom-toolbar.soc-sim": "bg:#10242b #ffd866 bold",
+        "bottom-toolbar.soc-off": "bg:#10242b #6b7d85",
+        "bottom-toolbar.bateria-baja": "bg:#10242b #ff5f5f bold",
+        "bottom-toolbar.hora": "bg:#10242b #58d6ff",
+    }
+)
 
 
 class ComandoLexer(Lexer):
@@ -119,7 +134,8 @@ class ComandoLexer(Lexer):
         self._comandos_validos = comandos_validos
 
     def lex_document(
-        self, document: Document,
+        self,
+        document: Document,
     ) -> Callable[[int], list[tuple[str, str]]]:
         comandos = self._comandos_validos()
 
@@ -128,8 +144,11 @@ class ComandoLexer(Lexer):
             if not linea.strip():
                 return [("", linea)]
             primer_token, _, resto = linea.partition(" ")
-            estilo = "class:cmd.valido" if primer_token.lower(
-            ) in comandos else "class:cmd.invalido"
+            estilo = (
+                "class:cmd.valido"
+                if primer_token.lower() in comandos
+                else "class:cmd.invalido"
+            )
             tokens: list[tuple[str, str]] = [(estilo, primer_token)]
             if resto:
                 tokens.append(("", " " + resto))
@@ -171,7 +190,7 @@ class TacticalShell:
 
     def __init__(
         self,
-        sentinel: "ApexSentinel",
+        sentinel: ApexSentinel,
         *,
         ruta_historial: Path | None = None,
     ) -> None:
@@ -265,16 +284,18 @@ class TacticalShell:
 
         hora = time.strftime("%H:%M:%S")
 
-        return FormattedText([
-            ("class:bottom-toolbar.proyecto", f" {proyecto} "),
-            ("class:bottom-toolbar", "│ "),
-            (soc_estilo, soc_txt),
-            ("class:bottom-toolbar", " │ "),
-            (bateria_estilo, bateria_txt),
-            ("class:bottom-toolbar", " │ "),
-            ("class:bottom-toolbar.hora", hora),
-            ("class:bottom-toolbar", " "),
-        ])
+        return FormattedText(
+            [
+                ("class:bottom-toolbar.proyecto", f" {proyecto} "),
+                ("class:bottom-toolbar", "│ "),
+                (soc_estilo, soc_txt),
+                ("class:bottom-toolbar", " │ "),
+                (bateria_estilo, bateria_txt),
+                ("class:bottom-toolbar", " │ "),
+                ("class:bottom-toolbar.hora", hora),
+                ("class:bottom-toolbar", " "),
+            ]
+        )
 
     # ── mensaje del prompt (cian/acero/verde, igual que el prompt_str actual) ──
     def _mensaje_prompt(self) -> FormattedText:
@@ -282,13 +303,15 @@ class TacticalShell:
         gp = getattr(self._sentinel, "gp", None)
         if gp is not None and getattr(gp, "proyecto_activo", None):
             etiqueta = f"[{gp.proyecto_activo.nombre}]"
-        return FormattedText([
-            ("class:prompt.sistema", "AnubisOS"),
-            ("", "@"),
-            ("class:prompt.sistema", "Sentinel"),
-            ("class:prompt.proyecto", etiqueta),
-            ("class:prompt.sistema", "~# "),
-        ])
+        return FormattedText(
+            [
+                ("class:prompt.sistema", "AnubisOS"),
+                ("", "@"),
+                ("class:prompt.sistema", "Sentinel"),
+                ("class:prompt.proyecto", etiqueta),
+                ("class:prompt.sistema", "~# "),
+            ]
+        )
 
     def prompt(self) -> str:
         """Bloqueante, igual que el `Prompt.ask()` que reemplaza. Propaga

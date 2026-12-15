@@ -25,6 +25,7 @@ _SCHEMAS_DIR = Path(__file__).resolve().parent.parent.parent / "schemas"
 class SentinelSchemaError(SentinelError):
     """Base class for schema-related errors."""
 
+
 class SchemaValidationError(SentinelSchemaError):
 
     def __init__(self, schema_name: str, errors: list[ValidationError]) -> None:
@@ -32,8 +33,7 @@ class SchemaValidationError(SentinelSchemaError):
         self.errors = errors
         lines = [f"{e.json_path}: {e.message}" for e in errors]
         super().__init__(
-            f"entity does not match schema {schema_name!r}:\n  "
-            + "\n  ".join(lines)
+            f"entity does not match schema {schema_name!r}:\n  " + "\n  ".join(lines)
         )
 
 
@@ -43,6 +43,8 @@ class SchemaNotFoundError(SentinelSchemaError):
 
 class SchemaLoadError(SentinelSchemaError):
     """A schema file is missing or malformed."""
+
+
 @cache
 def load_schema(name: str) -> dict[str, Any]:
 
@@ -79,8 +81,7 @@ def _get_validator(name: str) -> Draft202012Validator:
 def validate(instance: Any, schema_name: str) -> None:
 
     validator = _get_validator(schema_name)
-    errors = sorted(validator.iter_errors(
-        instance), key=lambda e: list(e.path))
+    errors = sorted(validator.iter_errors(instance), key=lambda e: list(e.path))
     if errors:
         raise SchemaValidationError(schema_name, errors)
 

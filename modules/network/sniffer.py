@@ -12,6 +12,7 @@ from typing import Any
 
 try:
     from scapy.all import AsyncSniffer, Packet, PcapWriter
+
     _SCAPY_AVAILABLE = True
 except ImportError:
     _SCAPY_AVAILABLE = False
@@ -83,8 +84,7 @@ class NetworkSniffer:
                 "habilitar la captura de tráfico de red."
             )
         if not interface:
-            raise ValueError(
-                "La interfaz de red ('interface') no puede estar vacía.")
+            raise ValueError("La interfaz de red ('interface') no puede estar vacía.")
 
         self._interface = interface
         self._output_dir = Path(output_dir)
@@ -101,7 +101,8 @@ class NetworkSniffer:
             self._output_dir.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             raise SnifferError(
-                f"No fue posible crear el directorio de salida '{self._output_dir}': {exc}") from exc
+                f"No fue posible crear el directorio de salida '{self._output_dir}': {exc}"
+            ) from exc
 
         self._state_lock = threading.RLock()
         self._active_capture: _ActiveCapture | None = None
@@ -125,27 +126,41 @@ class NetworkSniffer:
         path = self._generate_pcap_path()
         try:
             writer = PcapWriter(
-                str(path), append=False, sync=self._sync_writes, snaplen=self._snapshot_length)
+                str(path),
+                append=False,
+                sync=self._sync_writes,
+                snaplen=self._snapshot_length,
+            )
         except OSError as exc:
             raise SnifferError(
-                f"No fue posible crear el archivo PCAP '{path}': {exc}") from exc
+                f"No fue posible crear el archivo PCAP '{path}': {exc}"
+            ) from exc
         now = datetime.now(UTC)
         logger.info("Nuevo archivo de evidencia PCAP abierto: %s", path)
-        return _ActiveCapture(path=path, writer=writer, opened_at_monotonic=time.monotonic(), opened_at_iso=now.isoformat())
+        return _ActiveCapture(
+            path=path,
+            writer=writer,
+            opened_at_monotonic=time.monotonic(),
+            opened_at_iso=now.isoformat(),
+        )
 
     def _finalize_closed_capture(self, capture: _ActiveCapture) -> None:
         if capture.packet_count == 0:
             logger.debug(
-                "Archivo PCAP '%s' descartado por no contener paquetes.", capture.path)
+                "Archivo PCAP '%s' descartado por no contener paquetes.", capture.path
+            )
             try:
                 capture.path.unlink(missing_ok=True)
             except OSError:
                 logger.warning(
-                    "No fue posible eliminar el archivo PCAP vacío '%s'.", capture.path)
+                    "No fue posible eliminar el archivo PCAP vacío '%s'.", capture.path
+                )
             return
         logger.info(
             "Archivo de evidencia cerrado: %s (%d paquetes, %d bytes).",
-            capture.path, capture.packet_count, capture.bytes_written,
+            capture.path,
+            capture.packet_count,
+            capture.bytes_written,
         )
         self._notify_evidence_created(capture)
 
@@ -161,13 +176,16 @@ class NetworkSniffer:
         try:
             future = asyncio.run_coroutine_threadsafe(
                 self._event_bus.publish(
-                    EventType.EVIDENCE_CREATED, payload=payload, source="NetworkSniffer"),
+                    EventType.EVIDENCE_CREATED, payload=payload, source="NetworkSniffer"
+                ),
                 self._event_loop,
             )
             future.result(timeout=EVIDENCE_NOTIFY_TIMEOUT_SECONDS)
         except Exception:
             logger.exception(
-                "No fue posible publicar el evento EVIDENCE_CREATED para '%s'.", capture.path)
+                "No fue posible publicar el evento EVIDENCE_CREATED para '%s'.",
+                capture.path,
+            )
 
     def _should_rotate(self, capture: _ActiveCapture) -> bool:
         elapsed = time.monotonic() - capture.opened_at_monotonic
@@ -184,7 +202,8 @@ class NetworkSniffer:
                     capture.writer.close()
                 except Exception:
                     logger.exception(
-                        "Error cerrando el escritor PCAP para '%s'.", capture.path)
+                        "Error cerrando el escritor PCAP para '%s'.", capture.path
+                    )
                 closed_capture = capture
                 self._active_capture = self._open_new_capture()
         if closed_capture is not None:
@@ -199,7 +218,8 @@ class NetworkSniffer:
                     capture.writer.close()
                 except Exception:
                     logger.exception(
-                        "Error cerrando el escritor PCAP para '%s'.", capture.path)
+                        "Error cerrando el escritor PCAP para '%s'.", capture.path
+                    )
         if capture is not None:
             self._finalize_closed_capture(capture)
 
@@ -245,7 +265,8 @@ class NetworkSniffer:
         except Exception as exc:
             self._shutdown_active_capture()
             raise SnifferError(
-                f"No fue posible iniciar el hilo de captura en '{self._interface}': {exc}") from exc
+                f"No fue posible iniciar el hilo de captura en '{self._interface}': {exc}"
+            ) from exc
 
         started_in_time = started_event.wait(timeout=STARTUP_TIMEOUT_SECONDS)
         startup_exception = getattr(self._sniffer, "exception", None)
@@ -261,7 +282,8 @@ class NetworkSniffer:
                 ) from startup_exception
             if startup_exception is not None:
                 raise SnifferError(
-                    f"Fallo al iniciar la captura en '{self._interface}': {startup_exception}") from startup_exception
+                    f"Fallo al iniciar la captura en '{self._interface}': {startup_exception}"
+                ) from startup_exception
             raise SnifferError(
                 f"Tiempo de espera agotado ({STARTUP_TIMEOUT_SECONDS}s) iniciando la captura en "
                 f"'{self._interface}'. Verifica que la interfaz exista y esté activa ('ip link show')."
@@ -278,13 +300,16 @@ class NetworkSniffer:
         self._running = True
         logger.info(
             "Captura de red iniciada en interfaz '%s' (filtro='%s', promiscuo=%s).",
-            self._interface, self._bpf_filter or "<ninguno>", self._promiscuous,
+            self._interface,
+            self._bpf_filter or "<ninguno>",
+            self._promiscuous,
         )
 
     def stop(self) -> None:
         if not self._running:
             logger.debug(
-                "NetworkSniffer.stop() invocado pero el sniffer no estaba en ejecución.")
+                "NetworkSniffer.stop() invocado pero el sniffer no estaba en ejecución."
+            )
             return
 
         logger.info("Deteniendo captura de red...")

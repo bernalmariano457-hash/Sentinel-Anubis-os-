@@ -3,13 +3,13 @@ from __future__ import annotations
 from rich.console import Console
 
 from core.bootscreen import (
+    _GRUPOS_MODULOS,
     ANUBIS_ART,
     MODULOS_BOOT,
     MonitorTelemetria,
     SnapshotSistema,
     _cuadro_boot,
     _estado_grupos,
-    _GRUPOS_MODULOS,
     mostrar_banner,
     mostrar_bootloader,
 )
@@ -20,8 +20,7 @@ def _nombres_reales() -> set[str]:
     return {m.display_name for m in MODULOS}
 
 
-_NUCLEO_NO_REGISTRADO = {"SOCManager",
-                         "TacticalSOC", "AsyncRuntime", "ForensicBridge"}
+_NUCLEO_NO_REGISTRADO = {"SOCManager", "TacticalSOC", "AsyncRuntime", "ForensicBridge"}
 
 
 class TestConsistenciaNombresModulos:
@@ -46,8 +45,7 @@ class TestConsistenciaNombresModulos:
 
     def test_todo_modulo_real_pertenece_a_algun_grupo(self) -> None:
         reales = _nombres_reales()
-        agrupados = {n for nombres in _GRUPOS_MODULOS.values()
-                     for n in nombres}
+        agrupados = {n for nombres in _GRUPOS_MODULOS.values() for n in nombres}
         huerfanos = reales - agrupados
         assert not huerfanos, (
             f"módulos registrados que no aparecen en ningún grupo del "
@@ -88,8 +86,7 @@ class TestRenderNoFalla:
 
     def test_mostrar_bootloader_modo_demo_sin_estados(self) -> None:
         console = Console(width=100, record=True)
-        mostrar_bootloader(console, "Demo", "2.3.0",
-                           "wlan0", estados_modulos=None)
+        mostrar_bootloader(console, "Demo", "2.3.0", "wlan0", estados_modulos=None)
         salida = console.export_text()
         total = len(MODULOS_BOOT)
         assert f"{total}/{total}" in salida

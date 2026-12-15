@@ -37,12 +37,12 @@ def _dbm_to_amplitude(power_dbm: float) -> float:
 
 @dataclass
 class SyntheticSignal:
-    freq_offset:   float = 0.0
-    power_dbm:     float = -60.0
-    mode:          str   = "tone"
-    bw_hz:         float = 12_500.0
-    audio_freq:    float = 1_000.0
-    doppler_hz_s:  float = 0.0
+    freq_offset: float = 0.0
+    power_dbm: float = -60.0
+    mode: str = "tone"
+    bw_hz: float = 12_500.0
+    audio_freq: float = 1_000.0
+    doppler_hz_s: float = 0.0
     freq_drift_hz: float = 0.0
 
     def __post_init__(self) -> None:
@@ -67,12 +67,10 @@ def _load_sigmf_meta(meta_path: Path) -> tuple[int | None, float]:
             meta: dict = json.load(fh)
         if "global" in meta:
             raw_sr = meta["global"].get("core:sample_rate")
-            freq   = float(
-                meta.get("captures", [{}])[0].get("core:frequency", 0.0)
-            )
+            freq = float(meta.get("captures", [{}])[0].get("core:frequency", 0.0))
         else:
             raw_sr = meta.get("sample_rate")
-            freq   = float(meta.get(_SIGMF_LEGACY_FREQ_KEY, 0.0))
+            freq = float(meta.get(_SIGMF_LEGACY_FREQ_KEY, 0.0))
         sample_rate = int(raw_sr) if raw_sr is not None else None
         return sample_rate, freq
     except Exception as exc:
@@ -87,7 +85,7 @@ def _build_instantaneous_frequency_carrier(
     f_inst = (
         sig.freq_offset
         + sig.freq_drift_hz * time_axis
-        + 0.5 * sig.doppler_hz_s * time_axis ** 2
+        + 0.5 * sig.doppler_hz_s * time_axis**2
     )
     return np.exp(2j * np.pi * f_inst * time_axis)
 
@@ -178,12 +176,12 @@ def _modulate_pulsed(
     carrier: np.ndarray,
     sample_rate: int,
 ) -> np.ndarray:
-    n_samples    = len(carrier)
+    n_samples = len(carrier)
     pulse_period = int(sample_rate * _PULSED_PERIOD_S)
-    pulse_width  = int(sample_rate * _PULSED_WIDTH_S)
-    envelope     = np.zeros(n_samples, dtype=np.float32)
-    starts       = np.arange(0, n_samples, pulse_period)
-    ends         = np.minimum(starts + pulse_width, n_samples)
+    pulse_width = int(sample_rate * _PULSED_WIDTH_S)
+    envelope = np.zeros(n_samples, dtype=np.float32)
+    starts = np.arange(0, n_samples, pulse_period)
+    ends = np.minimum(starts + pulse_width, n_samples)
     for s, e in zip(starts, ends, strict=False):
         envelope[s:e] = 1.0
     return amp * envelope * carrier
@@ -195,8 +193,8 @@ def _generate_signal_iq(
     sample_rate: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    amp     = sig.amplitude
-    mode    = sig.mode.lower()
+    amp = sig.amplitude
+    mode = sig.mode.lower()
     carrier = _build_instantaneous_frequency_carrier(sig, time_axis)
 
     # Antes esto era un dict literal: Python evalúa sus VALORES de
@@ -235,10 +233,10 @@ def generate_iq(
     rng: np.random.Generator | None = None,
 ) -> np.ndarray:
     resolved_rng = rng if rng is not None else np.random.default_rng()
-    time_axis    = np.arange(n_samples, dtype=np.float64) / sample_rate + t_offset_s
+    time_axis = np.arange(n_samples, dtype=np.float64) / sample_rate + t_offset_s
 
     noise_power = 10.0 ** ((noise_floor_dbm - 30.0) / 10.0) / _IMPEDANCE_OHMS
-    noise_amp   = math.sqrt(noise_power / 2.0)
+    noise_amp = math.sqrt(noise_power / 2.0)
     out = (
         noise_amp * resolved_rng.standard_normal(n_samples)
         + 1j * noise_amp * resolved_rng.standard_normal(n_samples)
@@ -266,19 +264,19 @@ class MockSDRManager:
         sample_rate: int = 2_048_000,
         noise_floor_dbm: float = -100.0,
     ) -> None:
-        self.sample_rate:   int   = sample_rate
-        self.noise_floor:   float = noise_floor_dbm
-        self._signals:      list[SyntheticSignal] = []
-        self._iq_data:      np.ndarray | None = None
-        self._iq_pos:       int   = 0
+        self.sample_rate: int = sample_rate
+        self.noise_floor: float = noise_floor_dbm
+        self._signals: list[SyntheticSignal] = []
+        self._iq_data: np.ndarray | None = None
+        self._iq_pos: int = 0
         self._current_freq: float = 0.0
-        self._t_offset:     float = 0.0
-        self.cfg     = HardwareConfig(sample_rate=sample_rate)
+        self._t_offset: float = 0.0
+        self.cfg = HardwareConfig(sample_rate=sample_rate)
         self.hw_type = "MockSDR"
         self.hw_info: dict[str, object] = {
-            "driver":      "mock",
+            "driver": "mock",
             "sample_rate": sample_rate,
-            "note":        "Simulated hardware for tests and development",
+            "note": "Simulated hardware for tests and development",
         }
         self.available = True
         log.info("MockSDR started — SR=%.3f MHz", sample_rate / 1e6)
@@ -342,8 +340,10 @@ class MockSDRManager:
         n_samples: int | None = None,
         t_offset: float | None = None,
     ) -> np.ndarray:
-        resolved_n = n_samples if n_samples is not None else (
-            getattr(self.cfg, "samples_per_read", _DEFAULT_SAMPLES_PER_READ)
+        resolved_n = (
+            n_samples
+            if n_samples is not None
+            else (getattr(self.cfg, "samples_per_read", _DEFAULT_SAMPLES_PER_READ))
         )
         self._current_freq = freq_hz
 
@@ -366,7 +366,7 @@ class MockSDRManager:
         available = len(self._iq_data) - self._iq_pos
         if available < n_samples:
             self._iq_pos = 0
-        chunk = self._iq_data[self._iq_pos: self._iq_pos + n_samples]
+        chunk = self._iq_data[self._iq_pos : self._iq_pos + n_samples]
         self._iq_pos += n_samples
         return chunk
 
@@ -406,21 +406,23 @@ def generate_fixture(
     now = datetime.now(UTC).isoformat()
     meta: dict = {
         "global": {
-            "core:datatype":    _SIGMF_DATATYPE,
+            "core:datatype": _SIGMF_DATATYPE,
             "core:sample_rate": sample_rate,
-            "core:version":     _SIGMF_VERSION,
+            "core:version": _SIGMF_VERSION,
             "core:description": f"Test fixture — {duration_s}s",
-            "core:date":        now,
+            "core:date": now,
         },
-        "captures": [{
-            "core:sample_start": 0,
-            "core:frequency":    freq_hz,
-            "core:datetime":     now,
-        }],
+        "captures": [
+            {
+                "core:sample_start": 0,
+                "core:frequency": freq_hz,
+                "core:datetime": now,
+            }
+        ],
         "annotations": [
             {
-                "core:sample_start":    0,
-                "core:sample_count":    n_samples,
+                "core:sample_start": 0,
+                "core:sample_count": n_samples,
                 "core:freq_lower_edge": freq_hz - sample_rate / 2.0,
                 "core:freq_upper_edge": freq_hz + sample_rate / 2.0,
                 "core:comment": (

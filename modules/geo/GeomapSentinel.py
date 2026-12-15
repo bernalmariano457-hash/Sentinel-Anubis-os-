@@ -10,12 +10,14 @@ log = logging.getLogger("sentinel.geomap")
 _FOLIUM_OK = False
 try:
     import folium
+
     _FOLIUM_OK = True
 except ImportError:
     pass
 
 try:
     import requests as _requests
+
     _REQUESTS_OK = True
 except ImportError:
     _requests = None  # type: ignore[assignment]
@@ -31,11 +33,11 @@ _TILE_DARK = "CartoDB dark_matter"
 _TILE_SIMPLE = "OpenStreetMap"
 
 _COLORES_VENDOR: dict[str, str] = {
-    "Apple":        "#00CFFF",
-    "Samsung":      "#FFD700",
+    "Apple": "#00CFFF",
+    "Samsung": "#FFD700",
     "Raspberry Pi": "#FF6600",
-    "Espressif":    "#00FF99",
-    "Microsoft":    "#0078D4",
+    "Espressif": "#00FF99",
+    "Microsoft": "#0078D4",
 }
 _COLOR_CONOCIDO = "#00FF00"
 _COLOR_DESCONOCIDO = "#FFFF00"
@@ -48,8 +50,8 @@ class GeomapSentinel:
         self._s = sentinel
         self._console = sentinel.console
         self._log = sentinel.log
-        self._lat:  float = 0.0
-        self._lon:  float = 0.0
+        self._lat: float = 0.0
+        self._lon: float = 0.0
         self._mapa: Path = _MAP_DIR / _MAP_NAME
         _MAP_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -68,8 +70,7 @@ class GeomapSentinel:
             return None
 
         if not targets:
-            self._console.print(
-                "[yellow][!] Sin objetivos para mapear.[/yellow]")
+            self._console.print("[yellow][!] Sin objetivos para mapear.[/yellow]")
             return None
 
         mapa = self._crear_mapa_base()
@@ -93,11 +94,11 @@ class GeomapSentinel:
 
     def abrir_mapa(self) -> None:
         if not self._mapa.exists():
-            self._console.print(
-                "[red][!] El mapa no existe. Genera uno primero.[/red]")
+            self._console.print("[red][!] El mapa no existe. Genera uno primero.[/red]")
             return
 
         from core.platform import detect
+
         info = detect()
 
         if info.is_tty and not info.is_uconsole:
@@ -109,6 +110,7 @@ class GeomapSentinel:
             )
         else:
             import subprocess
+
             url = f"file://{self._mapa.resolve()}"
             try:
                 subprocess.run(["xdg-open", url], check=False, timeout=5)
@@ -136,7 +138,7 @@ class GeomapSentinel:
 
     def _añadir_objetivos(
         self,
-        mapa:    folium.Map,
+        mapa: folium.Map,
         targets: dict[str, dict[str, Any]],
     ) -> None:
         for idx, (mac, data) in enumerate(targets.items()):
@@ -165,8 +167,8 @@ class GeomapSentinel:
 
     def _estimar_posicion(
         self,
-        data:  dict[str, Any],
-        idx:   int,
+        data: dict[str, Any],
+        idx: int,
         total: int,
     ) -> tuple[float, float]:
         rssi = data.get("rssi", -80)
@@ -182,23 +184,20 @@ class GeomapSentinel:
         metros_por_grado_lat = 111_320.0
         metros_por_grado_lon = 111_320.0 * math.cos(math.radians(self._lat))
 
-        offset_lat = (distancia_m * math.cos(angulo_rad)) / \
-            metros_por_grado_lat
-        offset_lon = (distancia_m * math.sin(angulo_rad)) / \
-            metros_por_grado_lon
+        offset_lat = (distancia_m * math.cos(angulo_rad)) / metros_por_grado_lat
+        offset_lon = (distancia_m * math.sin(angulo_rad)) / metros_por_grado_lon
 
         return (self._lat + offset_lat, self._lon + offset_lon)
 
     def _obtener_ubicacion_ip(self) -> tuple[float, float]:
         if not _REQUESTS_OK:
-            log.warning(
-                "requests no disponible — ubicación por IP desactivada.")
+            log.warning("requests no disponible — ubicación por IP desactivada.")
             return 0.0, 0.0
         try:
             resp = _requests.get("https://ipapi.co/json/", timeout=5)
             if resp.status_code == 200:
                 data = resp.json()
-                lat = float(data.get("latitude",  0.0))
+                lat = float(data.get("latitude", 0.0))
                 lon = float(data.get("longitude", 0.0))
                 log.info(f"Ubicación IP obtenida: {lat:.5f}, {lon:.5f}")
                 return lat, lon
@@ -215,9 +214,9 @@ class GeomapSentinel:
             box=box.ROUNDED,
             border_style="green",
         )
-        tabla.add_column("MAC",    style="cyan",       no_wrap=True)
+        tabla.add_column("MAC", style="cyan", no_wrap=True)
         tabla.add_column("Vendor", style="white")
-        tabla.add_column("RSSI",   style="bold yellow", justify="right")
+        tabla.add_column("RSSI", style="bold yellow", justify="right")
 
         for mac, data in targets.items():
             rssi = data.get("rssi", "?")
@@ -226,6 +225,5 @@ class GeomapSentinel:
 
         self._console.print(tabla)
         self._console.print(
-            "[dim][!] Instala folium para mapa visual: "
-            "pip install folium[/dim]"
+            "[dim][!] Instala folium para mapa visual: " "pip install folium[/dim]"
         )

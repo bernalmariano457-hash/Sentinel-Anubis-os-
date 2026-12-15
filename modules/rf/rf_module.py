@@ -8,7 +8,13 @@ from typing import Protocol, runtime_checkable
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
-from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
+from rich.progress import (
+    BarColumn,
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    TimeElapsedColumn,
+)
 from rich.table import Table
 
 from modules.rf.bands import tactical_bands
@@ -88,34 +94,37 @@ class _SentinelLogger:
 
 
 _MOCK_DEVELOPMENT_SIGNALS: tuple[dict, ...] = (
-    {"freq_offset_hz":        0, "power_dbm": -55, "mode": "nfm",  "bw_hz": 12_500},
-    {"freq_offset_hz":  200_000, "power_dbm": -65, "mode": "wfm",  "bw_hz": 200_000},
-    {"freq_offset_hz": -150_000, "power_dbm": -72, "mode": "am",   "bw_hz": 9_000},
-    {"freq_offset_hz":  400_000, "power_dbm": -80, "mode": "tone", "bw_hz": 500},
-    {"freq_offset_hz": -400_000, "power_dbm": -78, "mode": "nfm",  "bw_hz": 12_500},
+    {"freq_offset_hz": 0, "power_dbm": -55, "mode": "nfm", "bw_hz": 12_500},
+    {"freq_offset_hz": 200_000, "power_dbm": -65, "mode": "wfm", "bw_hz": 200_000},
+    {"freq_offset_hz": -150_000, "power_dbm": -72, "mode": "am", "bw_hz": 9_000},
+    {"freq_offset_hz": 400_000, "power_dbm": -80, "mode": "tone", "bw_hz": 500},
+    {"freq_offset_hz": -400_000, "power_dbm": -78, "mode": "nfm", "bw_hz": 12_500},
 )
 
 
 def _is_mock_backend(scanner: RFScanner) -> bool:
     from modules.rf.rf_source import _MockBackend
+
     return isinstance(scanner._backend, _MockBackend)
 
 
 def _populate_mock_signals(scanner: RFScanner) -> None:
     for signal_kwargs in _MOCK_DEVELOPMENT_SIGNALS:
         scanner.agregar_senal_mock(**signal_kwargs)
-    log.debug("Mock development: %d synthetic signals added", len(_MOCK_DEVELOPMENT_SIGNALS))
+    log.debug(
+        "Mock development: %d synthetic signals added", len(_MOCK_DEVELOPMENT_SIGNALS)
+    )
 
 
 class _TacticalBandTableBuilder:
 
     _COLUMNS: tuple[tuple, ...] = (
-        ("Nombre",      {"min_width": 18}),
-        ("Tipo",        {"min_width": 10}),
-        ("Freq. min",   {"justify": "right", "min_width": 11}),
-        ("Freq. max",   {"justify": "right", "min_width": 11}),
-        ("Score",       {"justify": "right", "min_width": 7}),
-        ("Descripción", {"style": "dim",     "min_width": 30}),
+        ("Nombre", {"min_width": 18}),
+        ("Tipo", {"min_width": 10}),
+        ("Freq. min", {"justify": "right", "min_width": 11}),
+        ("Freq. max", {"justify": "right", "min_width": 11}),
+        ("Score", {"justify": "right", "min_width": 7}),
+        ("Descripción", {"style": "dim", "min_width": 30}),
     )
 
     @classmethod
@@ -145,13 +154,13 @@ class _TacticalBandTableBuilder:
 class _SignalDbTableBuilder:
 
     _COLUMNS: tuple[tuple, ...] = (
-        ("Timestamp",  {"style": "dim",  "min_width": 19}),
+        ("Timestamp", {"style": "dim", "min_width": 19}),
         ("Frecuencia", {"style": "cyan", "min_width": 14}),
-        ("Potencia",   {"justify": "right", "min_width": 11}),
-        ("SNR",        {"justify": "right", "min_width": 8}),
-        ("BW",         {"justify": "right", "min_width": 10}),
-        ("Mod.",       {"min_width": 10}),
-        ("Banda",      {"min_width": 16}),
+        ("Potencia", {"justify": "right", "min_width": 11}),
+        ("SNR", {"justify": "right", "min_width": 8}),
+        ("BW", {"justify": "right", "min_width": 10}),
+        ("Mod.", {"min_width": 10}),
+        ("Banda", {"min_width": 16}),
     )
 
     @classmethod
@@ -198,15 +207,15 @@ class _MenuDispatcher:
         self._module = module
         self._presenter = module._presenter
         self._dispatch: dict[str, Callable[[], None]] = {
-            "1":  self._handle_scan_frequency,
-            "2":  self._handle_spectrum_sweep,
-            "3":  self._handle_known_bands_scan,
-            "4":  self._handle_tactical_scan,
-            "5":  self._handle_gain_config,
-            "6":  self._handle_session_signals,
-            "7":  self._handle_hardware_status,
-            "8":  self._handle_record_iq,
-            "9":  self._handle_playback_iq,
+            "1": self._handle_scan_frequency,
+            "2": self._handle_spectrum_sweep,
+            "3": self._handle_known_bands_scan,
+            "4": self._handle_tactical_scan,
+            "5": self._handle_gain_config,
+            "6": self._handle_session_signals,
+            "7": self._handle_hardware_status,
+            "8": self._handle_record_iq,
+            "9": self._handle_playback_iq,
             "10": self._handle_list_recordings,
             "11": self._handle_db_query,
             "12": self._handle_db_statistics,
@@ -224,8 +233,12 @@ class _MenuDispatcher:
         handler()
 
     def _handle_scan_frequency(self) -> None:
-        freq_raw = self._presenter.input("[bold cyan][?] Frecuencia (MHz): [/bold cyan]")
-        dur_raw  = self._presenter.input("[bold cyan][?] Duración segundos [10]: [/bold cyan]")
+        freq_raw = self._presenter.input(
+            "[bold cyan][?] Frecuencia (MHz): [/bold cyan]"
+        )
+        dur_raw = self._presenter.input(
+            "[bold cyan][?] Duración segundos [10]: [/bold cyan]"
+        )
         freq = _parse_float_input(freq_raw)
         if freq is None:
             self._presenter.emit("[red][!] Valor inválido.[/red]")
@@ -233,11 +246,15 @@ class _MenuDispatcher:
         self._module.escanear_frecuencia(freq, _parse_int_input(dur_raw, default=10))
 
     def _handle_spectrum_sweep(self) -> None:
-        ini_raw  = self._presenter.input("[bold cyan][?] Freq. inicial (MHz): [/bold cyan]")
-        fin_raw  = self._presenter.input("[bold cyan][?] Freq. final (MHz): [/bold cyan]")
+        ini_raw = self._presenter.input(
+            "[bold cyan][?] Freq. inicial (MHz): [/bold cyan]"
+        )
+        fin_raw = self._presenter.input(
+            "[bold cyan][?] Freq. final (MHz): [/bold cyan]"
+        )
         paso_raw = self._presenter.input("[bold cyan][?] Paso MHz [1.0]: [/bold cyan]")
-        ini  = _parse_float_input(ini_raw)
-        fin  = _parse_float_input(fin_raw)
+        ini = _parse_float_input(ini_raw)
+        fin = _parse_float_input(fin_raw)
         paso = _parse_float_input(paso_raw) or 1.0
         if ini is None or fin is None:
             self._presenter.emit("[red][!] Valores inválidos.[/red]")
@@ -248,11 +265,15 @@ class _MenuDispatcher:
         self._module.escaneo_bandas_conocidas()
 
     def _handle_tactical_scan(self) -> None:
-        dur_raw = self._presenter.input("[bold cyan][?] Segundos por banda [5]: [/bold cyan]")
+        dur_raw = self._presenter.input(
+            "[bold cyan][?] Segundos por banda [5]: [/bold cyan]"
+        )
         self._module.escaneo_tactico(_parse_int_input(dur_raw, default=5))
 
     def _handle_gain_config(self) -> None:
-        gan_raw = self._presenter.input("[bold cyan][?] Ganancia dB (0-80, 'auto'): [/bold cyan]")
+        gan_raw = self._presenter.input(
+            "[bold cyan][?] Ganancia dB (0-80, 'auto'): [/bold cyan]"
+        )
         if gan_raw.lower() == "auto":
             self._module.configurar_ganancia("auto")
             return
@@ -268,15 +289,26 @@ class _MenuDispatcher:
             self._presenter.emit("[dim]Sin señales en esta sesión.[/dim]")
             return
         scanner = self._module._scanner
-        self._presenter.emit(scanner.render.tabla_picos(signals, tracker=scanner.tracker))
+        self._presenter.emit(
+            scanner.render.tabla_picos(signals, tracker=scanner.tracker)
+        )
 
     def _handle_hardware_status(self) -> None:
         self._module.estado()
 
     def _handle_record_iq(self) -> None:
-        freq_raw = self._presenter.input("[bold cyan][?] Frecuencia a grabar (MHz): [/bold cyan]")
-        dur_raw  = self._presenter.input("[bold cyan][?] Duración segundos [10]: [/bold cyan]")
-        fmt_raw  = self._presenter.input("[bold cyan][?] Formato (sigmf/raw) [sigmf]: [/bold cyan]") or "sigmf"
+        freq_raw = self._presenter.input(
+            "[bold cyan][?] Frecuencia a grabar (MHz): [/bold cyan]"
+        )
+        dur_raw = self._presenter.input(
+            "[bold cyan][?] Duración segundos [10]: [/bold cyan]"
+        )
+        fmt_raw = (
+            self._presenter.input(
+                "[bold cyan][?] Formato (sigmf/raw) [sigmf]: [/bold cyan]"
+            )
+            or "sigmf"
+        )
         freq = _parse_float_input(freq_raw)
         if freq is None:
             self._presenter.emit("[red][!] Valor inválido.[/red]")
@@ -285,16 +317,27 @@ class _MenuDispatcher:
 
     def _handle_playback_iq(self) -> None:
         arch = self._presenter.input("[bold cyan][?] Archivo IQ (ruta): [/bold cyan]")
-        modo = self._presenter.input("[bold cyan][?] Modo demod (wfm/nfm/am/usb/lsb) [wfm]: [/bold cyan]") or "wfm"
+        modo = (
+            self._presenter.input(
+                "[bold cyan][?] Modo demod (wfm/nfm/am/usb/lsb) [wfm]: [/bold cyan]"
+            )
+            or "wfm"
+        )
         self._module.reproducir_iq(arch, modo)
 
     def _handle_list_recordings(self) -> None:
         self._module.listar_grabaciones()
 
     def _handle_db_query(self) -> None:
-        freq_raw = self._presenter.input("[bold cyan][?] Freq. mínima MHz (Enter=todas): [/bold cyan]")
-        snr_raw  = self._presenter.input("[bold cyan][?] SNR mínimo dB [0]: [/bold cyan]")
-        hrs_raw  = self._presenter.input("[bold cyan][?] Últimas N horas (Enter=todas): [/bold cyan]")
+        freq_raw = self._presenter.input(
+            "[bold cyan][?] Freq. mínima MHz (Enter=todas): [/bold cyan]"
+        )
+        snr_raw = self._presenter.input(
+            "[bold cyan][?] SNR mínimo dB [0]: [/bold cyan]"
+        )
+        hrs_raw = self._presenter.input(
+            "[bold cyan][?] Últimas N horas (Enter=todas): [/bold cyan]"
+        )
         self._module.db_consultar(
             freq_min=_parse_float_input(freq_raw),
             snr_min=_parse_float_input(snr_raw),
@@ -305,22 +348,30 @@ class _MenuDispatcher:
         self._module.db_estadisticas()
 
     def _handle_active_frequencies(self) -> None:
-        snr_raw = self._presenter.input("[bold cyan][?] SNR mínimo dB [10]: [/bold cyan]")
-        hrs_raw = self._presenter.input("[bold cyan][?] Horas hacia atrás [24]: [/bold cyan]")
+        snr_raw = self._presenter.input(
+            "[bold cyan][?] SNR mínimo dB [10]: [/bold cyan]"
+        )
+        hrs_raw = self._presenter.input(
+            "[bold cyan][?] Horas hacia atrás [24]: [/bold cyan]"
+        )
         self._module.frecuencias_activas(
             snr_min=_parse_float_input(snr_raw) or 10.0,
             horas=_parse_int_input(hrs_raw, default=24),
         )
 
     def _handle_top_signals(self) -> None:
-        n_raw = self._presenter.input("[bold cyan][?] Cuántas señales [10]: [/bold cyan]")
+        n_raw = self._presenter.input(
+            "[bold cyan][?] Cuántas señales [10]: [/bold cyan]"
+        )
         self._module.top_senales(_parse_int_input(n_raw, default=10))
 
     def _handle_tactical_bands(self) -> None:
         self._module.bandas_tacticas()
 
     def _handle_agc_toggle(self) -> None:
-        act_raw = self._presenter.input("[bold cyan][?] Activar AGC (s/n) [s]: [/bold cyan]").lower()
+        act_raw = self._presenter.input(
+            "[bold cyan][?] Activar AGC (s/n) [s]: [/bold cyan]"
+        ).lower()
         self._module.activar_agc(act_raw != "n")
 
 
@@ -507,7 +558,9 @@ class RFModuleIntegrado:
             return
 
         if not records:
-            self._presenter.emit("[dim]Sin señales almacenadas con esos criterios.[/dim]")
+            self._presenter.emit(
+                "[dim]Sin señales almacenadas con esos criterios.[/dim]"
+            )
             return
 
         table = _SignalDbTableBuilder.build(records)

@@ -3,7 +3,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
-from typing import Any, Callable, Coroutine
+from collections.abc import Callable, Coroutine
+from typing import Any
 
 logger = logging.getLogger("apex_sentinel_runtime")
 
@@ -42,8 +43,10 @@ class AsyncRuntime:
                 return
             listo = threading.Event()
             self._thread = threading.Thread(
-                target=self._run, args=(
-                    listo,), name=self._nombre, daemon=True,
+                target=self._run,
+                args=(listo,),
+                name=self._nombre,
+                daemon=True,
             )
             self._thread.start()
         listo.wait(timeout=10.0)
@@ -58,21 +61,23 @@ class AsyncRuntime:
         finally:
             loop.close()
 
-    def ejecutar_ahora(self, coro: Coroutine[Any, Any, Any], timeout: float = 15.0) -> Any:
+    def ejecutar_ahora(
+        self, coro: Coroutine[Any, Any, Any], timeout: float = 15.0
+    ) -> Any:
 
         if self._loop is None:
-            raise RuntimeError(
-                f"{self._nombre}: el loop todavía no está listo.")
+            raise RuntimeError(f"{self._nombre}: el loop todavía no está listo.")
         futuro = asyncio.run_coroutine_threadsafe(coro, self._loop)
         return futuro.result(timeout=timeout)
 
     def lanzar_tarea(
-        self, nombre: str, coro_factory: Callable[[], Coroutine[Any, Any, Any]],
+        self,
+        nombre: str,
+        coro_factory: Callable[[], Coroutine[Any, Any, Any]],
     ) -> None:
 
         if self._loop is None:
-            raise RuntimeError(
-                f"{self._nombre}: el loop todavía no está listo.")
+            raise RuntimeError(f"{self._nombre}: el loop todavía no está listo.")
         if self.tarea_activa(nombre):
             raise RuntimeError(f"La tarea '{nombre}' ya está corriendo.")
 
@@ -88,8 +93,9 @@ class AsyncRuntime:
                 exc = t.exception()
                 if exc is not None:
                     self._errores[nombre] = exc
-                    logger.error("La tarea '%s' terminó con error", nombre,
-                                 exc_info=exc)
+                    logger.error(
+                        "La tarea '%s' terminó con error", nombre, exc_info=exc
+                    )
 
             tarea.add_done_callback(_al_terminar)
 

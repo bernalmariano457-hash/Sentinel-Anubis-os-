@@ -147,19 +147,24 @@ def _build_sigmf_meta(result: RecordingResult, requested_duration_s: int) -> Met
             "rfscanner:duration_s": requested_duration_s,
             "rfscanner:samples": result.total_samples,
         },
-        "captures": [{
-            "core:sample_start": 0,
-            "core:frequency": int(result.freq_mhz * 1e6),
-            "core:datetime": result.timestamp_utc,
-        }],
+        "captures": [
+            {
+                "core:sample_start": 0,
+                "core:frequency": int(result.freq_mhz * 1e6),
+                "core:datetime": result.timestamp_utc,
+            }
+        ],
         "annotations": [],
     }
 
 
 def _locate_meta(iq_path: Path) -> Path | None:
     return next(
-        (iq_path.with_suffix(ext)
-         for ext in META_EXTENSIONS if iq_path.with_suffix(ext).exists()),
+        (
+            iq_path.with_suffix(ext)
+            for ext in META_EXTENSIONS
+            if iq_path.with_suffix(ext).exists()
+        ),
         None,
     )
 
@@ -167,10 +172,8 @@ def _locate_meta(iq_path: Path) -> Path | None:
 def _parse_meta(meta_path: Path) -> tuple[float, int, float, str]:
     raw: MetaDict = json.loads(meta_path.read_text(encoding="utf-8"))
     if "global" in raw:
-        sample_rate = int(raw["global"].get(
-            "core:sample_rate", DEFAULT_SAMPLE_RATE))
-        freq_hz = int((raw.get("captures") or [{}])[
-                      0].get("core:frequency", 0))
+        sample_rate = int(raw["global"].get("core:sample_rate", DEFAULT_SAMPLE_RATE))
+        freq_hz = int((raw.get("captures") or [{}])[0].get("core:frequency", 0))
         duration = float(raw["global"].get("rfscanner:duration_s", 0))
         hardware = raw["global"].get("core:hw", "?")
     else:
@@ -190,11 +193,13 @@ class _AsyncFileWriter:
     def __init__(self, path: Path) -> None:
         self._path = path
         self._queue: queue.Queue[bytes | None] = queue.Queue(
-            maxsize=WRITE_QUEUE_MAXSIZE)
+            maxsize=WRITE_QUEUE_MAXSIZE
+        )
         self._bytes_written = 0
         self._error: BaseException | None = None
         self._thread = threading.Thread(
-            target=self._writer_loop, daemon=True, name="rf-iq-writer")
+            target=self._writer_loop, daemon=True, name="rf-iq-writer"
+        )
         self._thread.start()
 
     def _writer_loop(self) -> None:
@@ -213,7 +218,8 @@ class _AsyncFileWriter:
     def submit(self, raw_bytes: bytes) -> None:
         if self._error is not None:
             raise RuntimeError(
-                f"IQ writer thread failed: {self._error}") from self._error
+                f"IQ writer thread failed: {self._error}"
+            ) from self._error
         self._queue.put(raw_bytes)
 
     def flush_and_close(self) -> int:
@@ -221,7 +227,8 @@ class _AsyncFileWriter:
         self._thread.join()
         if self._error is not None:
             raise RuntimeError(
-                f"IQ writer thread failed: {self._error}") from self._error
+                f"IQ writer thread failed: {self._error}"
+            ) from self._error
         return self._bytes_written
 
     def abort(self) -> None:
@@ -236,7 +243,9 @@ class _AsyncFileWriter:
 
 
 class IQCaptureSession:
-    def __init__(self, rf_source: RFSource, cfg: RecordingConfig, out_path: Path) -> None:
+    def __init__(
+        self, rf_source: RFSource, cfg: RecordingConfig, out_path: Path
+    ) -> None:
         self._rf = rf_source
         self._cfg = cfg
         self._out_path = out_path
@@ -264,17 +273,19 @@ class IQCaptureSession:
                 block = self._rf._capturar(self._cfg.freq_hz)
                 if block is None:
                     log.warning(
-                        "rf._capturar returned None at %.1fs — stopping early.", elapsed)
+                        "rf._capturar returned None at %.1fs — stopping early.", elapsed
+                    )
                     break
                 encoded = block.astype(np.complex64)
                 self._writer.submit(encoded.tobytes())
                 self._total_samples += len(encoded)
-                progress.update(task_id, completed=min(
-                    elapsed, self._cfg.duration_s))
+                progress.update(task_id, completed=min(elapsed, self._cfg.duration_s))
 
         except KeyboardInterrupt:
-            log.info("IQ capture interrupted by user after %.1fs.",
-                     time.monotonic() - t_start)
+            log.info(
+                "IQ capture interrupted by user after %.1fs.",
+                time.monotonic() - t_start,
+            )
 
         finally:
             bytes_written = self._writer.flush_and_close()
@@ -335,13 +346,13 @@ class IQPlaybackEngine:
         )
 
         demod_cfg = DemodConfig(
-            mode=mode, audio_rate=AUDIO_OUTPUT_RATE, volume=AUDIO_PLAYBACK_VOLUME)
+            mode=mode, audio_rate=AUDIO_OUTPUT_RATE, volume=AUDIO_PLAYBACK_VOLUME
+        )
         demod = Demodulator(demod_cfg, resolved_rate)
 
         try:
             for block_idx in range(n_blocks):
-                block = samples[block_idx *
-                                block_size:(block_idx + 1) * block_size]
+                block = samples[block_idx * block_size : (block_idx + 1) * block_size]
                 audio = demod.demodulate(block)
                 if audio is not None and len(audio) > 0:
                     demod.play(audio)
@@ -356,8 +367,7 @@ class IQPlaybackEngine:
             return fallback
         try:
             _, sample_rate, _, _ = _parse_meta(meta_path)
-            self._console.print(
-                f"[dim]Metadata loaded from: {meta_path.name}[/dim]")
+            self._console.print(f"[dim]Metadata loaded from: {meta_path.name}[/dim]")
             return sample_rate
         except Exception as exc:
             log.warning("Could not parse metadata %s: %s", meta_path, exc)
@@ -367,8 +377,7 @@ class IQPlaybackEngine:
         try:
             return np.fromfile(str(path), dtype=np.complex64)
         except Exception as exc:
-            self._console.print(
-                f"[red][!] Failed to read IQ file: {exc}[/red]")
+            self._console.print(f"[red][!] Failed to read IQ file: {exc}[/red]")
             log.exception("IQ file read error: %s", path)
             return None
 
@@ -402,11 +411,9 @@ class RecordingListView:
         for file_path in files:
             stat = file_path.stat()
             size_mb = stat.st_size / 1e6
-            modified = datetime.fromtimestamp(
-                stat.st_mtime).strftime("%Y-%m-%d %H:%M")
+            modified = datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M")
             info_label = self._build_info_label(file_path)
-            table.add_row(file_path.name,
-                          f"{size_mb:.1f} MB", modified, info_label)
+            table.add_row(file_path.name, f"{size_mb:.1f} MB", modified, info_label)
 
         self._console.print(table)
 
@@ -433,7 +440,8 @@ class RFRecorder:
 
         if not HardwareGuard.check_disk_space(IQ_DIR):
             self._console.print(
-                "[bold red][!] ABORTADO: Disco lleno (menos de 100MB libres).[/bold red]")
+                "[bold red][!] ABORTADO: Disco lleno (menos de 100MB libres).[/bold red]"
+            )
             return None
 
         power_module = getattr(self._sentinel, "power", None)
@@ -442,8 +450,7 @@ class RFRecorder:
             self._console.print(f"[bold red][!] ABORTADO: {msg_hw}[/bold red]")
             return None
 
-        rf_source: RFSource | None = getattr(
-            self._sentinel, "rf", None)
+        rf_source: RFSource | None = getattr(self._sentinel, "rf", None)
         if rf_source is None:
             self._console.print("[red][!] rf module not available.[/red]")
             return None
@@ -467,7 +474,10 @@ class RFRecorder:
         self._emit_telemetry(result)
         log.info(
             "IQ recorded: %s  %.1fs  %.1fMB  hw=%s",
-            out_path.name, result.actual_duration_s, result.size_mb, result.hardware,
+            out_path.name,
+            result.actual_duration_s,
+            result.size_mb,
+            result.hardware,
         )
         return result.path
 
@@ -479,22 +489,34 @@ class RFRecorder:
         nombre: str | None = None,
         formato: str = "sigmf",
     ) -> Path | None:
-        return self.record(RecordingConfig(
-            freq_mhz=freq_mhz,
-            duration_s=duracion_seg,
-            sample_rate=sample_rate,
-            name=nombre,
-            format=formato,
-        ))
+        return self.record(
+            RecordingConfig(
+                freq_mhz=freq_mhz,
+                duration_s=duracion_seg,
+                sample_rate=sample_rate,
+                name=nombre,
+                format=formato,
+            )
+        )
 
-    def playback(self, file: str | Path, mode: str = "wfm", sample_rate: int = DEFAULT_SAMPLE_RATE) -> None:
+    def playback(
+        self,
+        file: str | Path,
+        mode: str = "wfm",
+        sample_rate: int = DEFAULT_SAMPLE_RATE,
+    ) -> None:
         path = _resolve_output_path(file)
         if not path.exists():
             self._console.print(f"[red][!] File not found: {path}[/red]")
             return
         self._playback.play_file(path, mode, sample_rate)
 
-    def reproducir(self, archivo: str | Path, modo: str = "wfm", sample_rate: int = DEFAULT_SAMPLE_RATE) -> None:
+    def reproducir(
+        self,
+        archivo: str | Path,
+        modo: str = "wfm",
+        sample_rate: int = DEFAULT_SAMPLE_RATE,
+    ) -> None:
         self.playback(archivo, modo, sample_rate)
 
     def list_recordings(self) -> None:
@@ -538,21 +560,24 @@ class RFRecorder:
             transient=True,
         ) as progress:
             task_id = progress.add_task(
-                f"Capturing {cfg.freq_label}...", total=cfg.duration_s)
+                f"Capturing {cfg.freq_label}...", total=cfg.duration_s
+            )
             session = IQCaptureSession(rf_source, cfg, out_path)
             with session:
                 return session.run(progress, task_id)
 
     def _render_summary(self, result: RecordingResult) -> None:
-        self._console.print(Panel(
-            f"[bold green]Recording complete[/bold green]\n\n"
-            f"  File:     [white]{result.path}[/white]\n"
-            f"  Samples:  [white]{result.total_samples:,}[/white]\n"
-            f"  Size:     [white]{result.size_mb:.1f} MB[/white]\n"
-            f"  Duration: [white]{result.actual_duration_s:.1f}s[/white]\n\n"
-            f"[dim]Compatible with: {COMPATIBLE_TOOLS}[/dim]",
-            border_style="green",
-        ))
+        self._console.print(
+            Panel(
+                f"[bold green]Recording complete[/bold green]\n\n"
+                f"  File:     [white]{result.path}[/white]\n"
+                f"  Samples:  [white]{result.total_samples:,}[/white]\n"
+                f"  Size:     [white]{result.size_mb:.1f} MB[/white]\n"
+                f"  Duration: [white]{result.actual_duration_s:.1f}s[/white]\n\n"
+                f"[dim]Compatible with: {COMPATIBLE_TOOLS}[/dim]",
+                border_style="green",
+            )
+        )
 
     def _emit_telemetry(self, result: RecordingResult) -> None:
         try:

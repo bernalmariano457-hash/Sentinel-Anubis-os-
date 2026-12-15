@@ -4,11 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from sentinel.integrity.keys import (
-    InvalidSignatureError,
-    KeyManager,
-    SignatureBundle,
-)
+from sentinel.integrity.keys import InvalidSignatureError, KeyManager, SignatureBundle
 from sentinel.integrity.signing import (
     DOMAIN_CUSTODY_ENTRY,
     DOMAIN_FILE,
@@ -95,8 +91,7 @@ class TestSignBytes:
     def test_default_domain_is_bytes(self, alice: KeyManager) -> None:
         bundle = sign_bytes(alice, b"payload")
         with pytest.raises(InvalidSignatureError):
-            verify_bytes(alice.identity, b"payload",
-                         bundle, domain=DOMAIN_FILE)
+            verify_bytes(alice.identity, b"payload", bundle, domain=DOMAIN_FILE)
 
     def test_rejects_empty_domain(self, alice: KeyManager) -> None:
         with pytest.raises(TypeError, match="non-empty bytes"):
@@ -203,32 +198,28 @@ class TestSignEntity:
     def test_roundtrip(self, alice: KeyManager) -> None:
         entity = {"schema_version": "1.0", "x": 1}
         sig = sign_entity(alice, entity, domain=DOMAIN_MANIFEST_ARTIFACT)
-        verify_entity(alice.identity, entity, sig,
-                      domain=DOMAIN_MANIFEST_ARTIFACT)
+        verify_entity(alice.identity, entity, sig, domain=DOMAIN_MANIFEST_ARTIFACT)
 
     def test_detects_field_change(self, alice: KeyManager) -> None:
         entity = {"schema_version": "1.0", "x": 1}
         sig = sign_entity(alice, entity, domain=DOMAIN_MANIFEST_ARTIFACT)
         entity["x"] = 2
         with pytest.raises(InvalidSignatureError):
-            verify_entity(alice.identity, entity, sig,
-                          domain=DOMAIN_MANIFEST_ARTIFACT)
+            verify_entity(alice.identity, entity, sig, domain=DOMAIN_MANIFEST_ARTIFACT)
 
     def test_detects_field_added(self, alice: KeyManager) -> None:
         entity = {"schema_version": "1.0", "x": 1}
         sig = sign_entity(alice, entity, domain=DOMAIN_MANIFEST_ARTIFACT)
         entity["new_field"] = "injected"
         with pytest.raises(InvalidSignatureError):
-            verify_entity(alice.identity, entity, sig,
-                          domain=DOMAIN_MANIFEST_ARTIFACT)
+            verify_entity(alice.identity, entity, sig, domain=DOMAIN_MANIFEST_ARTIFACT)
 
     def test_detects_field_removed(self, alice: KeyManager) -> None:
         entity = {"schema_version": "1.0", "x": 1, "y": 2}
         sig = sign_entity(alice, entity, domain=DOMAIN_MANIFEST_ARTIFACT)
         del entity["y"]
         with pytest.raises(InvalidSignatureError):
-            verify_entity(alice.identity, entity, sig,
-                          domain=DOMAIN_MANIFEST_ARTIFACT)
+            verify_entity(alice.identity, entity, sig, domain=DOMAIN_MANIFEST_ARTIFACT)
 
     def test_key_order_independent(self, alice: KeyManager) -> None:
         e1 = {"a": 1, "b": 2}
@@ -326,8 +317,7 @@ class TestPackageManifest:
         with pytest.raises(InvalidSignatureError):
             verify_package_manifest(alice.identity, package_manifest, art_sig)
         with pytest.raises(InvalidSignatureError):
-            verify_artifact_manifest(
-                alice.identity, artifact_manifest, pkg_sig)
+            verify_artifact_manifest(alice.identity, artifact_manifest, pkg_sig)
 
 
 class TestCustodyEntry:
@@ -371,9 +361,7 @@ class TestCustodyEntry:
 
 
 class TestSidecar:
-    def test_write_read_roundtrip(
-        self, alice: KeyManager, tmp_path: Path
-    ) -> None:
+    def test_write_read_roundtrip(self, alice: KeyManager, tmp_path: Path) -> None:
         bundle = sign_bytes(alice, b"x")
         path = tmp_path / "out.sig"
         write_signature(path, bundle)
@@ -387,9 +375,7 @@ class TestSidecar:
         assert data["algorithm"] == "ed25519"
         assert data["pubkey_fingerprint"] == alice.identity.pubkey_fingerprint
 
-    def test_write_creates_parents(
-        self, alice: KeyManager, tmp_path: Path
-    ) -> None:
+    def test_write_creates_parents(self, alice: KeyManager, tmp_path: Path) -> None:
         path = tmp_path / "a" / "b" / "c.sig"
         write_signature(path, sign_bytes(alice, b"x"))
         assert path.exists()
@@ -410,9 +396,7 @@ class TestSidecar:
         with pytest.raises(SignatureFileError, match="invalid signature bundle"):
             read_signature(p)
 
-    def test_sign_file_with_sidecar(
-        self, alice: KeyManager, tmp_path: Path
-    ) -> None:
+    def test_sign_file_with_sidecar(self, alice: KeyManager, tmp_path: Path) -> None:
         p = tmp_path / "artifact.bin"
         p.write_bytes(b"content")
         sig_path = sign_file_with_sidecar(alice, p)

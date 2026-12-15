@@ -14,6 +14,7 @@ import numpy as np
 
 try:
     from rtlsdr import RtlSdr
+
     _RTLSDR_OK = True
 except ImportError:
     _RTLSDR_OK = False
@@ -27,25 +28,25 @@ class SDRMode(Enum):
 
 @dataclass
 class SDRConfig:
-    center_hz:      float = 100e6
-    sample_rate:    int = 2_048_000
-    gain:           Any = "auto"
-    ppm:            int = 0
-    fft_size:       int = 2048
-    mode:           SDRMode = SDRMode.PSD
+    center_hz: float = 100e6
+    sample_rate: int = 2_048_000
+    gain: Any = "auto"
+    ppm: int = 0
+    fft_size: int = 2048
+    mode: SDRMode = SDRMode.PSD
     frame_interval: float = 0.25
 
 
 @dataclass
 class SDRFrame:
-    timestamp:   float
-    center_hz:   float
+    timestamp: float
+    center_hz: float
     sample_rate: int
-    psd_dbm:     np.ndarray | None = None
-    iq:          np.ndarray | None = None
+    psd_dbm: np.ndarray | None = None
+    iq: np.ndarray | None = None
     noise_floor: float = -100.0
-    peak_dbm:    float = -100.0
-    peak_mhz:    float = 0.0
+    peak_dbm: float = -100.0
+    peak_mhz: float = 0.0
 
 
 def _sdr_worker(
@@ -61,12 +62,12 @@ def _sdr_worker(
     opened = False
 
     window = np.hanning(config.fft_size).astype(np.float32)
-    wgain = float(np.sum(window ** 2))
+    wgain = float(np.sum(window**2))
 
     def _rebuild_window() -> None:
         nonlocal window, wgain
         window = np.hanning(config.fft_size).astype(np.float32)
-        wgain = float(np.sum(window ** 2))
+        wgain = float(np.sum(window**2))
 
     def _open() -> bool:
         nonlocal sdr, opened
@@ -105,8 +106,9 @@ def _sdr_worker(
                 elif t == "gain":
                     config.gain = cmd["value"]
                     if sdr is not None:
-                        sdr.gain = ("auto" if config.gain == "auto"
-                                    else float(config.gain))
+                        sdr.gain = (
+                            "auto" if config.gain == "auto" else float(config.gain)
+                        )
                 elif t == "sample_rate":
                     config.sample_rate = int(cmd["value"])
                     if sdr is not None:
@@ -168,8 +170,9 @@ def _sdr_worker(
                 frame.psd_dbm = pdb
                 idx = int(np.argmax(pdb))
                 frame.peak_dbm = float(pdb[idx])
-                freqs = np.fft.fftshift(np.fft.fftfreq(config.fft_size,
-                                                       1.0 / config.sample_rate))
+                freqs = np.fft.fftshift(
+                    np.fft.fftfreq(config.fft_size, 1.0 / config.sample_rate)
+                )
                 frame.peak_mhz = (config.center_hz + freqs[idx]) / 1e6
                 frame.noise_floor = float(np.percentile(pdb, 15))
 
@@ -206,13 +209,13 @@ class SDRBroker:
             return cls._instance
 
     def __init__(self) -> None:
-        self._cmd_q:        mp.Queue = mp.Queue()
-        self._publisher_q:  mp.Queue = mp.Queue(maxsize=8)
+        self._cmd_q: mp.Queue = mp.Queue()
+        self._publisher_q: mp.Queue = mp.Queue(maxsize=8)
         self._stop_event = mp.Event()
         self._ready_event = mp.Event()
-        self._worker:       mp.Process | None = None
+        self._worker: mp.Process | None = None
         self._config = SDRConfig()
-        self._subscribers:  list[tuple[str, mp.Queue]] = []
+        self._subscribers: list[tuple[str, mp.Queue]] = []
         self._sub_lock = threading.Lock()
         self._broadcast_thread: threading.Thread | None = None
         self._broadcast_stop = threading.Event()
@@ -230,12 +233,12 @@ class SDRBroker:
             target=_sdr_worker,
             args=(
                 {
-                    "center_hz":      self._config.center_hz,
-                    "sample_rate":    self._config.sample_rate,
-                    "gain":           self._config.gain,
-                    "ppm":            self._config.ppm,
-                    "fft_size":       self._config.fft_size,
-                    "mode":           self._config.mode.value,
+                    "center_hz": self._config.center_hz,
+                    "sample_rate": self._config.sample_rate,
+                    "gain": self._config.gain,
+                    "ppm": self._config.ppm,
+                    "fft_size": self._config.fft_size,
+                    "mode": self._config.mode.value,
                     "frame_interval": self._config.frame_interval,
                 },
                 self._cmd_q,
@@ -250,7 +253,8 @@ class SDRBroker:
 
         self._broadcast_stop.clear()
         self._broadcast_thread = threading.Thread(
-            target=self._broadcast_loop, daemon=True,
+            target=self._broadcast_loop,
+            daemon=True,
             name="SDRBroker-Broadcast",
         )
         self._broadcast_thread.start()
@@ -314,8 +318,9 @@ class SDRBroker:
 
     def _unsubscribe(self, q: mp.Queue) -> None:
         with self._sub_lock:
-            self._subscribers = [(n, qq)
-                                 for (n, qq) in self._subscribers if qq is not q]
+            self._subscribers = [
+                (n, qq) for (n, qq) in self._subscribers if qq is not q
+            ]
 
     def _broadcast_loop(self) -> None:
         while not self._broadcast_stop.is_set():
@@ -359,7 +364,9 @@ class SDRSubscription:
         self._broker = broker
         self._closed = False
 
-    def get_iq_blocking(self, min_samples: int, timeout: float = 2.0) -> np.ndarray | None:
+    def get_iq_blocking(
+        self, min_samples: int, timeout: float = 2.0
+    ) -> np.ndarray | None:
         buffer: list = []
         total = 0
         deadline = _time.time() + timeout

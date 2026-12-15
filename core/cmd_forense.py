@@ -29,9 +29,7 @@ class ForenseCommands:
         if args and args[0].lower() == "ver":
             job_id = args[1].upper() if len(args) >= 2 else ""
             if not job_id:
-                self.s.console.print(
-                    "[yellow][!] Uso: recover ver <job_id>[/yellow]"
-                )
+                self.s.console.print("[yellow][!] Uso: recover ver <job_id>[/yellow]")
                 return
             self._recovery_mostrar_por_job(job_id)
             return
@@ -82,9 +80,7 @@ class ForenseCommands:
             try:
                 resultados = s.recovery.execute(ruta)
             except Exception as error:
-                s.console.print(
-                    f"[red][!] Fallo durante el carving: {error}[/red]"
-                )
+                s.console.print(f"[red][!] Fallo durante el carving: {error}[/red]")
                 s.log.error(str(error), "Recovery")
                 return
             self._recovery_registrar_evidencia(s, ruta, resultados)
@@ -134,7 +130,9 @@ class ForenseCommands:
         )
 
     @staticmethod
-    def _recovery_registrar_evidencia(s: Any, ruta: Path, resultados: list[Any]) -> None:
+    def _recovery_registrar_evidencia(
+        s: Any, ruta: Path, resultados: list[Any]
+    ) -> None:
         gp = getattr(s, "gp", None)
         if gp is None or getattr(gp, "proyecto_activo", None) is None:
             return
@@ -170,9 +168,7 @@ class ForenseCommands:
 
     def _recovery_mostrar_tabla(self, resultados: list[Any]) -> None:
         if not resultados:
-            self.s.console.print(
-                "[yellow][!] No se recuperaron archivos.[/yellow]"
-            )
+            self.s.console.print("[yellow][!] No se recuperaron archivos.[/yellow]")
             return
 
         tabla = Table(
@@ -181,10 +177,10 @@ class ForenseCommands:
             border_style="green",
             header_style="bold green",
         )
-        tabla.add_column("Firma",   style="cyan",      no_wrap=True)
-        tabla.add_column("Offset",  style="dim",       justify="right")
-        tabla.add_column("Tamaño",  style="white",     justify="right")
-        tabla.add_column("Estado",  justify="center")
+        tabla.add_column("Firma", style="cyan", no_wrap=True)
+        tabla.add_column("Offset", style="dim", justify="right")
+        tabla.add_column("Tamaño", style="white", justify="right")
+        tabla.add_column("Estado", justify="center")
         tabla.add_column("Archivo", style="dim green", overflow="fold")
 
         completos = 0

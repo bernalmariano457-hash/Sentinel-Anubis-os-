@@ -85,8 +85,7 @@ class TestModuleSpec:
 
     def test_catalogo_no_tiene_attrs_duplicados(self):
         attrs = [s.attr for s in MODULOS]
-        assert len(attrs) == len(
-            set(attrs)), "Hay atributos duplicados en MODULOS"
+        assert len(attrs) == len(set(attrs)), "Hay atributos duplicados en MODULOS"
 
     def test_catalogo_seguridad_es_critico(self):
         security = next((s for s in MODULOS if s.attr == "security"), None)
@@ -104,6 +103,7 @@ class TestImportar:
     def test_retorna_clase_cuando_modulo_existe(self, registry: ModuleRegistry):
         class MiClase:
             pass
+
         mod = _fake_module("MiClase", MiClase)
         with patch("importlib.import_module", return_value=mod):
             resultado = registry._importar("paquete.modulo", "MiClase")
@@ -114,19 +114,26 @@ class TestImportar:
             resultado = registry._importar("paquete.inexistente", "Clase")
         assert resultado is None
 
-    def test_retorna_none_cuando_clase_no_existe_en_modulo(self, registry: ModuleRegistry):
+    def test_retorna_none_cuando_clase_no_existe_en_modulo(
+        self, registry: ModuleRegistry
+    ):
         mod = _fake_module("OtraClase")
         with patch("importlib.import_module", return_value=mod):
-            resultado = registry._importar(
-                "paquete.modulo", "ClaseQueNoExiste")
+            resultado = registry._importar("paquete.modulo", "ClaseQueNoExiste")
         assert resultado is None
 
-    def test_retorna_none_cuando_import_lanza_excepcion_generica(self, registry: ModuleRegistry):
-        with patch("importlib.import_module", side_effect=Exception("error inesperado")):
+    def test_retorna_none_cuando_import_lanza_excepcion_generica(
+        self, registry: ModuleRegistry
+    ):
+        with patch(
+            "importlib.import_module", side_effect=Exception("error inesperado")
+        ):
             resultado = registry._importar("paquete.roto", "Clase")
         assert resultado is None
 
-    def test_retorna_none_cuando_import_lanza_import_error(self, registry: ModuleRegistry):
+    def test_retorna_none_cuando_import_lanza_import_error(
+        self, registry: ModuleRegistry
+    ):
         with patch("importlib.import_module", side_effect=ImportError("dep faltante")):
             resultado = registry._importar("paquete.sin_dep", "Clase")
         assert resultado is None
@@ -238,8 +245,7 @@ class TestCargarUno:
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
         mod = _fake_module("OtraClase")
-        spec = _spec(attr="modulo", cls_name="Inexistente",
-                     display_name="TestModule")
+        spec = _spec(attr="modulo", cls_name="Inexistente", display_name="TestModule")
         with patch("importlib.import_module", return_value=mod):
             registry._cargar_uno(spec)
         sentinel.log.warning.assert_called()
@@ -264,6 +270,7 @@ class TestCargaDependencias:
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
         import core.ModuleRegistry as mr
+
         with patch.object(mr, "_MEDIA_RECOVERY_OK", False):
             ok = registry._cargar_recovery()
         assert ok is False
@@ -278,8 +285,10 @@ class TestCargaDependencias:
             def __init__(self, workspace_manager: Any) -> None:
                 pass
 
-        with patch.object(mr, "_MEDIA_RECOVERY_OK", True), \
-                patch.object(mr, "MediaRecoveryEngine", FakeMediaRecoveryEngine):
+        with (
+            patch.object(mr, "_MEDIA_RECOVERY_OK", True),
+            patch.object(mr, "MediaRecoveryEngine", FakeMediaRecoveryEngine),
+        ):
             ok = registry._cargar_recovery()
 
         assert ok is True
@@ -294,8 +303,10 @@ class TestCargaDependencias:
             def __init__(self, workspace_manager: Any) -> None:
                 raise RuntimeError("falló al iniciar")
 
-        with patch.object(mr, "_MEDIA_RECOVERY_OK", True), \
-                patch.object(mr, "MediaRecoveryEngine", RecoveryRota):
+        with (
+            patch.object(mr, "_MEDIA_RECOVERY_OK", True),
+            patch.object(mr, "MediaRecoveryEngine", RecoveryRota),
+        ):
             ok = registry._cargar_recovery()
 
         assert ok is False
@@ -387,8 +398,7 @@ class TestEstadosYDisponible:
                 pass
 
         mod = _fake_module("MiClase", MiClase)
-        spec = _spec(attr="test", cls_name="MiClase",
-                     display_name="TestDisplay")
+        spec = _spec(attr="test", cls_name="MiClase", display_name="TestDisplay")
 
         with patch("importlib.import_module", return_value=mod):
             registry._cargar_uno(spec)
@@ -437,9 +447,7 @@ class TestCargarTodos:
         registry._cargar_plugins = MagicMock(return_value=True)
         registry._cargar_extras = MagicMock()
 
-    def test_retorna_dict_con_todos_los_modulos(
-        self, registry: ModuleRegistry
-    ):
+    def test_retorna_dict_con_todos_los_modulos(self, registry: ModuleRegistry):
         self._mock_cargadores(registry)
         with patch.object(registry, "_cargar_uno", return_value=True):
             resultado = registry.cargar_todos()
@@ -455,24 +463,23 @@ class TestCargarTodos:
         for clave in ("checker", "recovery", "motor_rep", "plugins"):
             assert clave in resultado, f"Falta '{clave}' en el resultado"
 
-    def test_cargar_todos_llama_cargar_extras(
-        self, registry: ModuleRegistry
-    ):
+    def test_cargar_todos_llama_cargar_extras(self, registry: ModuleRegistry):
         self._mock_cargadores(registry)
         with patch.object(registry, "_cargar_uno", return_value=True):
             registry.cargar_todos()
         registry._cargar_extras.assert_called_once()
 
-    def test_cargar_todos_llama_checker_primero(
-        self, registry: ModuleRegistry
-    ):
+    def test_cargar_todos_llama_checker_primero(self, registry: ModuleRegistry):
         orden: list[str] = []
         registry._cargar_checker = MagicMock(
-            side_effect=lambda: orden.append("checker") or True)
+            side_effect=lambda: orden.append("checker") or True
+        )
         registry._cargar_recovery = MagicMock(
-            side_effect=lambda: orden.append("recovery") or True)
+            side_effect=lambda: orden.append("recovery") or True
+        )
         registry._cargar_motor_rep = MagicMock(
-            side_effect=lambda: orden.append("motor_rep") or True)
+            side_effect=lambda: orden.append("motor_rep") or True
+        )
         registry._cargar_plugins = MagicMock(return_value=True)
         registry._cargar_extras = MagicMock()
 
@@ -491,14 +498,14 @@ class TestCargarTodos:
         ultimo_msg = sentinel.log.info.call_args_list[-1][0][0]
         assert "Módulos cargados" in ultimo_msg
 
-    def test_fallo_en_modulo_no_detiene_la_carga(
-        self, registry: ModuleRegistry
-    ):
+    def test_fallo_en_modulo_no_detiene_la_carga(self, registry: ModuleRegistry):
         self._mock_cargadores(registry)
         resultados_carga: list[bool] = [False, True, True, True, False]
         contador = iter(resultados_carga)
 
-        with patch.object(registry, "_cargar_uno", side_effect=lambda _: next(contador, True)):
+        with patch.object(
+            registry, "_cargar_uno", side_effect=lambda _: next(contador, True)
+        ):
             resultado = registry.cargar_todos()
 
         assert isinstance(resultado, dict)

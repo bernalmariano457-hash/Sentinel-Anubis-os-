@@ -25,8 +25,12 @@ class OsintCommands(_DomainBase):
     def geofoto(self):
         if not self._modulo_ok("exif"):
             return
-        ruta = (self.console.input("[bold cyan]Ruta de imagen: [/bold cyan]")
-                .strip().replace("'", "").replace('"', ""))
+        ruta = (
+            self.console.input("[bold cyan]Ruta de imagen: [/bold cyan]")
+            .strip()
+            .replace("'", "")
+            .replace('"', "")
+        )
         if ruta:
             self.s.exif.analizar_foto(ruta)
 

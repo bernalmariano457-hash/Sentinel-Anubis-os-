@@ -11,22 +11,17 @@ class PhishingModule:
     def __init__(self, sentinel=None):
         self.sentinel = sentinel
         self.console = getattr(sentinel, "console", None)
-        self.log = getattr(sentinel, "log",     None)
+        self.log = getattr(sentinel, "log", None)
 
-        self.script_path = os.path.join(
-            os.getcwd(), "tools", "zphisher", "zphisher.sh"
-        )
+        self.script_path = os.path.join(os.getcwd(), "tools", "zphisher", "zphisher.sh")
 
         if sys.platform == "win32":
             posibles = [
                 r"C:\Program Files\Git\bin\bash.exe",
                 r"C:\Program Files (x86)\Git\bin\bash.exe",
-                os.path.expandvars(
-                    r"%LOCALAPPDATA%\Programs\Git\bin\bash.exe"),
+                os.path.expandvars(r"%LOCALAPPDATA%\Programs\Git\bin\bash.exe"),
             ]
-            self.bash_path = next(
-                (p for p in posibles if os.path.exists(p)), None
-            )
+            self.bash_path = next((p for p in posibles if os.path.exists(p)), None)
         else:
             self.bash_path = "bash"
 
@@ -35,6 +30,7 @@ class PhishingModule:
             self.console.print(msg)
         else:
             import re
+
             print(re.sub(r"\[.*?\]", "", msg))
 
     def _log_error(self, msg: str):
@@ -51,12 +47,12 @@ class PhishingModule:
     def _instalar_zphisher(self) -> bool:
         destino = os.path.join(os.getcwd(), "tools", "zphisher")
         self._print(
-            "[yellow][!] zphisher no encontrado. Clonando desde GitHub...[/yellow]")
+            "[yellow][!] zphisher no encontrado. Clonando desde GitHub...[/yellow]"
+        )
         try:
             os.makedirs(os.path.join(os.getcwd(), "tools"), exist_ok=True)
             subprocess.run(
-                ["git", "clone", self.ZPHISHER_REPO, destino],
-                check=True, timeout=60
+                ["git", "clone", self.ZPHISHER_REPO, destino], check=True, timeout=60
             )
             if sys.platform != "win32":
                 subprocess.run(["chmod", "+x", self.script_path], check=True)
@@ -85,8 +81,7 @@ class PhishingModule:
         if sys.platform == "win32" and not self._verificar_bash_windows():
             return
 
-        self._print(
-            "\n[bold red][!][/bold red] Iniciando Suite de Phishing...")
+        self._print("\n[bold red][!][/bold red] Iniciando Suite de Phishing...")
         self._log_audit("Suite de phishing iniciada")
 
         try:
@@ -96,8 +91,7 @@ class PhishingModule:
                 subprocess.run(["bash", self.script_path], check=True)
 
         except KeyboardInterrupt:
-            self._print(
-                "\n[yellow][!] Phishing detenido por el operador.[/yellow]")
+            self._print("\n[yellow][!] Phishing detenido por el operador.[/yellow]")
         except FileNotFoundError:
             self._print(
                 "[red][!] bash no encontrado.[/red]\n"

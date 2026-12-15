@@ -310,10 +310,10 @@ class _FileBackend(SDRBackend):
 _MockSignalSpec = tuple[float, float, str, float]
 
 _DEFAULT_DEMO_SIGNALS: tuple[_MockSignalSpec, ...] = (
-    (200_000,  -44.0, "nfm",  12_500.0),
+    (200_000, -44.0, "nfm", 12_500.0),
     (-300_000, -58.0, "wfm", 200_000.0),
-    (500_000,  -72.0, "tone",    500.0),
-    (-700_000, -81.0, "tone",  1_000.0),
+    (500_000, -72.0, "tone", 500.0),
+    (-700_000, -81.0, "tone", 1_000.0),
 )
 
 
@@ -375,9 +375,7 @@ def open_rtlsdr_backend(
     except ImportError:
         raise
     except Exception as exc:
-        log.warning(
-            "RTL-SDR unavailable (%s); falling back to MockBackend", exc
-        )
+        log.warning("RTL-SDR unavailable (%s); falling back to MockBackend", exc)
         return _MockBackend(sample_rate, freq_hz)
 
 
@@ -404,6 +402,6 @@ def open_mock_backend(
 
 
 open_backend = open_rtlsdr_backend
-tcp_backend  = open_tcp_backend
+tcp_backend = open_tcp_backend
 file_backend = open_file_backend
 mock_backend = open_mock_backend

@@ -68,7 +68,7 @@ class Lockdown:
         reason: str = "manual",
         details: dict[str, Any] | None = None,
     ) -> StateRecord:
-        
+
         if not vault.is_setup(self.workspace):
             raise LockdownError("vault is not set up")
         if self.is_locked():
@@ -82,7 +82,14 @@ class Lockdown:
             vault.verify_passphrase(self.workspace, passphrase)
 
         previous = self._previous_state()
-        write_state(self.workspace, self.operator, LockState.LOCKED, self._now().iso_utc, reason, details)
+        write_state(
+            self.workspace,
+            self.operator,
+            LockState.LOCKED,
+            self._now().iso_utc,
+            reason,
+            details,
+        )
 
         try:
             custody = self._custody()
@@ -91,18 +98,32 @@ class Lockdown:
                     self.operator,
                     CustodyAction.EXPORT,
                     timestamp=self._now(),
-                    details={"action": "lockdown", "reason": reason, "encrypted": passphrase is not None},
+                    details={
+                        "action": "lockdown",
+                        "reason": reason,
+                        "encrypted": passphrase is not None,
+                    },
                 )
             if passphrase is not None:
                 vault.seal(self.workspace, passphrase, names)
         except Exception:
-            write_state(self.workspace, self.operator, previous, self._now().iso_utc, "lock aborted")
+            write_state(
+                self.workspace,
+                self.operator,
+                previous,
+                self._now().iso_utc,
+                "lock aborted",
+            )
             raise
 
         if passphrase is not None:
             self._remove(names)
             record = read_state(self.workspace)
-            merged = {**record.details, "blob": vault.VAULT_BLOB_FILENAME, "included": names}
+            merged = {
+                **record.details,
+                "blob": vault.VAULT_BLOB_FILENAME,
+                "included": names,
+            }
             return replace(record, details=merged)
 
         return read_state(self.workspace)
@@ -115,7 +136,9 @@ class Lockdown:
         except StateError as e:
             raise LockdownNotActiveError(f"workspace is not locked: {e}") from e
         if current.state is not LockState.LOCKED:
-            raise LockdownNotActiveError(f"workspace is not locked (state: {current.state.value})")
+            raise LockdownNotActiveError(
+                f"workspace is not locked (state: {current.state.value})"
+            )
         try:
             verify_state(current, self.operator.identity)
         except SentinelError as e:
@@ -125,13 +148,21 @@ class Lockdown:
             vault.unseal(self.workspace, passphrase)
             self._discard_blob()
 
-        write_state(self.workspace, self.operator, LockState.UNLOCKED, self._now().iso_utc, "unlock")
+        write_state(
+            self.workspace,
+            self.operator,
+            LockState.UNLOCKED,
+            self._now().iso_utc,
+            "unlock",
+        )
 
         custody = self._custody()
         if custody.exists():
             report = custody.verify_chain()
             if not report.valid:
-                raise LockdownError(f"custody chain is invalid after unlock: {len(report.issues)} issue(s)")
+                raise LockdownError(
+                    f"custody chain is invalid after unlock: {len(report.issues)} issue(s)"
+                )
             custody.append(
                 self.operator,
                 CustodyAction.UNPACK,
@@ -162,4 +193,3 @@ class Lockdown:
             (self.workspace / vault.VAULT_BLOB_FILENAME).unlink()
         except OSError as e:
             raise LockdownError(f"cannot remove sealed vault blob: {e}") from e
-

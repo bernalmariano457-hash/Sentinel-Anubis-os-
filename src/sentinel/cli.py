@@ -19,14 +19,8 @@ from sentinel.integrity.keys import (
     SentinelKeyError,
 )
 from sentinel.integrity.timestamp import SystemClock
-from sentinel.packaging.sae import (
-    SAEError,
-    SAEVerificationReport,
-    pack,
-)
-from sentinel.packaging.sae import (
-    verify as verify_sae,
-)
+from sentinel.packaging.sae import SAEError, SAEVerificationReport, pack
+from sentinel.packaging.sae import verify as verify_sae
 from sentinel.reporting.json_report import generate_report
 from sentinel.reporting.pdf_report import generate_pdf_report
 from sentinel.security import Lockdown, LockState, StateError, read_state, vault
@@ -67,8 +61,7 @@ def cmd_verify(
         try:
             ident = KeyManager.load_public(op_path)
         except (SentinelKeyError, OSError) as e:
-            err_console.print(
-                f"[red]error:[/red] cannot load operator {op_path}: {e}")
+            err_console.print(f"[red]error:[/red] cannot load operator {op_path}: {e}")
             sys.exit(2)
         operators[ident.operator_id] = ident
 
@@ -83,8 +76,7 @@ def cmd_verify(
         sys.exit(2)
 
     if as_json:
-        click.echo(json.dumps(report_to_dict(report),
-                   indent=2, ensure_ascii=False))
+        click.echo(json.dumps(report_to_dict(report), indent=2, ensure_ascii=False))
     else:
         print_report(report)
 
@@ -263,7 +255,9 @@ def vault_recovery_create(workspace: Path, passphrase: str) -> None:
 @main.command("vault-recover")
 @_WORKSPACE_OPTION
 @click.option("--recovery-key", prompt=True, hide_input=True)
-@click.option("--new-passphrase", prompt=True, hide_input=True, confirmation_prompt=True)
+@click.option(
+    "--new-passphrase", prompt=True, hide_input=True, confirmation_prompt=True
+)
 def vault_recover(workspace: Path, recovery_key: str, new_passphrase: str) -> None:
     """Set a new passphrase using the recovery key."""
     try:
@@ -305,8 +299,7 @@ def lock(workspace: Path, operator_id: str, reason: str, passphrase: str) -> Non
     except (SentinelError, ValueError) as e:
         err_console.print(f"[red]error:[/red] {e}")
         sys.exit(2)
-    console.print(
-        f"[red]locked[/red] at {record.changed_at} ({record.reason})")
+    console.print(f"[red]locked[/red] at {record.changed_at} ({record.reason})")
 
 
 @main.command("unlock")
@@ -347,7 +340,9 @@ def baseline_group() -> None:
 
 
 @baseline_group.command("create")
-@click.option("--workspace", type=click.Path(file_okay=False, path_type=Path), required=True)
+@click.option(
+    "--workspace", type=click.Path(file_okay=False, path_type=Path), required=True
+)
 @click.option("--operator-id", required=True, help="Operator signing the baseline.")
 def baseline_create(workspace: Path, operator_id: str) -> None:
 
@@ -368,7 +363,9 @@ def baseline_create(workspace: Path, operator_id: str) -> None:
 
 
 @main.command("report")
-@click.option("--workspace", type=click.Path(file_okay=False, path_type=Path), required=True)
+@click.option(
+    "--workspace", type=click.Path(file_okay=False, path_type=Path), required=True
+)
 @click.option("--operator-id", required=True, help="Operator who signed the log.")
 def cmd_report(workspace: Path, operator_id: str) -> None:
     try:
@@ -387,10 +384,19 @@ def cmd_report(workspace: Path, operator_id: str) -> None:
 
 
 @main.command("pack")
-@click.option("--workspace", type=click.Path(file_okay=False, path_type=Path), required=True)
+@click.option(
+    "--workspace", type=click.Path(file_okay=False, path_type=Path), required=True
+)
 @click.option("--operator-id", required=True, help="Operator signing the package.")
-@click.option("--operation-id", required=True, help="Operation this package belongs to.")
-@click.option("--output", type=click.Path(file_okay=True, path_type=Path), required=True, help="Output .sae file.")
+@click.option(
+    "--operation-id", required=True, help="Operation this package belongs to."
+)
+@click.option(
+    "--output",
+    type=click.Path(file_okay=True, path_type=Path),
+    required=True,
+    help="Output .sae file.",
+)
 def cmd_pack(
     workspace: Path, operator_id: str, operation_id: str, output: Path
 ) -> None:
@@ -399,13 +405,17 @@ def cmd_pack(
 
         # Buscar artefactos (asumiendo que están en data/evidence)
         evidence_dir = workspace / "data" / "evidence"
-        artifact_dirs = [d for d in evidence_dir.iterdir(
-        ) if d.is_dir()] if evidence_dir.exists() else []
+        artifact_dirs = (
+            [d for d in evidence_dir.iterdir() if d.is_dir()]
+            if evidence_dir.exists()
+            else []
+        )
 
         if not artifact_dirs:
             err_console.print(
                 "[red]No artifact directories found in data/evidence — "
-                "cannot pack without valid artifacts.[/red]")
+                "cannot pack without valid artifacts.[/red]"
+            )
             sys.exit(2)
 
         custody_path = workspace / "custody.log"
@@ -414,14 +424,15 @@ def cmd_pack(
             sys.exit(2)
 
         console.print(
-            f"[cyan]Packing {len(artifact_dirs)} artifacts and custody log...[/cyan]")
+            f"[cyan]Packing {len(artifact_dirs)} artifacts and custody log...[/cyan]"
+        )
 
         manifest = pack(
             output_path=output,
             operator=km,
             operation_id=operation_id,
             artifact_dirs=artifact_dirs,
-            custody_log_path=custody_path
+            custody_log_path=custody_path,
         )
 
         console.print(f"[green]Package created:[/green] {output}")

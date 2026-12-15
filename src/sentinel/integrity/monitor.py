@@ -41,24 +41,29 @@ class IntegrityMonitor:
     ) -> None:
         self._baseline = baseline
         self._operator = operator
-        self._clock: Callable[[
-        ], Timestamp] = clock if clock is not None else SystemClock().now
+        self._clock: Callable[[], Timestamp] = (
+            clock if clock is not None else SystemClock().now
+        )
 
     @property
     def baseline(self) -> Baseline:
         return self._baseline
 
-    def check_once(self, root: Path | str | None = None, check_extras: bool = False) -> IntegrityEvent:
+    def check_once(
+        self, root: Path | str | None = None, check_extras: bool = False
+    ) -> IntegrityEvent:
         timestamp = self._clock()
         try:
             self._baseline.verify_signature(self._operator)
         except BaselineSignError as e:
             logger.warning("baseline signature verification failed: %s", e)
             empty = BaselineReport(
-                root=self._baseline.root, checked=0, valid=0, issues=())
-            return IntegrityEvent(timestamp=timestamp, report=empty, baseline_valid=False)
-        report = self._baseline.verify_files(
-            root=root, check_extras=check_extras)
+                root=self._baseline.root, checked=0, valid=0, issues=()
+            )
+            return IntegrityEvent(
+                timestamp=timestamp, report=empty, baseline_valid=False
+            )
+        report = self._baseline.verify_files(root=root, check_extras=check_extras)
         return IntegrityEvent(timestamp=timestamp, report=report, baseline_valid=True)
 
     def run_forever(

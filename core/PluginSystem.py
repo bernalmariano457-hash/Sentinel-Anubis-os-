@@ -26,7 +26,8 @@ _ARCHIVO_CONFIANZA = _PLUGINS_PATH / ".confianza.json"
 def _sha256_archivo(ruta: Path) -> str:
     return hashlib.sha256(ruta.read_bytes()).hexdigest()
 
-_PLUGIN_EJEMPLO = '''\
+
+_PLUGIN_EJEMPLO = """\
 from core.PluginSystem import PluginBase
 
 class EjemploPlugin(PluginBase):
@@ -48,7 +49,7 @@ class EjemploPlugin(PluginBase):
                 self.sentinel.gp.registrar_evidencia(
                     "plugin_ejemplo", "Comando de ejemplo ejecutado", {"args": args}
                 )
-'''
+"""
 
 
 class PluginBase:
@@ -65,7 +66,8 @@ class PluginBase:
 
     def ejecutar(self, comando: str, args: list[str] | None = None) -> None:
         raise NotImplementedError(
-            f"El plugin '{self.NOMBRE}' debe implementar ejecutar()")
+            f"El plugin '{self.NOMBRE}' debe implementar ejecutar()"
+        )
 
     def ayuda(self) -> str:
         cmds = ", ".join(self.COMANDOS) if self.COMANDOS else "ninguno"
@@ -83,7 +85,7 @@ class GestorPlugins:
         self.sentinel = sentinel
         # Usar el Console del sentinel — no crear uno global a nivel de módulo.
         self._console: Console = sentinel.console
-        self._plugins:  dict[str, PluginBase] = {}
+        self._plugins: dict[str, PluginBase] = {}
         self._comandos: dict[str, PluginBase] = {}
         _PLUGINS_PATH.mkdir(parents=True, exist_ok=True)
         primera_vez = not _ARCHIVO_CONFIANZA.exists()
@@ -97,8 +99,11 @@ class GestorPlugins:
             # ahora pedirá confirmación.
             for archivo in sorted(_PLUGINS_PATH.glob("*.py")):
                 if not archivo.name.startswith("_"):
-                    self._aprobar(archivo.name, _sha256_archivo(archivo),
-                                  "preexistente al activar el control de confianza")
+                    self._aprobar(
+                        archivo.name,
+                        _sha256_archivo(archivo),
+                        "preexistente al activar el control de confianza",
+                    )
         self._crear_readme_plugins()
 
     # ── confianza de plugins (anti supply-chain) ─────────────────────────
@@ -130,7 +135,8 @@ class GestorPlugins:
         try:
             _ARCHIVO_CONFIANZA.write_text(
                 json.dumps(self._confianza, indent=2, ensure_ascii=False),
-                encoding="utf-8")
+                encoding="utf-8",
+            )
         except OSError as e:
             log.warning(f"No se pudo guardar {_ARCHIVO_CONFIANZA.name}: {e}")
 
@@ -151,6 +157,7 @@ class GestorPlugins:
         if requiere is None:
             return True
         from core.roles import Permission
+
         return bool(requiere(Permission.PLUGIN_TRUST, accion))
 
     def confiar(self, nombre_archivo: str) -> bool:
@@ -159,13 +166,13 @@ class GestorPlugins:
             return False
         ruta = _PLUGINS_PATH / nombre_archivo
         if not ruta.is_file():
-            self._console.print(
-                f"[red][!] No existe 'plugins/{nombre_archivo}'.[/red]")
+            self._console.print(f"[red][!] No existe 'plugins/{nombre_archivo}'.[/red]")
             return False
         self._aprobar(nombre_archivo, _sha256_archivo(ruta), "aprobado manualmente")
         self._console.print(
             f"[green][+] '{nombre_archivo}' aprobado.[/green] "
-            f"Usa [bold white]plugins reload[/bold white] para cargarlo.")
+            f"Usa [bold white]plugins reload[/bold white] para cargarlo."
+        )
         return True
 
     def revocar(self, nombre_archivo: str) -> bool:
@@ -174,12 +181,14 @@ class GestorPlugins:
             return False
         if self._confianza.pop(nombre_archivo, None) is None:
             self._console.print(
-                f"[yellow][!] '{nombre_archivo}' no estaba aprobado.[/yellow]")
+                f"[yellow][!] '{nombre_archivo}' no estaba aprobado.[/yellow]"
+            )
             return False
         self._guardar_confianza()
         self._console.print(
             f"[green][+] Confianza revocada para '{nombre_archivo}'.[/green] "
-            f"Usa [bold white]plugins reload[/bold white] para quitarlo de memoria.")
+            f"Usa [bold white]plugins reload[/bold white] para quitarlo de memoria."
+        )
         return True
 
     def _autorizado(self, ruta: Path) -> bool:
@@ -189,41 +198,59 @@ class GestorPlugins:
             return True
 
         es_nuevo = previo is None
-        self._console.print(Panel(
-            (f"[yellow]'{ruta.name}' es un plugin nuevo.[/yellow]" if es_nuevo else
-             f"[red]'{ruta.name}' CAMBIÓ[/red] desde que fue aprobado "
-             f"({previo.get('aprobado_en', '?')}).") + "\n\n"
-            f"sha256: [dim]{actual}[/dim]\n\n"
-            "Un plugin corre con los mismos permisos que Sentinel "
-            "(vault, llaves, red). Revísalo antes de confiar en él.",
-            title="[bold red]PLUGIN SIN APROBAR[/bold red]", border_style="red",
-        ))
+        self._console.print(
+            Panel(
+                (
+                    f"[yellow]'{ruta.name}' es un plugin nuevo.[/yellow]"
+                    if es_nuevo
+                    else f"[red]'{ruta.name}' CAMBIÓ[/red] desde que fue aprobado "
+                    f"({previo.get('aprobado_en', '?')})."
+                )
+                + "\n\n"
+                f"sha256: [dim]{actual}[/dim]\n\n"
+                "Un plugin corre con los mismos permisos que Sentinel "
+                "(vault, llaves, red). Revísalo antes de confiar en él.",
+                title="[bold red]PLUGIN SIN APROBAR[/bold red]",
+                border_style="red",
+            )
+        )
 
         puede = getattr(self.sentinel, "puede", None)
         if puede is not None:
             from core.roles import Permission
+
             if not puede(Permission.PLUGIN_TRUST):
                 # Sin permiso (o sin login todavía) ni siquiera se pregunta.
-                log.warning(f"Plugin '{ruta.name}' omitido: sin permiso para aprobarlo.")
+                log.warning(
+                    f"Plugin '{ruta.name}' omitido: sin permiso para aprobarlo."
+                )
                 self._console.print(
                     f"[yellow][!] Omitido: un administrador debe aprobarlo con "
                     f"[bold white]plugins confiar {ruta.name}[/bold white] "
-                    f"tras iniciar sesión.[/yellow]")
+                    f"tras iniciar sesión.[/yellow]"
+                )
                 return False
 
         if not sys.stdin.isatty():
             log.warning(
                 f"Plugin '{ruta.name}' omitido: no aprobado y no hay "
-                f"terminal interactiva para preguntar.")
+                f"terminal interactiva para preguntar."
+            )
             self._console.print(
                 f"[yellow][!] Omitido (sin terminal interactiva). Apruébalo con "
-                f"[bold white]plugins confiar {ruta.name}[/bold white].[/yellow]")
+                f"[bold white]plugins confiar {ruta.name}[/bold white].[/yellow]"
+            )
             return False
 
         try:
-            resp = self._console.input(
-                "[bold yellow]¿Confías en este plugin y lo ejecutas? (s/N): "
-                "[/bold yellow]").strip().lower()
+            resp = (
+                self._console.input(
+                    "[bold yellow]¿Confías en este plugin y lo ejecutas? (s/N): "
+                    "[/bold yellow]"
+                )
+                .strip()
+                .lower()
+            )
         except (KeyboardInterrupt, EOFError):
             resp = ""
 
@@ -231,9 +258,15 @@ class GestorPlugins:
             self._console.print(f"[dim]'{ruta.name}' no cargado.[/dim]")
             return False
 
-        self._aprobar(ruta.name, actual,
-                      "aprobado interactivamente al cargar" if es_nuevo else
-                      "re-aprobado tras un cambio")
+        self._aprobar(
+            ruta.name,
+            actual,
+            (
+                "aprobado interactivamente al cargar"
+                if es_nuevo
+                else "re-aprobado tras un cambio"
+            ),
+        )
         return True
 
     def cargar_todos(self) -> int:
@@ -246,7 +279,8 @@ class GestorPlugins:
             else:
                 con_error += 1
         self._console.print(
-            f"[dim][plugins] {cargados} cargados, {con_error} con error.[/dim]")
+            f"[dim][plugins] {cargados} cargados, {con_error} con error.[/dim]"
+        )
         return cargados
 
     def recargar(self) -> None:
@@ -267,15 +301,18 @@ class GestorPlugins:
             clase_plugin = None
             for attr_name in dir(modulo):
                 attr = getattr(modulo, attr_name)
-                if (isinstance(attr, type)
-                        and issubclass(attr, PluginBase)
-                        and attr is not PluginBase):
+                if (
+                    isinstance(attr, type)
+                    and issubclass(attr, PluginBase)
+                    and attr is not PluginBase
+                ):
                     clase_plugin = attr
                     break
 
             if clase_plugin is None:
                 self._console.print(
-                    f"[yellow][!] {ruta.name}: no contiene clase que herede PluginBase.[/yellow]")
+                    f"[yellow][!] {ruta.name}: no contiene clase que herede PluginBase.[/yellow]"
+                )
                 return False
 
             instancia = clase_plugin(self.sentinel)
@@ -285,7 +322,8 @@ class GestorPlugins:
                 if cmd in self._comandos:
                     self._console.print(
                         f"[yellow][!] Conflicto: comando '{cmd}' ya registrado. "
-                        f"Plugin '{ruta.name}' no lo sobrescribe.[/yellow]")
+                        f"Plugin '{ruta.name}' no lo sobrescribe.[/yellow]"
+                    )
                 else:
                     self._comandos[cmd] = instancia
 
@@ -293,13 +331,11 @@ class GestorPlugins:
                 f"[dim][plugin][/dim] [green]{instancia.NOMBRE}[/green] "
                 f"v{instancia.VERSION} — {instancia.DESCRIPCION}"
             )
-            log.info(
-                f"Plugin cargado: {instancia.NOMBRE} v{instancia.VERSION}")
+            log.info(f"Plugin cargado: {instancia.NOMBRE} v{instancia.VERSION}")
             return True
 
         except Exception as e:
-            self._console.print(
-                f"[red][!] Error cargando {ruta.name}: {e}[/red]")
+            self._console.print(f"[red][!] Error cargando {ruta.name}: {e}[/red]")
             log.warning(f"Error cargando plugin {ruta.name}: {e}")
             return False
 
@@ -314,35 +350,38 @@ class GestorPlugins:
         except KeyboardInterrupt:
             self._console.print("\n[yellow][!] Plugin cancelado.[/yellow]")
         except Exception as e:
-            self._console.print(
-                f"[red][!] Error en plugin '{comando}': {e}[/red]")
+            self._console.print(f"[red][!] Error en plugin '{comando}': {e}[/red]")
             log.error(f"Plugin '{comando}' error: {e}")
         return True
 
     def listar(self) -> None:
         if not self._plugins:
-            self._console.print(Panel(
-                f"[dim]No hay plugins cargados.\n"
-                f"Coloca archivos .py en la carpeta '{_PLUGINS_PATH}/'[/dim]",
-                title="PLUGINS", border_style="dim",
-            ))
+            self._console.print(
+                Panel(
+                    f"[dim]No hay plugins cargados.\n"
+                    f"Coloca archivos .py en la carpeta '{_PLUGINS_PATH}/'[/dim]",
+                    title="PLUGINS",
+                    border_style="dim",
+                )
+            )
             return
 
-        tabla = Table(box=box.SIMPLE_HEAD, header_style="bold cyan",
-                      show_edge=False, expand=True)
-        tabla.add_column("Plugin",      style="green",  min_width=15)
-        tabla.add_column("Versión",     style="dim",
-                         width=8,  justify="center")
-        tabla.add_column("Comandos",    style="yellow", min_width=15)
+        tabla = Table(
+            box=box.SIMPLE_HEAD, header_style="bold cyan", show_edge=False, expand=True
+        )
+        tabla.add_column("Plugin", style="green", min_width=15)
+        tabla.add_column("Versión", style="dim", width=8, justify="center")
+        tabla.add_column("Comandos", style="yellow", min_width=15)
         tabla.add_column("Descripción", style="white")
-        tabla.add_column("Autor",       style="dim",    min_width=10)
+        tabla.add_column("Autor", style="dim", min_width=10)
 
         for p in self._plugins.values():
             cmds = ", ".join(p.COMANDOS) if p.COMANDOS else "—"
             tabla.add_row(p.NOMBRE, p.VERSION, cmds, p.DESCRIPCION, p.AUTOR)
 
-        self._console.print(Panel(tabla, title="[bold]PLUGINS CARGADOS[/bold]",
-                                  border_style="green"))
+        self._console.print(
+            Panel(tabla, title="[bold]PLUGINS CARGADOS[/bold]", border_style="green")
+        )
 
     def _crear_readme_plugins(self) -> None:
         readme = _PLUGINS_PATH / "README.md"
@@ -354,13 +393,13 @@ class GestorPlugins:
                 "```python\n"
                 "from core.PluginSystem import PluginBase\n\n"
                 "class MiPlugin(PluginBase):\n"
-                "    NOMBRE      = \"mi_plugin\"\n"
-                "    VERSION     = \"1.0\"\n"
-                "    DESCRIPCION = \"Hace algo útil\"\n"
-                "    AUTOR       = \"Tu nombre\"\n"
-                "    COMANDOS    = [\"micomando\"]\n\n"
+                '    NOMBRE      = "mi_plugin"\n'
+                '    VERSION     = "1.0"\n'
+                '    DESCRIPCION = "Hace algo útil"\n'
+                '    AUTOR       = "Tu nombre"\n'
+                '    COMANDOS    = ["micomando"]\n\n'
                 "    def ejecutar(self, comando: str, args: list[str] | None = None):\n"
-                "        self.console.print(f\"Hola desde {self.NOMBRE}\")\n"
+                '        self.console.print(f"Hola desde {self.NOMBRE}")\n'
                 "```\n\n"
                 "## Comandos de gestión\n\n"
                 "- `plugins`               → Lista plugins cargados\n"
@@ -381,7 +420,11 @@ class GestorPlugins:
         # plantilla y SÍ se le preguntará, como a cualquier otro plugin.
         if ejemplo.name not in self._confianza:
             es_la_plantilla_original = (
-                ejemplo.read_text(encoding="utf-8", errors="ignore") == _PLUGIN_EJEMPLO)
+                ejemplo.read_text(encoding="utf-8", errors="ignore") == _PLUGIN_EJEMPLO
+            )
             if es_la_plantilla_original:
-                self._aprobar(ejemplo.name, _sha256_archivo(ejemplo),
-                              "plugin de ejemplo incluido con Sentinel")
+                self._aprobar(
+                    ejemplo.name,
+                    _sha256_archivo(ejemplo),
+                    "plugin de ejemplo incluido con Sentinel",
+                )

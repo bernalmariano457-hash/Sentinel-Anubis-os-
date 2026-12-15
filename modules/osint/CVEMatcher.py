@@ -23,45 +23,45 @@ log = logging.getLogger(__name__)
 NVD_BASE_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 REQUEST_TIMEOUT = 10
 MAX_RESULTS = 10
-RATE_LIMIT_WAIT = 30        # segundos de espera al recibir HTTP 403
+RATE_LIMIT_WAIT = 30  # segundos de espera al recibir HTTP 403
 USER_AGENT = "AnubisOS-CVEMatcher/3.0"
 
 CVSS_PRIORITY = ("cvssMetricV31", "cvssMetricV30", "cvssMetricV2")
 
 SEVERITY_STYLE: dict[str, str] = {
     "CRITICAL": "bold red",
-    "HIGH":     "red",
-    "MEDIUM":   "yellow",
-    "LOW":      "cyan",
-    "NONE":     "dim",
+    "HIGH": "red",
+    "MEDIUM": "yellow",
+    "LOW": "cyan",
+    "NONE": "dim",
 }
 
 SEVERITY_BADGE: dict[str, str] = {
     "CRITICAL": "🔴",
-    "HIGH":     "🟠",
-    "MEDIUM":   "🟡",
-    "LOW":      "🔵",
-    "NONE":     "⚪",
+    "HIGH": "🟠",
+    "MEDIUM": "🟡",
+    "LOW": "🔵",
+    "NONE": "⚪",
 }
 
 SEVERITY_RANK: dict[str, int] = {
     "CRITICAL": 4,
-    "HIGH":     3,
-    "MEDIUM":   2,
-    "LOW":      1,
-    "NONE":     0,
+    "HIGH": 3,
+    "MEDIUM": 2,
+    "LOW": 1,
+    "NONE": 0,
 }
 
 
 @dataclass(frozen=True, slots=True)
 class CVERecord:
-    id:          str
+    id: str
     description: str
-    score:       float | None
-    severity:    str
-    vector:      str
-    published:   str
-    references:  tuple[str, ...] = field(default_factory=tuple)
+    score: float | None
+    severity: str
+    vector: str
+    published: str
+    references: tuple[str, ...] = field(default_factory=tuple)
 
     @property
     def sort_key(self) -> tuple[int, float]:
@@ -87,7 +87,7 @@ def _build_session() -> requests.Session:
     adapter = HTTPAdapter(max_retries=retry)
     session = requests.Session()
     session.mount("https://", adapter)
-    session.mount("http://",  adapter)
+    session.mount("http://", adapter)
     session.headers["User-Agent"] = USER_AGENT
     return session
 
@@ -128,20 +128,20 @@ def _parse_nvd_response(data: dict) -> list[CVERecord]:
 
         score, severity, vector = _parse_metrics(cve_data.get("metrics", {}))
 
-        references = tuple(
-            r["url"] for r in cve_data.get("references", [])[:3]
-        )
+        references = tuple(r["url"] for r in cve_data.get("references", [])[:3])
         published = cve_data.get("published", "")[:10]
 
-        records.append(CVERecord(
-            id=cve_id,
-            description=_truncate(description),
-            score=score,
-            severity=severity,
-            vector=vector,
-            published=published,
-            references=references,
-        ))
+        records.append(
+            CVERecord(
+                id=cve_id,
+                description=_truncate(description),
+                score=score,
+                severity=severity,
+                vector=vector,
+                published=published,
+                references=references,
+            )
+        )
 
     return records
 
@@ -176,10 +176,12 @@ class CVEMatcher:
             self.console.print("[yellow][!] No services to analyze.[/yellow]")
             return {}
 
-        self.console.print(Panel(
-            f"[cyan]Analyzing {len(services)} services against CVE database...[/cyan]",
-            border_style="cyan",
-        ))
+        self.console.print(
+            Panel(
+                f"[cyan]Analyzing {len(services)} services against CVE database...[/cyan]",
+                border_style="cyan",
+            )
+        )
 
         results: dict[str, list[CVERecord]] = {}
 
@@ -207,9 +209,9 @@ class CVEMatcher:
     # Llamada a la API NVD
     def _fetch_nvd(self, query: str) -> list[CVERecord]:
         params = {
-            "keywordSearch":  query,
+            "keywordSearch": query,
             "resultsPerPage": MAX_RESULTS,
-            "startIndex":     0,
+            "startIndex": 0,
         }
         try:
             response = self._session.get(
@@ -240,8 +242,7 @@ class CVEMatcher:
             self.console.print(f"[red][!] Connection error: {exc}[/red]")
             log.debug("NVD connection error", exc_info=exc)
         except Exception as exc:
-            self.console.print(
-                f"[red][!] Unexpected error querying NVD: {exc}[/red]")
+            self.console.print(f"[red][!] Unexpected error querying NVD: {exc}[/red]")
             log.exception("Unexpected NVD error")
 
         return []
@@ -264,14 +265,16 @@ class CVEMatcher:
             "cve_match",
             f"CVEs found for {query}: {len(records)}",
             {
-                "query":    query,
-                "total":    len(records),
+                "query": query,
+                "total": len(records),
                 "critical": sum(1 for r in records if r.is_critical),
             },
         )
 
         try:
-            temp_file = Path(tempfile.gettempdir()) / f"cve_scan_{query.replace(' ', '_')}.json"
+            temp_file = (
+                Path(tempfile.gettempdir()) / f"cve_scan_{query.replace(' ', '_')}.json"
+            )
             temp_file.write_text(
                 json.dumps([asdict(r) for r in records], indent=2, ensure_ascii=False),
                 encoding="utf-8",
@@ -304,12 +307,11 @@ class CVEMatcher:
             show_edge=False,
             expand=True,
         )
-        table.add_column("CVE ID",      style="cyan",  width=18, no_wrap=True)
-        table.add_column("Score",        width=7,       justify="center")
-        table.add_column("Severity",     width=12,      justify="center")
-        table.add_column("Published",    style="dim",
-                         width=12, justify="center")
-        table.add_column("Description",  style="white")
+        table.add_column("CVE ID", style="cyan", width=18, no_wrap=True)
+        table.add_column("Score", width=7, justify="center")
+        table.add_column("Severity", width=12, justify="center")
+        table.add_column("Published", style="dim", width=12, justify="center")
+        table.add_column("Description", style="white")
 
         for rec in sorted(records, key=lambda r: r.sort_key, reverse=True):
             style = SEVERITY_STYLE.get(rec.severity, "white")
@@ -321,8 +323,7 @@ class CVEMatcher:
             )
             sev_f = f"[{style}]{badge} {rec.severity}[/{style}]"
 
-            table.add_row(rec.id, score_f, sev_f,
-                          rec.published, rec.description)
+            table.add_row(rec.id, score_f, sev_f, rec.published, rec.description)
 
         self.console.print(Panel(table, title=title, border_style="red"))
         self._render_top_references(records)
@@ -348,11 +349,11 @@ class CVEMatcher:
             show_edge=False,
             expand=True,
         )
-        table.add_column("Service",    style="cyan",  min_width=20)
-        table.add_column("CVEs",       width=6,       justify="center")
-        table.add_column("Critical",   width=9,       justify="center")
-        table.add_column("High",       width=7,       justify="center")
-        table.add_column("Max Score",  width=10,      justify="center")
+        table.add_column("Service", style="cyan", min_width=20)
+        table.add_column("CVEs", width=6, justify="center")
+        table.add_column("Critical", width=9, justify="center")
+        table.add_column("High", width=7, justify="center")
+        table.add_column("Max Score", width=10, justify="center")
 
         for service, records in results.items():
             critical_count = sum(1 for r in records if r.is_critical)
@@ -367,11 +368,13 @@ class CVEMatcher:
                 _score_cell(max_score),
             )
 
-        self.console.print(Panel(
-            table,
-            title="CVE SUMMARY BY SERVICE",
-            border_style="red",
-        ))
+        self.console.print(
+            Panel(
+                table,
+                title="CVE SUMMARY BY SERVICE",
+                border_style="red",
+            )
+        )
 
 
 def _score_cell(score: float) -> str:

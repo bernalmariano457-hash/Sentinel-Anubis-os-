@@ -49,9 +49,13 @@ class TestSetup:
         with pytest.raises(VaultNotSetupError):
             vault.load_meta(workspace)
 
-    def test_meta_does_not_contain_passphrase(self, workspace: Path, passphrase: str) -> None:
+    def test_meta_does_not_contain_passphrase(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
-        assert passphrase not in (workspace / VAULT_META_FILENAME).read_text(encoding="utf-8")
+        assert passphrase not in (workspace / VAULT_META_FILENAME).read_text(
+            encoding="utf-8"
+        )
 
 
 class TestSealUnseal:
@@ -79,13 +83,17 @@ class TestSealUnseal:
         vault.unseal(workspace, passphrase)
         assert (workspace / "evidence" / "artifact.bin").exists()
 
-    def test_seal_requires_existing_paths(self, workspace: Path, passphrase: str) -> None:
+    def test_seal_requires_existing_paths(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         with pytest.raises(VaultError):
             vault.seal(workspace, passphrase, ["nothing-here"])
 
     @pytest.mark.parametrize("name", ["../escape", "/etc/passwd", ""])
-    def test_seal_rejects_unsafe_paths(self, workspace: Path, passphrase: str, name: str) -> None:
+    def test_seal_rejects_unsafe_paths(
+        self, workspace: Path, passphrase: str, name: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         with pytest.raises(VaultError):
             vault.seal(workspace, passphrase, [name])
@@ -94,13 +102,17 @@ class TestSealUnseal:
         with pytest.raises(VaultNotSetupError):
             vault.seal(workspace, passphrase, INCLUDE)
 
-    def test_wrong_passphrase_fails_on_seal(self, workspace: Path, passphrase: str) -> None:
+    def test_wrong_passphrase_fails_on_seal(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         with pytest.raises(VaultAuthError):
             vault.seal(workspace, "another-long-passphrase", INCLUDE)
         assert not vault.has_blob(workspace)
 
-    def test_wrong_passphrase_fails_on_unseal(self, workspace: Path, passphrase: str) -> None:
+    def test_wrong_passphrase_fails_on_unseal(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         vault.seal(workspace, passphrase, INCLUDE)
         with pytest.raises(VaultAuthError):
@@ -142,16 +154,22 @@ class TestChangePassphrase:
         vault.unseal(workspace, new)
         assert _snapshot(workspace) == before
 
-    def test_rejects_short_new_passphrase(self, workspace: Path, passphrase: str) -> None:
+    def test_rejects_short_new_passphrase(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         with pytest.raises(ValueError):
             vault.change_passphrase(workspace, passphrase, "short")
         vault.verify_passphrase(workspace, passphrase)
 
-    def test_rejects_wrong_old_passphrase(self, workspace: Path, passphrase: str) -> None:
+    def test_rejects_wrong_old_passphrase(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         with pytest.raises(VaultAuthError):
-            vault.change_passphrase(workspace, "wrong-passphrase-here", "a-different-long-passphrase")
+            vault.change_passphrase(
+                workspace, "wrong-passphrase-here", "a-different-long-passphrase"
+            )
         vault.verify_passphrase(workspace, passphrase)
 
     def test_leaves_no_temporary_file(self, workspace: Path, passphrase: str) -> None:
@@ -161,7 +179,9 @@ class TestChangePassphrase:
 
 
 class TestRecovery:
-    def test_recover_after_forgotten_passphrase(self, workspace: Path, passphrase: str) -> None:
+    def test_recover_after_forgotten_passphrase(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         key = vault.create_recovery_key(workspace, passphrase)
         before = _snapshot(workspace)
@@ -175,7 +195,9 @@ class TestRecovery:
         vault.unseal(workspace, "a-brand-new-passphrase")
         assert _snapshot(workspace) == before
 
-    def test_recovery_key_survives_passphrase_changes(self, workspace: Path, passphrase: str) -> None:
+    def test_recovery_key_survives_passphrase_changes(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         key = vault.create_recovery_key(workspace, passphrase)
         vault.change_passphrase(workspace, passphrase, "second-long-passphrase")
@@ -184,7 +206,9 @@ class TestRecovery:
         vault.recover_passphrase(workspace, key, "fourth-long-passphrase")
         vault.verify_passphrase(workspace, "fourth-long-passphrase")
 
-    def test_key_is_not_stored_and_format_is_readable(self, workspace: Path, passphrase: str) -> None:
+    def test_key_is_not_stored_and_format_is_readable(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         key = vault.create_recovery_key(workspace, passphrase)
         text = (workspace / VAULT_META_FILENAME).read_text(encoding="utf-8")
@@ -192,7 +216,9 @@ class TestRecovery:
         assert key.replace("-", "") not in text
         assert "-" in key and key == key.upper()
 
-    def test_key_accepts_lowercase_and_spaces(self, workspace: Path, passphrase: str) -> None:
+    def test_key_accepts_lowercase_and_spaces(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         key = vault.create_recovery_key(workspace, passphrase)
         sloppy = " " + key.lower().replace("-", " ") + "\n"
@@ -211,7 +237,9 @@ class TestRecovery:
         key = vault.create_recovery_key(workspace, passphrase)
         first = "A" if key[0] != "A" else "B"
         with pytest.raises(VaultError, match="malformed"):
-            vault.recover_passphrase(workspace, first + key[1:], "another-long-passphrase")
+            vault.recover_passphrase(
+                workspace, first + key[1:], "another-long-passphrase"
+            )
 
     def test_garbage_key_rejected(self, workspace: Path, passphrase: str) -> None:
         vault.setup(workspace, passphrase)
@@ -220,7 +248,9 @@ class TestRecovery:
             with pytest.raises(VaultError):
                 vault.recover_passphrase(workspace, bad, "another-long-passphrase")
 
-    def test_rotation_invalidates_old_key(self, workspace: Path, passphrase: str) -> None:
+    def test_rotation_invalidates_old_key(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         old = vault.create_recovery_key(workspace, passphrase)
         new = vault.create_recovery_key(workspace, passphrase)
@@ -229,30 +259,40 @@ class TestRecovery:
             vault.recover_passphrase(workspace, old, "another-long-passphrase")
         vault.recover_passphrase(workspace, new, "another-long-passphrase")
 
-    def test_create_requires_correct_passphrase(self, workspace: Path, passphrase: str) -> None:
+    def test_create_requires_correct_passphrase(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         with pytest.raises(VaultAuthError):
             vault.create_recovery_key(workspace, "wrong-passphrase-here")
         assert not vault.has_recovery_key(workspace)
 
-    def test_recover_without_recovery_slot(self, workspace: Path, passphrase: str) -> None:
+    def test_recover_without_recovery_slot(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         with pytest.raises(VaultError, match="no recovery key"):
             vault.recover_passphrase(workspace, "AAAAA", "another-long-passphrase")
 
-    def test_recover_rejects_short_new_passphrase(self, workspace: Path, passphrase: str) -> None:
+    def test_recover_rejects_short_new_passphrase(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         key = vault.create_recovery_key(workspace, passphrase)
         with pytest.raises(ValueError):
             vault.recover_passphrase(workspace, key, "short")
 
-    def test_schema_bumps_only_when_recovery_exists(self, workspace: Path, passphrase: str) -> None:
+    def test_schema_bumps_only_when_recovery_exists(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         assert vault.load_meta(workspace).schema_version == "1.0"
         vault.create_recovery_key(workspace, passphrase)
         assert vault.load_meta(workspace).schema_version == "1.1"
 
-    def test_incomplete_recovery_slot_is_rejected(self, workspace: Path, passphrase: str) -> None:
+    def test_incomplete_recovery_slot_is_rejected(
+        self, workspace: Path, passphrase: str
+    ) -> None:
         vault.setup(workspace, passphrase)
         vault.create_recovery_key(workspace, passphrase)
         path = workspace / VAULT_META_FILENAME
@@ -264,11 +304,15 @@ class TestRecovery:
 
 
 class TestBackupMeta:
-    def test_backup_restores_access_after_meta_loss(self, workspace: Path, passphrase: str, tmp_path: Path) -> None:
+    def test_backup_restores_access_after_meta_loss(
+        self, workspace: Path, passphrase: str, tmp_path: Path
+    ) -> None:
         vault.setup(workspace, passphrase)
         before = _snapshot(workspace)
         vault.seal(workspace, passphrase, INCLUDE)
-        saved = vault.backup_meta(workspace, str(tmp_path / "offsite") + "/")  # dir may not exist yet
+        saved = vault.backup_meta(
+            workspace, str(tmp_path / "offsite") + "/"
+        )  # dir may not exist yet
         assert saved.name == VAULT_META_FILENAME
         assert saved.read_bytes() == (workspace / VAULT_META_FILENAME).read_bytes()
         for name in INCLUDE:

@@ -77,7 +77,6 @@ from sentinel.integrity.timestamp import (
 )
 
 __all__ = [
-
     "DEFAULT_CHUNK_SIZE",
     "DEFAULT_NTP_SERVERS",
     "DEFAULT_SERVICE",

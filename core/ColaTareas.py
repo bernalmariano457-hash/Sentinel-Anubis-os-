@@ -46,11 +46,11 @@ class Tarea:
         self.prioridad = prioridad
         self.estado = EstadoTarea.PENDIENTE
         self.creada = datetime.now()
-        self.iniciada:   datetime | None = None
+        self.iniciada: datetime | None = None
         self.finalizada: datetime | None = None
-        self.resultado:  Any = None
-        self.error:      Exception | None = None
-        self._hilo:      threading.Thread | None = None
+        self.resultado: Any = None
+        self.error: Exception | None = None
+        self._hilo: threading.Thread | None = None
         self._cancelar = threading.Event()
 
     def duracion(self) -> str:
@@ -63,19 +63,19 @@ class Tarea:
 
     def to_dict(self) -> dict:
         return {
-            "id":        self.id,
-            "nombre":    self.nombre,
-            "estado":    self.estado.value,
+            "id": self.id,
+            "nombre": self.nombre,
+            "estado": self.estado.value,
             "prioridad": self.prioridad,
-            "creada":    self.creada.strftime("%H:%M:%S"),
-            "duracion":  self.duracion(),
-            "error":     str(self.error) if self.error else None,
+            "creada": self.creada.strftime("%H:%M:%S"),
+            "duracion": self.duracion(),
+            "error": str(self.error) if self.error else None,
         }
 
 
 class ColaTareas:
 
-    MAX_HISTORIAL:   int = 30
+    MAX_HISTORIAL: int = 30
     MAX_CONCURRENTES: int = 3
 
     def __init__(self, sentinel=None):
@@ -86,7 +86,7 @@ class ColaTareas:
         else:
             self._console = Console()
 
-        self._tareas:   dict[str, Tarea] = {}
+        self._tareas: dict[str, Tarea] = {}
         self._lock = threading.Lock()
         self._semaforo = threading.Semaphore(self.MAX_CONCURRENTES)
 
@@ -112,8 +112,10 @@ class ColaTareas:
 
         with self._lock:
             completadas = [
-                t for t in self._tareas.values()
-                if t.estado in (
+                t
+                for t in self._tareas.values()
+                if t.estado
+                in (
                     EstadoTarea.COMPLETADA,
                     EstadoTarea.ERROR,
                     EstadoTarea.CANCELADA,
@@ -171,12 +173,9 @@ class ColaTareas:
             )
             return tarea.resultado
         if tarea.estado == EstadoTarea.ERROR:
-            self._log(
-                f"[red][✖] Job #{job_id} terminó con error: {tarea.error}[/red]")
+            self._log(f"[red][✖] Job #{job_id} terminó con error: {tarea.error}[/red]")
             return None
-        self._log(
-            f"[dim][~] Job #{job_id} está en estado: {tarea.estado.value}[/dim]"
-        )
+        self._log(f"[dim][~] Job #{job_id} está en estado: {tarea.estado.value}[/dim]")
         return None
 
     def listar(self) -> None:
@@ -197,19 +196,18 @@ class ColaTareas:
             show_edge=False,
             expand=True,
         )
-        tabla.add_column("ID",       style="dim cyan",
-                         min_width=8,  no_wrap=True)
-        tabla.add_column("Nombre",   style="white",     min_width=24)
-        tabla.add_column("Estado",   justify="center",  min_width=12)
-        tabla.add_column("Duración", justify="right",   min_width=8)
-        tabla.add_column("P",        justify="center",  min_width=3)
+        tabla.add_column("ID", style="dim cyan", min_width=8, no_wrap=True)
+        tabla.add_column("Nombre", style="white", min_width=24)
+        tabla.add_column("Estado", justify="center", min_width=12)
+        tabla.add_column("Duración", justify="right", min_width=8)
+        tabla.add_column("P", justify="center", min_width=3)
 
         _COLORES_ESTADO = {
-            EstadoTarea.PENDIENTE:  "[yellow]⏳ pendiente[/yellow]",
-            EstadoTarea.CORRIENDO:  "[bold cyan]⟳ corriendo[/bold cyan]",
+            EstadoTarea.PENDIENTE: "[yellow]⏳ pendiente[/yellow]",
+            EstadoTarea.CORRIENDO: "[bold cyan]⟳ corriendo[/bold cyan]",
             EstadoTarea.COMPLETADA: "[green]✔ completada[/green]",
-            EstadoTarea.ERROR:      "[red]✖ error[/red]",
-            EstadoTarea.CANCELADA:  "[dim]⊘ cancelada[/dim]",
+            EstadoTarea.ERROR: "[red]✖ error[/red]",
+            EstadoTarea.CANCELADA: "[dim]⊘ cancelada[/dim]",
         }
 
         for t in tareas:
@@ -221,31 +219,34 @@ class ColaTareas:
                 str(t.prioridad),
             )
 
-        self._console.print(Panel(
-            tabla,
-            title="[bold cyan]◈ COLA DE TAREAS[/bold cyan]",
-            subtitle=f"[dim]{len(tareas)} tareas[/dim]",
-            border_style="cyan",
-            box=box.HEAVY_HEAD,
-        ))
+        self._console.print(
+            Panel(
+                tabla,
+                title="[bold cyan]◈ COLA DE TAREAS[/bold cyan]",
+                subtitle=f"[dim]{len(tareas)} tareas[/dim]",
+                border_style="cyan",
+                box=box.HEAVY_HEAD,
+            )
+        )
 
     def limpiar_completadas(self) -> int:
         with self._lock:
             antes = len(self._tareas)
             self._tareas = {
-                k: v for k, v in self._tareas.items()
+                k: v
+                for k, v in self._tareas.items()
                 if v.estado in (EstadoTarea.PENDIENTE, EstadoTarea.CORRIENDO)
             }
             eliminadas = antes - len(self._tareas)
         if eliminadas:
-            self._log(
-                f"[dim]Cola limpiada: {eliminadas} tareas eliminadas.[/dim]")
+            self._log(f"[dim]Cola limpiada: {eliminadas} tareas eliminadas.[/dim]")
         return eliminadas
 
     def activas(self) -> list[Tarea]:
         with self._lock:
-            return [t for t in self._tareas.values()
-                    if t.estado == EstadoTarea.CORRIENDO]
+            return [
+                t for t in self._tareas.values() if t.estado == EstadoTarea.CORRIENDO
+            ]
 
     def _iniciar(self, tarea: Tarea) -> None:
         def _runner() -> None:
@@ -268,17 +269,15 @@ class ColaTareas:
             except Exception as exc:
                 tarea.estado = EstadoTarea.ERROR
                 tarea.error = exc
-                self._log_bg(
-                    f"[✖ job #{tarea.id}] {tarea.nombre} → error: {exc}"
-                )
+                self._log_bg(f"[✖ job #{tarea.id}] {tarea.nombre} → error: {exc}")
                 log.exception(
-                    "Excepción no manejada en job #%s (%s)", tarea.id, tarea.nombre)
+                    "Excepción no manejada en job #%s (%s)", tarea.id, tarea.nombre
+                )
 
             finally:
                 tarea.finalizada = datetime.now()
                 self._semaforo.release()
 
-        hilo = threading.Thread(
-            target=_runner, daemon=True, name=f"job-{tarea.id}")
+        hilo = threading.Thread(target=_runner, daemon=True, name=f"job-{tarea.id}")
         tarea._hilo = hilo
         hilo.start()

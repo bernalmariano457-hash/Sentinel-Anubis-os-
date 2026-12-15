@@ -7,12 +7,11 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from modules.forense.MediaRecovery import (
-        MediaRecoveryEngine,
-    )
+    from modules.forense.MediaRecovery import MediaRecoveryEngine
     from modules.forense.MediaRecovery import (
         WorkspaceManagerInterface as _WorkspaceInterface,
     )
+
     _MEDIA_RECOVERY_OK = True
 except ImportError:
     MediaRecoveryEngine = None
@@ -38,12 +37,12 @@ class _SentinelWorkspaceAdapter(_WorkspaceInterface):
 
 @dataclass
 class ModuleSpec:
-    attr:           str
-    cls_name:       str
-    module_path:    str
+    attr: str
+    cls_name: str
+    module_path: str
     needs_sentinel: bool = True
-    display_name:   str = ""
-    critico:        bool = False
+    display_name: str = ""
+    critico: bool = False
 
     def __post_init__(self):
         if not self.display_name:
@@ -51,66 +50,72 @@ class ModuleSpec:
 
 
 MODULOS: list[ModuleSpec] = [
-    ModuleSpec("security",     "SecurityModule",    "core.Security",
-               critico=True,  display_name="SecurityModule"),
-    ModuleSpec("cola",         "ColaTareas",        "core.ColaTareas"),
-    ModuleSpec("gp",           "GestorProyectos",   "core.GestorProyectos"),
-    ModuleSpec("power",        "PowerManager",       "core.power_manager"),
-    ModuleSpec("sniffer",      "TacticalSniffer",
-               "modules.network.TacticalSniffer"),
-    ModuleSpec("radar",        "RadarSentinel",
-               "modules.network.RadarSentinel"),
-    ModuleSpec("network",      "NetworkModule",     "modules.network.Network"),
-    ModuleSpec("adv_scanner",  "AdvancedScanner",
-               "modules.network.AdvancedScanner"),
-    ModuleSpec("sweep",        "SweepModule",
-               "modules.network.SweepModule"),
-    ModuleSpec("wifi_attack",  "WifiAttack",
-               "modules.network.WifiAtack"),
-    ModuleSpec("bt",           "BluetoothModule",   "modules.network.bt_module",
-               display_name="BluetoothModule"),
-    ModuleSpec("hydra",        "HydraModule",
-               "modules.network.HydraModule"),
-    ModuleSpec("wifitri",      "WiFiTriangulation",  "modules.network.wifi_triangulation",
-               display_name="WiFi Triangulation"),
-
-    ModuleSpec("reader",       "ForensicReader",
-               "modules.forense.ForensicReader"),
-    ModuleSpec("exif",         "ExifAnalyzer",
-               "modules.forense.ExifAnalyzer"),
-    ModuleSpec("stealth",      "StealthModule",     "modules.forense.Stealth",
-               display_name="StealthModule"),
-    ModuleSpec("mobile",       "MobileSentinel",
-               "modules.forense.MobileSentinel"),
-
-    ModuleSpec("locator",      "LocatorModule",
-               "modules.geo.LocatorModule"),
-    ModuleSpec("geoprecise",   "GeoPrecise",        "modules.geo.GeoPrecise"),
-    ModuleSpec("geomap",       "GeomapSentinel",
-               "modules.geo.GeomapSentinel"),
-
-    ModuleSpec("audit_engine", "AuditEngine",
-               "modules.audit.AuditEngine"),
-    ModuleSpec("dict_manager", "DictionaryManager", "modules.audit.DictionaryManager",
-               needs_sentinel=False),
-    ModuleSpec("ducky",        "DuckyModule",
-               "modules.audit.DuckyModule"),
-
-    ModuleSpec("reportes",     "ReportManager",     "modules.reporte.ReportManager",
-               needs_sentinel=False),
-
-
-    ModuleSpec("osint",        "OSINTEngine",
-               "modules.osint.OSINTEngine"),
-    ModuleSpec("cve",          "CVEMatcher",
-               "modules.osint.CVEMatcher"),
-
-    ModuleSpec("rf",           "RFModuleIntegrado", "modules.rf.rf_module"),
-    ModuleSpec("sa",           "SpectrumAnalyzer",
-               "modules.rf.SpectrumAnalyzer"),
-    ModuleSpec("adsb",         "AircraftMonitor",   "modules.rf.adsb_monitor",
-               display_name="ADS-B pyModeS"),
-    ModuleSpec("noaa",         "NOAADecoder",       "modules.rf.NOAADecoder"),
+    ModuleSpec(
+        "security",
+        "SecurityModule",
+        "core.Security",
+        critico=True,
+        display_name="SecurityModule",
+    ),
+    ModuleSpec("cola", "ColaTareas", "core.ColaTareas"),
+    ModuleSpec("gp", "GestorProyectos", "core.GestorProyectos"),
+    ModuleSpec("power", "PowerManager", "core.power_manager"),
+    ModuleSpec("sniffer", "TacticalSniffer", "modules.network.TacticalSniffer"),
+    ModuleSpec("radar", "RadarSentinel", "modules.network.RadarSentinel"),
+    ModuleSpec("network", "NetworkModule", "modules.network.Network"),
+    ModuleSpec("adv_scanner", "AdvancedScanner", "modules.network.AdvancedScanner"),
+    ModuleSpec("sweep", "SweepModule", "modules.network.SweepModule"),
+    ModuleSpec("wifi_attack", "WifiAttack", "modules.network.WifiAtack"),
+    ModuleSpec(
+        "bt",
+        "BluetoothModule",
+        "modules.network.bt_module",
+        display_name="BluetoothModule",
+    ),
+    ModuleSpec("hydra", "HydraModule", "modules.network.HydraModule"),
+    ModuleSpec(
+        "wifitri",
+        "WiFiTriangulation",
+        "modules.network.wifi_triangulation",
+        display_name="WiFi Triangulation",
+    ),
+    ModuleSpec("reader", "ForensicReader", "modules.forense.ForensicReader"),
+    ModuleSpec("exif", "ExifAnalyzer", "modules.forense.ExifAnalyzer"),
+    ModuleSpec(
+        "stealth",
+        "StealthModule",
+        "modules.forense.Stealth",
+        display_name="StealthModule",
+    ),
+    ModuleSpec("mobile", "MobileSentinel", "modules.forense.MobileSentinel"),
+    ModuleSpec("locator", "LocatorModule", "modules.geo.LocatorModule"),
+    ModuleSpec("geoprecise", "GeoPrecise", "modules.geo.GeoPrecise"),
+    ModuleSpec("geomap", "GeomapSentinel", "modules.geo.GeomapSentinel"),
+    ModuleSpec("audit_engine", "AuditEngine", "modules.audit.AuditEngine"),
+    ModuleSpec(
+        "dict_manager",
+        "DictionaryManager",
+        "modules.audit.DictionaryManager",
+        needs_sentinel=False,
+    ),
+    ModuleSpec("ducky", "DuckyModule", "modules.audit.DuckyModule"),
+    ModuleSpec(
+        "reportes",
+        "ReportManager",
+        "modules.reporte.ReportManager",
+        needs_sentinel=False,
+    ),
+    ModuleSpec("osint", "OSINTEngine", "modules.osint.OSINTEngine"),
+    ModuleSpec("cve", "CVEMatcher", "modules.osint.CVEMatcher"),
+    ModuleSpec("rf", "RFModuleIntegrado", "modules.rf.rf_module"),
+    ModuleSpec("sa", "SpectrumAnalyzer", "modules.rf.SpectrumAnalyzer"),
+    ModuleSpec(
+        "adsb",
+        "AircraftMonitor",
+        "modules.rf.adsb_monitor",
+        display_name="ADS-B pyModeS",
+    ),
+    ModuleSpec("noaa", "NOAADecoder", "modules.rf.NOAADecoder"),
 ]
 
 
@@ -140,8 +145,7 @@ class ModuleRegistry:
     def _cargar_uno(self, spec: ModuleSpec) -> bool:
         Cls = self._importar(spec.module_path, spec.cls_name)
         if Cls is None:
-            self._warn(
-                f"{spec.display_name} — no encontrado en '{spec.module_path}'")
+            self._warn(f"{spec.display_name} — no encontrado en '{spec.module_path}'")
             setattr(self._sentinel, spec.attr, None)
             return False
         try:
@@ -155,8 +159,7 @@ class ModuleRegistry:
 
     def _cargar_recovery(self) -> bool:
         if not _MEDIA_RECOVERY_OK:
-            self._warn(
-                "MediaRecoveryEngine — modulo no disponible en el entorno")
+            self._warn("MediaRecoveryEngine — modulo no disponible en el entorno")
             self._sentinel.recovery = None
             return False
         try:
@@ -176,6 +179,7 @@ class ModuleRegistry:
             return False
         try:
             from modules.reporte.MotorReportes import MotorReportes
+
             self._sentinel.motor_rep = MotorReportes(self._sentinel)
             return True
         except Exception as exc:
@@ -186,8 +190,10 @@ class ModuleRegistry:
     def _cargar_checker(self) -> bool:
         try:
             from core.SystemChecker import SystemChecker
+
             self._sentinel.checker = SystemChecker(
-                console=getattr(self._sentinel, "console", None))
+                console=getattr(self._sentinel, "console", None)
+            )
             return True
         except Exception as exc:
             self._warn(f"SystemChecker — error: {exc}")
@@ -197,6 +203,7 @@ class ModuleRegistry:
     def _cargar_plugins(self) -> bool:
         try:
             from core.PluginSystem import GestorPlugins
+
             self._sentinel.plugins = GestorPlugins(self._sentinel)
             self._sentinel.plugins.cargar_todos()
             return True
@@ -209,12 +216,14 @@ class ModuleRegistry:
 
         try:
             from modules.network.EvilTwinServer import iniciar_servidor
+
             self._sentinel._evil_twin_server = iniciar_servidor
         except Exception:
             self._sentinel._evil_twin_server = None
 
         try:
             from scapy.all import ARP, Ether, srp
+
             self._sentinel._ARP = ARP
             self._sentinel._Ether = Ether
             self._sentinel._srp = srp
@@ -223,12 +232,14 @@ class ModuleRegistry:
 
         try:
             from modules.network.WADecryptor import WADecryptor
+
             self._sentinel._wa_decryptor_cls = WADecryptor
         except Exception:
             self._sentinel._wa_decryptor_cls = None
 
         try:
             from modules.forense.db_extractor import DatabaseExtractor
+
             self._sentinel._db_extractor_cls = DatabaseExtractor
         except Exception:
             self._sentinel._db_extractor_cls = None
@@ -243,8 +254,10 @@ class ModuleRegistry:
         with silenciador:
             ok = self._cargar_checker()
             resultados["checker"] = ok
-            self._resultados["checker"] = (ok, ModuleSpec(
-                "checker", "SystemChecker", "core.SystemChecker"))
+            self._resultados["checker"] = (
+                ok,
+                ModuleSpec("checker", "SystemChecker", "core.SystemChecker"),
+            )
 
             for spec in MODULOS:
                 if spec.attr in _especiales:
@@ -255,14 +268,24 @@ class ModuleRegistry:
 
             ok = self._cargar_recovery()
             resultados["recovery"] = ok
-            self._resultados["recovery"] = (ok, ModuleSpec(
-                "recovery", "MediaRecoveryEngine", "modules.forense.MediaRecovery",
-                display_name="Recovery"))
+            self._resultados["recovery"] = (
+                ok,
+                ModuleSpec(
+                    "recovery",
+                    "MediaRecoveryEngine",
+                    "modules.forense.MediaRecovery",
+                    display_name="Recovery",
+                ),
+            )
 
             ok = self._cargar_motor_rep()
             resultados["motor_rep"] = ok
-            self._resultados["motor_rep"] = (ok, ModuleSpec(
-                "motor_rep", "MotorReportes", "modules.reporte.MotorReportes"))
+            self._resultados["motor_rep"] = (
+                ok,
+                ModuleSpec(
+                    "motor_rep", "MotorReportes", "modules.reporte.MotorReportes"
+                ),
+            )
 
             ok = self._cargar_plugins()
             resultados["plugins"] = ok
@@ -274,8 +297,7 @@ class ModuleRegistry:
         return resultados
 
     def estados(self) -> dict[str, bool]:
-        return {spec.display_name: ok
-                for attr, (ok, spec) in self._resultados.items()}
+        return {spec.display_name: ok for attr, (ok, spec) in self._resultados.items()}
 
     def disponible(self, attr: str) -> bool:
         return getattr(self._sentinel, attr, None) is not None

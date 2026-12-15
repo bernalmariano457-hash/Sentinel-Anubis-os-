@@ -47,6 +47,8 @@ class CustodyChainError(CustodyError):
 
 class CustodyIOError(CustodyError):
     """Filesystem or locking failure."""
+
+
 class CustodyAction(StrEnum):
 
     CREATE = "create"
@@ -73,8 +75,7 @@ def build_entry(
     if seq < 0:
         raise ValueError(f"seq must be >= 0, got {seq}")
     if not isinstance(prev_hash, str):
-        raise ValueError(
-            f"prev_hash must be str, got {type(prev_hash).__name__}")
+        raise ValueError(f"prev_hash must be str, got {type(prev_hash).__name__}")
     if seq == 0 and prev_hash != "":
         raise ValueError("prev_hash must be empty for seq=0")
     if seq > 0 and not prev_hash:
@@ -82,8 +83,7 @@ def build_entry(
     if not operator_id:
         raise ValueError("operator_id must be non-empty")
     if not isinstance(action, CustodyAction):
-        raise ValueError(
-            f"action must be a CustodyAction, got {type(action).__name__}")
+        raise ValueError(f"action must be a CustodyAction, got {type(action).__name__}")
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -239,8 +239,7 @@ class CustodyLog:
         with self._open_for_read() as fh:
             self._locked(fh, portalocker.LOCK_SH)
             try:
-                entries = [e for e in _parse_jsonl(
-                    fh.read()) if "_error" not in e]
+                entries = [e for e in _parse_jsonl(fh.read()) if "_error" not in e]
             finally:
                 self._unlock(fh)
         if not entries:
@@ -309,8 +308,7 @@ class CustodyLog:
                     details=details,
                 )
                 full = finalize_entry(operator, payload)
-                line = json.dumps(full, ensure_ascii=False,
-                                  separators=(",", ":"))
+                line = json.dumps(full, ensure_ascii=False, separators=(",", ":"))
                 fh.write(line + "\n")
                 fh.flush()
                 os.fsync(fh.fileno())
@@ -369,8 +367,11 @@ class CustodyLog:
                         for code, msg in structural:
                             issues.append(
                                 ChainIssue(
-                                    seq=entry.get("seq") if isinstance(
-                                        entry.get("seq"), int) else None,
+                                    seq=(
+                                        entry.get("seq")
+                                        if isinstance(entry.get("seq"), int)
+                                        else None
+                                    ),
                                     line_no=line_no,
                                     code=code,
                                     message=msg,
@@ -437,8 +438,7 @@ class CustodyLog:
                         )
 
                     if operators is not None:
-                        sig_check = _verify_signature(
-                            entry, payload, operators)
+                        sig_check = _verify_signature(entry, payload, operators)
                         if sig_check is not None:
                             code, msg = sig_check
                             issues.append(
@@ -539,23 +539,19 @@ def _validate_structure(entry: dict[str, Any]) -> list[tuple[str, str]]:
             )
         )
     if not isinstance(entry["seq"], int) or entry["seq"] < 0:
-        problems.append(
-            ("invalid_structure", "seq must be a non-negative int"))
+        problems.append(("invalid_structure", "seq must be a non-negative int"))
     if not isinstance(entry["prev_hash"], str):
         problems.append(("invalid_structure", "prev_hash must be a string"))
     if not isinstance(entry["entry_hash"], str):
         problems.append(("invalid_structure", "entry_hash must be a string"))
     if not isinstance(entry["operator_id"], str) or not entry["operator_id"]:
-        problems.append(
-            ("invalid_structure", "operator_id must be a non-empty string"))
+        problems.append(("invalid_structure", "operator_id must be a non-empty string"))
     if entry["time_source"] not in {s.value for s in TimeSource}:
         problems.append(
-            ("invalid_structure",
-             f"invalid time_source: {entry['time_source']!r}")
+            ("invalid_structure", f"invalid time_source: {entry['time_source']!r}")
         )
     if entry["action"] not in {a.value for a in CustodyAction}:
-        problems.append(
-            ("invalid_structure", f"invalid action: {entry['action']!r}"))
+        problems.append(("invalid_structure", f"invalid action: {entry['action']!r}"))
     if not isinstance(entry["signature"], dict):
         problems.append(("invalid_structure", "signature must be an object"))
     return problems

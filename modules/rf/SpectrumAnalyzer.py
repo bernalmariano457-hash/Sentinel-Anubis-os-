@@ -41,11 +41,24 @@ _FREQ_MAX_MHZ = 1766.0
 _EVIDENCE_DIR = Path("data/evidence/rf")
 
 _FKEY_MAP: dict[bytes, str] = {
-    b"P": "F1",  b"Q": "F2",  b"R": "F3",  b"S": "F4",
-    b"11~": "F1", b"12~": "F2", b"13~": "F3", b"14~": "F4",
-    b"15~": "F5", b"17~": "F6", b"18~": "F7", b"19~": "F8",
-    b"20~": "F9", b"21~": "F10",
-    b"A": "UP",  b"B": "DOWN", b"C": "RIGHT", b"D": "LEFT",
+    b"P": "F1",
+    b"Q": "F2",
+    b"R": "F3",
+    b"S": "F4",
+    b"11~": "F1",
+    b"12~": "F2",
+    b"13~": "F3",
+    b"14~": "F4",
+    b"15~": "F5",
+    b"17~": "F6",
+    b"18~": "F7",
+    b"19~": "F8",
+    b"20~": "F9",
+    b"21~": "F10",
+    b"A": "UP",
+    b"B": "DOWN",
+    b"C": "RIGHT",
+    b"D": "LEFT",
 }
 
 _COLOR_THRESHOLDS: tuple[tuple[float, str], ...] = (
@@ -62,7 +75,7 @@ _WF_DELTA_THRESHOLDS: tuple[tuple[float, str], ...] = (
     (30.0, "bright_red"),
     (20.0, "yellow"),
     (10.0, "bright_green"),
-    (0.0,  "cyan"),
+    (0.0, "cyan"),
     (-10.0, "blue"),
     (-999.0, "dim"),
 )
@@ -70,24 +83,24 @@ _WF_DELTA_THRESHOLDS: tuple[tuple[float, str], ...] = (
 
 @dataclass
 class SAConfig:
-    center_mhz:     float = 433.920
-    span_mhz:       float = 2.0
-    rbw_khz:        float = 12.5
-    ref_dbm:        float = -20.0
-    floor_dbm:      float = -110.0
-    gain:           str = "auto"
-    avg_frames:     int = 1
-    peak_hold:      bool = False
-    display_width:  int = 120
+    center_mhz: float = 433.920
+    span_mhz: float = 2.0
+    rbw_khz: float = 12.5
+    ref_dbm: float = -20.0
+    floor_dbm: float = -110.0
+    gain: str = "auto"
+    avg_frames: int = 1
+    peak_hold: bool = False
+    display_width: int = 120
     display_height: int = 14
-    sample_rate:    int = 2_048_000
-    band_label:     str = ""
-    ppm_offset:     float = 0.0
-    threshold_dbm:  float = -80.0
-    waterfall_h:    int = 8
-    waterfall_on:   bool = True
-    show_labels:    bool = True
-    record_wf:      bool = False
+    sample_rate: int = 2_048_000
+    band_label: str = ""
+    ppm_offset: float = 0.0
+    threshold_dbm: float = -80.0
+    waterfall_h: int = 8
+    waterfall_on: bool = True
+    show_labels: bool = True
+    record_wf: bool = False
 
     def fft_size(self) -> int:
         raw = int(1.5 * self.sample_rate / (self.rbw_khz * 1_000))
@@ -122,27 +135,27 @@ class SAConfig:
 
 @dataclass
 class Marker:
-    name:      str
-    freq_mhz:  float = 0.0
+    name: str
+    freq_mhz: float = 0.0
     power_dbm: float = 0.0
-    active:    bool = False
+    active: bool = False
 
 
 @dataclass
 class _DetectedSignal:
-    bin_idx:   int
-    freq_mhz:  float
+    bin_idx: int
+    freq_mhz: float
     power_dbm: float
-    snr_db:    float
-    bw_khz:    float
+    snr_db: float
+    bw_khz: float
 
 
 class FrameBuffer:
 
     def __init__(self, max_frames: int = 64) -> None:
         self._frames: list[np.ndarray] = []
-        self._peak:   np.ndarray | None = None
-        self._max:    int = max_frames
+        self._peak: np.ndarray | None = None
+        self._max: int = max_frames
 
     def push(self, psd: np.ndarray) -> None:
         self._frames.append(psd.copy())
@@ -169,9 +182,9 @@ class FrameBuffer:
 class _WaterfallBuffer:
 
     def __init__(self, h: int = 8) -> None:
-        self._h:    int = h
+        self._h: int = h
         self._rows: deque[np.ndarray] = deque(maxlen=h)
-        self._rec:  list[tuple[float, np.ndarray]] = []
+        self._rec: list[tuple[float, np.ndarray]] = []
         self._recording = False
 
     def push(self, psd: np.ndarray, ts: float) -> None:
@@ -205,12 +218,12 @@ class _SignalDetector:
 
     @staticmethod
     def detect(
-        psd_db:        np.ndarray,
-        freqs_mhz:     np.ndarray,
-        noise_floor:   float,
+        psd_db: np.ndarray,
+        freqs_mhz: np.ndarray,
+        noise_floor: float,
         threshold_dbm: float,
-        min_spacing:   int = 5,
-        max_signals:   int = 8,
+        min_spacing: int = 5,
+        max_signals: int = 8,
     ) -> list[_DetectedSignal]:
         signals: list[_DetectedSignal] = []
         n = len(psd_db)
@@ -218,7 +231,7 @@ class _SignalDetector:
         for i in range(min_spacing, n - min_spacing):
             if psd_db[i] < threshold_dbm:
                 continue
-            window = psd_db[i - min_spacing: i + min_spacing + 1]
+            window = psd_db[i - min_spacing : i + min_spacing + 1]
             if psd_db[i] < window.max():
                 continue
 
@@ -230,13 +243,15 @@ class _SignalDetector:
                 hi += 1
             bw_khz = max(0.1, (freqs_mhz[hi] - freqs_mhz[lo]) * 1_000)
 
-            signals.append(_DetectedSignal(
-                bin_idx=i,
-                freq_mhz=float(freqs_mhz[i]),
-                power_dbm=float(psd_db[i]),
-                snr_db=float(psd_db[i] - noise_floor),
-                bw_khz=bw_khz,
-            ))
+            signals.append(
+                _DetectedSignal(
+                    bin_idx=i,
+                    freq_mhz=float(freqs_mhz[i]),
+                    power_dbm=float(psd_db[i]),
+                    snr_db=float(psd_db[i] - noise_floor),
+                    bw_khz=bw_khz,
+                )
+            )
 
         signals.sort(key=lambda s: s.power_dbm, reverse=True)
         return signals[:max_signals]
@@ -246,7 +261,7 @@ class _KeyReader(threading.Thread):
 
     def __init__(self) -> None:
         super().__init__(daemon=True, name="sa-keyreader")
-        self._q:    queue.Queue[str] = queue.Queue()
+        self._q: queue.Queue[str] = queue.Queue()
         self._stop: threading.Event = threading.Event()
 
     def run(self) -> None:
@@ -255,6 +270,7 @@ class _KeyReader(threading.Thread):
         try:
             import termios
             import tty
+
             fd = sys.stdin.fileno()
             old = termios.tcgetattr(fd)
             tty.setraw(fd)
@@ -312,6 +328,7 @@ class _KeyReader(threading.Thread):
 class _SDRAdapter:
     def __init__(self, cfg: SAConfig) -> None:
         from core.sdr_broker import SDRBroker, SDRMode
+
         self._cfg = cfg
         self._mode = SDRMode
         self._broker = SDRBroker.get()
@@ -320,8 +337,7 @@ class _SDRAdapter:
             self._broker.start(
                 center_hz=int(cfg.center_mhz * 1e6),
                 sample_rate=cfg.sample_rate,
-                gain=(49.6 if str(cfg.gain).lower() == "auto"
-                      else float(cfg.gain)),
+                gain=(49.6 if str(cfg.gain).lower() == "auto" else float(cfg.gain)),
                 fft_size=cfg.fft_size(),
                 mode=SDRMode.BOTH,
                 frame_interval=0.1,
@@ -368,14 +384,14 @@ class _SDRAdapter:
 
 @dataclass
 class _SpectrumFrame:
-    freqs_mhz:   np.ndarray
-    powers_dbm:  np.ndarray
+    freqs_mhz: np.ndarray
+    powers_dbm: np.ndarray
     noise_floor: float
-    peak_freq:   float
-    peak_power:  float
-    fps:         float
-    ts:          str
-    detected:    list[_DetectedSignal] = field(default_factory=list)
+    peak_freq: float
+    peak_power: float
+    fps: float
+    ts: str
+    detected: list[_DetectedSignal] = field(default_factory=list)
 
 
 class _DoubleBuffer:
@@ -398,22 +414,22 @@ class _DoubleBuffer:
 
 
 class _SpectrumRenderState(NamedTuple):
-    powers:     np.ndarray
-    peak_psd:   np.ndarray | None
-    norm_mat:   np.ndarray
-    peak_norm:  np.ndarray | None
-    mcols:      dict[int, Marker]
-    det_cols:   dict[int, _DetectedSignal]
+    powers: np.ndarray
+    peak_psd: np.ndarray | None
+    norm_mat: np.ndarray
+    peak_norm: np.ndarray | None
+    mcols: dict[int, Marker]
+    det_cols: dict[int, _DetectedSignal]
     thresh_row: int
 
 
 def _build_render_state(
-    frame:   _SpectrumFrame,
-    buf:     FrameBuffer,
-    cfg:     SAConfig,
+    frame: _SpectrumFrame,
+    buf: FrameBuffer,
+    cfg: SAConfig,
     markers: list[Marker],
-    W:       int,
-    H:       int,
+    W: int,
+    H: int,
 ) -> _SpectrumRenderState:
     powers = _interp(frame.powers_dbm, W)
 
@@ -444,9 +460,7 @@ def _build_render_state(
             det_cols[col] = s
 
     thresh_row = int(
-        (cfg.threshold_dbm - cfg.floor_dbm)
-        / max(cfg.ref_dbm - cfg.floor_dbm, 1)
-        * H
+        (cfg.threshold_dbm - cfg.floor_dbm) / max(cfg.ref_dbm - cfg.floor_dbm, 1) * H
     )
 
     return _SpectrumRenderState(
@@ -461,11 +475,11 @@ def _build_render_state(
 
 
 def _render_spectrum_matrix(
-    state:  _SpectrumRenderState,
-    cfg:    SAConfig,
-    H:      int,
-    W:      int,
-    body:   Text,
+    state: _SpectrumRenderState,
+    cfg: SAConfig,
+    H: int,
+    W: int,
+    body: Text,
 ) -> None:
     norm = state.norm_mat
     rows = np.arange(H - 1, -1, -1)
@@ -479,8 +493,9 @@ def _render_spectrum_matrix(
 
         filled = norm_row >= row_f + 1
         partial = (~filled) & (norm_row > row_f)
-        sub_idxs = np.where(partial, np.clip(
-            (norm_row - row_f) * 8, 1, 8).astype(np.int8), 0)
+        sub_idxs = np.where(
+            partial, np.clip((norm_row - row_f) * 8, 1, 8).astype(np.int8), 0
+        )
 
         color_ratios = (row_f + 0.5) / H
         col_color = _color(color_ratios)
@@ -491,7 +506,7 @@ def _render_spectrum_matrix(
             peak_partial = state.peak_norm > row_f
             peak_visible = peak_filled | peak_partial
 
-        is_thresh_row = (row == state.thresh_row)
+        is_thresh_row = row == state.thresh_row
 
         for col in range(W):
             if filled[col]:
@@ -519,12 +534,12 @@ class _Renderer:
 
     def render(
         self,
-        frame:   _SpectrumFrame,
-        buf:     FrameBuffer,
-        wf_buf:  _WaterfallBuffer,
+        frame: _SpectrumFrame,
+        buf: FrameBuffer,
+        wf_buf: _WaterfallBuffer,
         markers: list[Marker],
         hw_name: str,
-        kb:      KeyBindings,
+        kb: KeyBindings,
     ) -> Panel:
         cfg = self._cfg
         W = cfg.display_width
@@ -572,8 +587,7 @@ class _Renderer:
         mline = Text("       ")
         for c in range(W):
             m = state.mcols.get(c)
-            mline.append(_MARKER_CHR if m else " ",
-                         style="bold yellow" if m else "")
+            mline.append(_MARKER_CHR if m else " ", style="bold yellow" if m else "")
         body.append_text(mline)
         body.append("\n")
 
@@ -581,14 +595,15 @@ class _Renderer:
 
         body.append("       └" + "─" * W + "\n", style="dim green")
         body.append(
-            "        " + _freq_axis(cfg.freq_start_mhz(), cfg.freq_end_mhz(), W))
+            "        " + _freq_axis(cfg.freq_start_mhz(), cfg.freq_end_mhz(), W)
+        )
         body.append("\n")
 
         if cfg.waterfall_on:
             wf_rows = wf_buf.rows()
             body.append("  WF   │", style="dim")
             body.append("─" * W + "│\n", style="dim")
-            for wrow in wf_rows[:cfg.waterfall_h]:
+            for wrow in wf_rows[: cfg.waterfall_h]:
                 body.append("       │", style="dim")
                 interp = _interp(wrow, W)
                 for val in interp:
@@ -607,13 +622,13 @@ class _Renderer:
             df = abs(m2.freq_mhz - m1.freq_mhz) * 1_000
             dp = abs(m2.power_dbm - m1.power_dbm)
             ch_p = _channel_power(
-                frame.powers_dbm, frame.freqs_mhz,
+                frame.powers_dbm,
+                frame.freqs_mhz,
                 min(m1.freq_mhz, m2.freq_mhz),
                 max(m1.freq_mhz, m2.freq_mhz),
             )
             mbar.append(
-                f"   ΔF {df:.1f} kHz  ΔP {dp:.1f} dB  "
-                f"CH {ch_p:.1f} dBm",
+                f"   ΔF {df:.1f} kHz  ΔP {dp:.1f} dB  " f"CH {ch_p:.1f} dBm",
                 style="dim white",
             )
         body.append_text(mbar)
@@ -631,8 +646,11 @@ class _Renderer:
             body.append("\n")
 
         pk = "[green]ON[/green]" if cfg.peak_hold else "[dim]OFF[/dim]"
-        avg = (f"[green]{cfg.avg_frames}f[/green]"
-               if cfg.avg_frames > 1 else "[dim]OFF[/dim]")
+        avg = (
+            f"[green]{cfg.avg_frames}f[/green]"
+            if cfg.avg_frames > 1
+            else "[dim]OFF[/dim]"
+        )
         wf = "[green]ON[/green]" if cfg.waterfall_on else "[dim]OFF[/dim]"
         lbl = "[green]ON[/green]" if cfg.show_labels else "[dim]OFF[/dim]"
         status = Text.from_markup(
@@ -650,8 +668,10 @@ class _Renderer:
             "m M1  n M2  t auto  z wf  l labels  r rec  e export  q quit"
         )
         band_hint = "  Fn+1…0" if self._info.is_uconsole else "  F1…F10"
-        ctrl.append(band_hint + " bandas",
-                    style="dim yellow" if self._info.is_uconsole else "dim cyan")
+        ctrl.append(
+            band_hint + " bandas",
+            style="dim yellow" if self._info.is_uconsole else "dim cyan",
+        )
         body.append_text(ctrl)
 
         return Panel(
@@ -667,49 +687,50 @@ class _Renderer:
 
 
 class _ExportPayload(NamedTuple):
-    timestamp:           str
-    platform_name:       str
-    platform_model:      str | None
-    center_mhz:          float
-    span_mhz:            float
-    rbw_khz:             float
-    ppm_offset:          float
-    threshold_dbm:       float
-    ref_dbm:             float
-    gain:                str
-    hardware:            str
-    band_label:          str
-    noise_floor:         float
-    peak_freq_mhz:       float
-    peak_power_dbm:      float
-    channel_power_dbm:   float | None
-    detected_signals:    list[_DetectedSignal]
-    markers:             list[Marker]
-    freqs_mhz:           np.ndarray
-    powers_dbm:          np.ndarray
+    timestamp: str
+    platform_name: str
+    platform_model: str | None
+    center_mhz: float
+    span_mhz: float
+    rbw_khz: float
+    ppm_offset: float
+    threshold_dbm: float
+    ref_dbm: float
+    gain: str
+    hardware: str
+    band_label: str
+    noise_floor: float
+    peak_freq_mhz: float
+    peak_power_dbm: float
+    channel_power_dbm: float | None
+    detected_signals: list[_DetectedSignal]
+    markers: list[Marker]
+    freqs_mhz: np.ndarray
+    powers_dbm: np.ndarray
 
 
 class _RecordingPayload(NamedTuple):
-    timestamp:   str
-    center_mhz:  float
-    freq_start:  float
-    freq_end:    float
-    bin_count:   int
-    frames:      list[tuple[float, np.ndarray]]
+    timestamp: str
+    center_mhz: float
+    freq_start: float
+    freq_end: float
+    bin_count: int
+    frames: list[tuple[float, np.ndarray]]
 
 
 def _build_export_payload(
-    frame:     _SpectrumFrame,
-    cfg:       SAConfig,
-    platform:  PlatformInfo,
-    hw_name:   str,
-    markers:   list[Marker],
+    frame: _SpectrumFrame,
+    cfg: SAConfig,
+    platform: PlatformInfo,
+    hw_name: str,
+    markers: list[Marker],
 ) -> _ExportPayload:
     m1, m2 = markers[0], markers[1]
     ch_pow: float | None = None
     if m1.active and m2.active:
         ch_pow = _channel_power(
-            frame.powers_dbm, frame.freqs_mhz,
+            frame.powers_dbm,
+            frame.freqs_mhz,
             min(m1.freq_mhz, m2.freq_mhz),
             max(m1.freq_mhz, m2.freq_mhz),
         )
@@ -738,8 +759,8 @@ def _build_export_payload(
 
 
 def _build_recording_payload(
-    data:  list[tuple[float, np.ndarray]],
-    cfg:   SAConfig,
+    data: list[tuple[float, np.ndarray]],
+    cfg: SAConfig,
 ) -> _RecordingPayload:
     return _RecordingPayload(
         timestamp=datetime.now(UTC).strftime("%Y%m%d_%H%M%S"),
@@ -752,38 +773,53 @@ def _build_recording_payload(
 
 
 def _serialize_export_to_json(payload: _ExportPayload) -> str:
-    return json.dumps({
-        "timestamp":      payload.timestamp,
-        "platform":       payload.platform_name,
-        "model":          payload.platform_model,
-        "center_mhz":     payload.center_mhz,
-        "span_mhz":       payload.span_mhz,
-        "rbw_khz":        payload.rbw_khz,
-        "ppm_offset":     payload.ppm_offset,
-        "threshold_dbm":  payload.threshold_dbm,
-        "ref_dbm":        payload.ref_dbm,
-        "gain":           payload.gain,
-        "hardware":       payload.hardware,
-        "band_label":     payload.band_label,
-        "noise_floor":    payload.noise_floor,
-        "peak_freq_mhz":  payload.peak_freq_mhz,
-        "peak_power_dbm": payload.peak_power_dbm,
-        "channel_power_dbm": payload.channel_power_dbm,
-        "detected_signals": [
-            {"freq_mhz": s.freq_mhz, "power_dbm": s.power_dbm,
-             "snr_db": s.snr_db, "bw_khz": s.bw_khz}
-            for s in payload.detected_signals
-        ],
-        "markers": [
-            {"name": m.name, "freq_mhz": m.freq_mhz,
-             "power_dbm": m.power_dbm, "active": m.active}
-            for m in payload.markers
-        ],
-        "spectrum": [
-            {"freq_mhz": float(f), "power_dbm": float(p)}
-            for f, p in zip(payload.freqs_mhz.tolist(), payload.powers_dbm.tolist(), strict=False)
-        ],
-    }, indent=2)
+    return json.dumps(
+        {
+            "timestamp": payload.timestamp,
+            "platform": payload.platform_name,
+            "model": payload.platform_model,
+            "center_mhz": payload.center_mhz,
+            "span_mhz": payload.span_mhz,
+            "rbw_khz": payload.rbw_khz,
+            "ppm_offset": payload.ppm_offset,
+            "threshold_dbm": payload.threshold_dbm,
+            "ref_dbm": payload.ref_dbm,
+            "gain": payload.gain,
+            "hardware": payload.hardware,
+            "band_label": payload.band_label,
+            "noise_floor": payload.noise_floor,
+            "peak_freq_mhz": payload.peak_freq_mhz,
+            "peak_power_dbm": payload.peak_power_dbm,
+            "channel_power_dbm": payload.channel_power_dbm,
+            "detected_signals": [
+                {
+                    "freq_mhz": s.freq_mhz,
+                    "power_dbm": s.power_dbm,
+                    "snr_db": s.snr_db,
+                    "bw_khz": s.bw_khz,
+                }
+                for s in payload.detected_signals
+            ],
+            "markers": [
+                {
+                    "name": m.name,
+                    "freq_mhz": m.freq_mhz,
+                    "power_dbm": m.power_dbm,
+                    "active": m.active,
+                }
+                for m in payload.markers
+            ],
+            "spectrum": [
+                {"freq_mhz": float(f), "power_dbm": float(p)}
+                for f, p in zip(
+                    payload.freqs_mhz.tolist(),
+                    payload.powers_dbm.tolist(),
+                    strict=False,
+                )
+            ],
+        },
+        indent=2,
+    )
 
 
 def _write_export_csv(path: Path, payload: _ExportPayload) -> None:
@@ -797,8 +833,7 @@ def _write_export_csv(path: Path, payload: _ExportPayload) -> None:
 
 
 def _write_recording_csv(path: Path, payload: _RecordingPayload) -> None:
-    freq_headers = np.linspace(
-        payload.freq_start, payload.freq_end, payload.bin_count)
+    freq_headers = np.linspace(payload.freq_start, payload.freq_end, payload.bin_count)
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["timestamp"] + [f"{f:.4f}" for f in freq_headers])
@@ -830,9 +865,12 @@ class SpectrumAnalyzer:
         self._double_buf = _DoubleBuffer()
 
         for k, a in {
-            "t": "auto_tune",   "z": "toggle_wf",
-            "l": "toggle_labels", "r": "toggle_record",
-            "[": "thresh_down", "]": "thresh_up",
+            "t": "auto_tune",
+            "z": "toggle_wf",
+            "l": "toggle_labels",
+            "r": "toggle_record",
+            "[": "thresh_down",
+            "]": "thresh_up",
         }.items():
             self._action.setdefault(k, a)
 
@@ -846,8 +884,7 @@ class SpectrumAnalyzer:
             "SA",
         )
 
-        acq = threading.Thread(target=self._acq_loop,
-                               daemon=True, name="sa-acq")
+        acq = threading.Thread(target=self._acq_loop, daemon=True, name="sa-acq")
         self._keys.start()
         acq.start()
         try:
@@ -866,17 +903,18 @@ class SpectrumAnalyzer:
     def info(self) -> dict[str, str]:
         p = self._platform
         return {
-            "plataforma":   p.kind.name,
-            "modelo":       p.model or "desconocido",
+            "plataforma": p.kind.name,
+            "modelo": p.model or "desconocido",
             "arquitectura": p.machine,
-            "pantalla":     f"{p.screen.cols}×{p.screen.rows}",
-            "spectrum":     f"{p.screen.spectrum_width}×{p.screen.spectrum_height}",
-            "tty":          str(p.is_tty),
-            "dsi":          str(p.screen.has_dsi),
+            "pantalla": f"{p.screen.cols}×{p.screen.rows}",
+            "spectrum": f"{p.screen.spectrum_width}×{p.screen.spectrum_height}",
+            "tty": str(p.is_tty),
+            "dsi": str(p.screen.has_dsi),
         }
 
     def use_tcp(self, host: str, port: int = 1234, gain: int = 400) -> None:
         from modules.rf.rf_source import tcp_backend
+
         if hasattr(self, "_sdr"):
             freq_hz = int(self._cfg.center_mhz * 1e6)
             self._sdr.swap_backend(
@@ -886,6 +924,7 @@ class SpectrumAnalyzer:
 
     def use_file(self, path: str, loop: bool = True) -> None:
         from modules.rf.rf_source import file_backend
+
         if hasattr(self, "_sdr"):
             self._sdr.swap_backend(file_backend(path, loop))
             self._log.info(f"SA → FILE:{path}", "SA")
@@ -903,7 +942,7 @@ class SpectrumAnalyzer:
             if len(pdb) > cfg.display_width * 2:
                 step = len(pdb) // cfg.display_width
                 n_steps = len(pdb) // step
-                pdb = pdb[:n_steps * step].reshape(n_steps, step).max(axis=1)
+                pdb = pdb[: n_steps * step].reshape(n_steps, step).max(axis=1)
 
             self._buf.push(pdb)
             if cfg.avg_frames > 1:
@@ -911,13 +950,11 @@ class SpectrumAnalyzer:
                 if avg is not None:
                     pdb = avg
 
-            freqs = np.linspace(cfg.freq_start_mhz(),
-                                cfg.freq_end_mhz(), len(pdb))
+            freqs = np.linspace(cfg.freq_start_mhz(), cfg.freq_end_mhz(), len(pdb))
             noise = float(np.percentile(pdb, 15))
             pidx = int(np.argmax(pdb))
 
-            detected = _SignalDetector.detect(
-                pdb, freqs, noise, cfg.threshold_dbm)
+            detected = _SignalDetector.detect(pdb, freqs, noise, cfg.threshold_dbm)
 
             now_ts = time.time()
             frame = _SpectrumFrame(
@@ -941,10 +978,16 @@ class SpectrumAnalyzer:
                     break
                 frame = self._double_buf.read()
                 if frame is not None:
-                    live.update(self._renderer.render(
-                        frame, self._buf, self._wf_buf,
-                        self._markers, self._sdr.hw_name, self._kb,
-                    ))
+                    live.update(
+                        self._renderer.render(
+                            frame,
+                            self._buf,
+                            self._wf_buf,
+                            self._markers,
+                            self._sdr.hw_name,
+                            self._kb,
+                        )
+                    )
                 time.sleep(0.04)
 
     def _handle_key(self, key: str) -> bool:
@@ -964,12 +1007,14 @@ class SpectrumAnalyzer:
             "tune_left": lambda: self._tune(cfg.center_mhz - step),
             "span_up": lambda: self._set_span(cfg.span_mhz * 2),
             "span_down": lambda: self._set_span(cfg.span_mhz / 2),
-            "ref_up": lambda: setattr(cfg, "ref_dbm",  min(-10.0,  cfg.ref_dbm + 5)),
-            "ref_down": lambda: setattr(cfg, "ref_dbm",  max(-140.0, cfg.ref_dbm - 5)),
-            "thresh_up": lambda: setattr(cfg, "threshold_dbm",
-                                         min(cfg.ref_dbm - 5, cfg.threshold_dbm + 5)),
-            "thresh_down": lambda: setattr(cfg, "threshold_dbm",
-                                           max(cfg.floor_dbm, cfg.threshold_dbm - 5)),
+            "ref_up": lambda: setattr(cfg, "ref_dbm", min(-10.0, cfg.ref_dbm + 5)),
+            "ref_down": lambda: setattr(cfg, "ref_dbm", max(-140.0, cfg.ref_dbm - 5)),
+            "thresh_up": lambda: setattr(
+                cfg, "threshold_dbm", min(cfg.ref_dbm - 5, cfg.threshold_dbm + 5)
+            ),
+            "thresh_down": lambda: setattr(
+                cfg, "threshold_dbm", max(cfg.floor_dbm, cfg.threshold_dbm - 5)
+            ),
             "toggle_peak": lambda: setattr(cfg, "peak_hold", not cfg.peak_hold),
             "toggle_avg": lambda: self._cycle_avg(),
             "toggle_wf": lambda: setattr(cfg, "waterfall_on", not cfg.waterfall_on),
@@ -1030,8 +1075,7 @@ class SpectrumAnalyzer:
 
     def _cycle_avg(self) -> None:
         ciclo = [1, 4, 8, 16, 32]
-        idx = ciclo.index(
-            self._cfg.avg_frames) if self._cfg.avg_frames in ciclo else 0
+        idx = ciclo.index(self._cfg.avg_frames) if self._cfg.avg_frames in ciclo else 0
         self._cfg.avg_frames = ciclo[(idx + 1) % len(ciclo)]
         self._buf.clear()
 
@@ -1063,8 +1107,7 @@ class SpectrumAnalyzer:
         payload = _build_recording_payload(data, self._cfg)
         csv_path = _EVIDENCE_DIR / f"waterfall_rec_{payload.timestamp}.csv"
         _write_recording_csv(csv_path, payload)
-        self._log.info(
-            f"Waterfall grabado: {csv_path} ({len(data)} frames)", "SA")
+        self._log.info(f"Waterfall grabado: {csv_path} ({len(data)} frames)", "SA")
         if hasattr(self._s, "gp") and self._s.gp and self._s.gp.proyecto_activo:
             self._s.gp.registrar_evidencia(
                 "waterfall_rec",
@@ -1078,9 +1121,8 @@ class SpectrumAnalyzer:
             return
         pows = frame.powers_dbm.copy()
         if idx == 1 and self._markers[0].active:
-            m0c = int(
-                np.argmin(np.abs(frame.freqs_mhz - self._markers[0].freq_mhz)))
-            pows[max(0, m0c - 5):min(len(pows), m0c + 5)] = -999.0
+            m0c = int(np.argmin(np.abs(frame.freqs_mhz - self._markers[0].freq_mhz)))
+            pows[max(0, m0c - 5) : min(len(pows), m0c + 5)] = -999.0
         pi = int(np.argmax(pows))
         self._markers[idx] = Marker(
             name=f"M{idx + 1}",
@@ -1099,8 +1141,7 @@ class SpectrumAnalyzer:
         stem = f"spectrum_{self._cfg.center_mhz:.3f}MHz_{payload.timestamp}"
 
         json_path = _EVIDENCE_DIR / f"{stem}.json"
-        json_path.write_text(
-            _serialize_export_to_json(payload), encoding="utf-8")
+        json_path.write_text(_serialize_export_to_json(payload), encoding="utf-8")
 
         csv_path = _EVIDENCE_DIR / f"{stem}.csv"
         _write_export_csv(csv_path, payload)
@@ -1145,10 +1186,10 @@ def _wf_style(power: float, threshold: float) -> str:
 
 
 def _channel_power(
-    psd_db:    np.ndarray,
+    psd_db: np.ndarray,
     freqs_mhz: np.ndarray,
-    f_lo:      float,
-    f_hi:      float,
+    f_lo: float,
+    f_hi: float,
 ) -> float:
     mask = (freqs_mhz >= f_lo) & (freqs_mhz <= f_hi)
     if not mask.any():
@@ -1160,7 +1201,9 @@ def _channel_power(
 def _freq_axis(start: float, end: float, W: int) -> str:
     n = min(6, W // 12)
     line = [" "] * W
-    for pos, f in zip(np.linspace(0, W - 1, n).astype(int), np.linspace(start, end, n), strict=False):
+    for pos, f in zip(
+        np.linspace(0, W - 1, n).astype(int), np.linspace(start, end, n), strict=False
+    ):
         lbl = f"{f:.1f}"
         s = max(0, pos - len(lbl) // 2)
         for i, ch in enumerate(lbl):

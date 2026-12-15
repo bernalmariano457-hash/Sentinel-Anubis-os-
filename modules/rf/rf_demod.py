@@ -18,10 +18,9 @@ from modules.rf.rf_config import DemodConfig
 
 log: Final = logging.getLogger("sentinel.rf.demod")
 
-_IS_ANDROID: Final[bool] = (
-    "com.termux" in os.environ.get("PREFIX", "")
-    or os.path.exists("/data/data/com.termux")
-)
+_IS_ANDROID: Final[bool] = "com.termux" in os.environ.get(
+    "PREFIX", ""
+) or os.path.exists("/data/data/com.termux")
 _IS_LINUX: Final[bool] = sys.platform.startswith("linux") and not _IS_ANDROID
 
 _WFM_DEEMPH_TAU: Final[float] = 75e-6
@@ -112,8 +111,7 @@ def _precompute_ssb_hilbert_filter() -> np.ndarray:
     k = np.arange(-half, half + 1, dtype=np.float64)
     hilbert = np.zeros(n, dtype=np.float64)
     nonzero = k != 0
-    hilbert[nonzero] = (1.0 - np.cos(np.pi * k[nonzero])) / \
-        (np.pi * k[nonzero])
+    hilbert[nonzero] = (1.0 - np.cos(np.pi * k[nonzero])) / (np.pi * k[nonzero])
     window = np.blackman(n)
     hilbert *= window
     norm = np.sum(np.abs(hilbert))
@@ -131,6 +129,7 @@ def _decimate_audio(audio: np.ndarray, factor: int) -> np.ndarray:
     if _SCIPY_AVAILABLE:
         try:
             from scipy.signal import decimate as _scipy_decimate
+
             return _scipy_decimate(audio, factor, zero_phase=True).astype(np.float32)
         except Exception as exc:
             log.debug("scipy decimate failed (%s) — falling back to slicing", exc)
@@ -167,8 +166,7 @@ def _fm_phase_discriminator(
     prev_samples = np.empty(len(iq), dtype=np.complex64)
     prev_samples[0] = np.exp(1j * prev_phase)
     prev_samples[1:] = iq[:-1]
-    instantaneous_freq = np.angle(
-        iq * np.conj(prev_samples)).astype(np.float32)
+    instantaneous_freq = np.angle(iq * np.conj(prev_samples)).astype(np.float32)
     next_prev_phase = float(np.angle(iq[-1]))
     return instantaneous_freq, next_prev_phase
 
@@ -194,6 +192,7 @@ class AudioBackend(Protocol):
 class _SounddeviceBackend:
     def play(self, audio: np.ndarray, sample_rate: int) -> bool:
         import sounddevice as sd
+
         try:
             sd.play(audio.astype(np.float32), sample_rate)
             sd.wait()
@@ -205,6 +204,7 @@ class _SounddeviceBackend:
     def stop(self) -> None:
         try:
             import sounddevice as sd
+
             sd.stop()
         except Exception as exc:
             log.debug("sounddevice stop falló (ignorado): %s", exc)
@@ -217,6 +217,7 @@ class _PyAudioBackend:
 
     def play(self, audio: np.ndarray, sample_rate: int) -> bool:
         import pyaudio
+
         try:
             pcm_bytes = _encode_pcm16(audio)
             if self._pa is None:
@@ -272,7 +273,8 @@ class _AndroidBackend:
             return True
         except FileNotFoundError:
             log.warning(
-                "termux-media-player not found. Install: pkg install termux-api")
+                "termux-media-player not found. Install: pkg install termux-api"
+            )
             return False
         except Exception as exc:
             log.error("Android audio playback error: %s", exc)
@@ -310,8 +312,7 @@ class Demodulator:
         self._prev_phase: float = 0.0
         self._agc_gain: float = 1.0
 
-        self._decimation_factor: int = max(
-            1, int(sample_rate / cfg.audio_rate))
+        self._decimation_factor: int = max(1, int(sample_rate / cfg.audio_rate))
         self._audio_output_rate: int = sample_rate // self._decimation_factor
 
         self._audio_backend: AudioBackend = _select_audio_backend()
@@ -319,7 +320,7 @@ class Demodulator:
         self._demod_dispatch: dict[str, Callable[[np.ndarray], np.ndarray | None]] = {
             "wfm": self._demod_wfm,
             "nfm": self._demod_nfm,
-            "am":  self._demod_am,
+            "am": self._demod_am,
             "usb": lambda iq: self._demod_ssb(iq, upper=True),
             "lsb": lambda iq: self._demod_ssb(iq, upper=False),
         }
@@ -362,8 +363,7 @@ class Demodulator:
         dest = Path(path)
         pcm16 = _encode_pcm16(audio)
         _write_wav_file(dest, pcm16, self._audio_output_rate)
-        log.info("WAV saved: %s (%.1fs)", dest,
-                 len(audio) / self._audio_output_rate)
+        log.info("WAV saved: %s (%.1fs)", dest, len(audio) / self._audio_output_rate)
         return dest
 
     def stop_audio(self) -> None:
@@ -374,18 +374,22 @@ class Demodulator:
 
     def _demod_wfm(self, iq: np.ndarray) -> np.ndarray:
         instantaneous_freq, self._prev_phase = _fm_phase_discriminator(
-            iq, self._prev_phase)
+            iq, self._prev_phase
+        )
         deemphasized = _apply_deemphasis(
-            instantaneous_freq, _WFM_DEEMPH_TAU, self._sample_rate)
+            instantaneous_freq, _WFM_DEEMPH_TAU, self._sample_rate
+        )
         decimated = _decimate_audio(deemphasized, self._decimation_factor)
         agc_out, self._agc_gain = _apply_soft_agc(decimated, self._agc_gain)
         return np.clip(agc_out * self._cfg.volume, -1.0, 1.0)
 
     def _demod_nfm(self, iq: np.ndarray) -> np.ndarray:
         instantaneous_freq, self._prev_phase = _fm_phase_discriminator(
-            iq, self._prev_phase)
+            iq, self._prev_phase
+        )
         deemphasized = _apply_deemphasis(
-            instantaneous_freq, _NFM_DEEMPH_TAU, self._sample_rate)
+            instantaneous_freq, _NFM_DEEMPH_TAU, self._sample_rate
+        )
         phase_deviation = float(np.std(deemphasized))
         if phase_deviation < _NFM_SQUELCH_STD_FLOOR:
             return np.zeros(len(iq) // self._decimation_factor, dtype=np.float32)
@@ -402,8 +406,7 @@ class Demodulator:
 
     def _demod_ssb(self, iq: np.ndarray, upper: bool) -> np.ndarray:
         real_part = iq.real.astype(np.float32)
-        analytic_imag = np.convolve(
-            real_part, _SSB_HILBERT_KERNEL, mode="same")
+        analytic_imag = np.convolve(real_part, _SSB_HILBERT_KERNEL, mode="same")
         audio = real_part + analytic_imag if upper else real_part - analytic_imag
         decimated = _decimate_audio(audio, self._decimation_factor)
         agc_out, self._agc_gain = _apply_soft_agc(decimated, self._agc_gain)

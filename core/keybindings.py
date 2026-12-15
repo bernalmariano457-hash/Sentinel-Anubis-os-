@@ -15,45 +15,54 @@ _CONFIG_PATH = Path("config/keybindings.toml")
 class BandPreset:
     freq_mhz: float
     span_mhz: float
-    label:    str
+    label: str
 
 
 @dataclass
 class KeyBindings:
 
-    tune_right:    list[str] = field(default_factory=lambda: ["RIGHT", "d"])
-    tune_left:     list[str] = field(default_factory=lambda: ["LEFT",  "a"])
+    tune_right: list[str] = field(default_factory=lambda: ["RIGHT", "d"])
+    tune_left: list[str] = field(default_factory=lambda: ["LEFT", "a"])
 
-    span_up:       list[str] = field(default_factory=lambda: ["+", "="])
-    span_down:     list[str] = field(default_factory=lambda: ["-"])
+    span_up: list[str] = field(default_factory=lambda: ["+", "="])
+    span_down: list[str] = field(default_factory=lambda: ["-"])
 
-    ref_up:        list[str] = field(default_factory=lambda: ["UP",   "w"])
-    ref_down:      list[str] = field(default_factory=lambda: ["DOWN", "s"])
+    ref_up: list[str] = field(default_factory=lambda: ["UP", "w"])
+    ref_down: list[str] = field(default_factory=lambda: ["DOWN", "s"])
 
-    toggle_peak:   list[str] = field(default_factory=lambda: ["p"])
-    toggle_avg:    list[str] = field(default_factory=lambda: ["v"])
-    clear_buffer:  list[str] = field(default_factory=lambda: ["c"])
+    toggle_peak: list[str] = field(default_factory=lambda: ["p"])
+    toggle_avg: list[str] = field(default_factory=lambda: ["v"])
+    clear_buffer: list[str] = field(default_factory=lambda: ["c"])
 
-    marker_1:      list[str] = field(default_factory=lambda: ["m"])
-    marker_2:      list[str] = field(default_factory=lambda: ["n"])
+    marker_1: list[str] = field(default_factory=lambda: ["m"])
+    marker_2: list[str] = field(default_factory=lambda: ["n"])
 
-    cycle_gain:    list[str] = field(default_factory=lambda: ["g"])
-    export_frame:  list[str] = field(default_factory=lambda: ["e"])
-    quit:          list[str] = field(default_factory=lambda: [
-                                     "q", "Q", "ESC", "\x03"])
+    cycle_gain: list[str] = field(default_factory=lambda: ["g"])
+    export_frame: list[str] = field(default_factory=lambda: ["e"])
+    quit: list[str] = field(default_factory=lambda: ["q", "Q", "ESC", "\x03"])
 
-    bands:         dict[str, BandPreset] = field(default_factory=dict)
+    bands: dict[str, BandPreset] = field(default_factory=dict)
 
-    display_cols:  int = 0
-    display_rows:  int = 0
+    display_cols: int = 0
+    display_rows: int = 0
 
     def key_to_action(self) -> dict[str, str]:
         mapping: dict[str, str] = {}
         for action in (
-            "tune_right", "tune_left", "span_up", "span_down",
-            "ref_up", "ref_down", "toggle_peak", "toggle_avg",
-            "clear_buffer", "marker_1", "marker_2",
-            "cycle_gain", "export_frame", "quit",
+            "tune_right",
+            "tune_left",
+            "span_up",
+            "span_down",
+            "ref_up",
+            "ref_down",
+            "toggle_peak",
+            "toggle_avg",
+            "clear_buffer",
+            "marker_1",
+            "marker_2",
+            "cycle_gain",
+            "export_frame",
+            "quit",
         ):
             for key in getattr(self, action):
                 mapping[key] = action
@@ -64,20 +73,24 @@ class KeyBindings:
 
 
 _DEFAULT_BANDS: dict[str, BandPreset] = {
-    "F1":  BandPreset(88.0,    20.0, "FM Broadcast"),
-    "F2":  BandPreset(137.5,   3.0,  "NOAA Weather Sat"),
-    "F3":  BandPreset(144.0,   6.0,  "VHF Amateur"),
-    "F4":  BandPreset(433.920, 2.0,  "ISM 433 MHz"),
-    "F5":  BandPreset(462.5,   5.0,  "GMRS / FRS"),
-    "F6":  BandPreset(868.0,   4.0,  "ISM 868 MHz"),
-    "F7":  BandPreset(915.0,   4.0,  "ISM 915 MHz"),
-    "F8":  BandPreset(1090.0,  4.0,  "ADS-B Mode S"),
-    "F9":  BandPreset(1575.42, 4.0,  "GPS L1"),
-    "F10": BandPreset(433.920, 0.5,  "ISM 433 Zoom"),
+    "F1": BandPreset(88.0, 20.0, "FM Broadcast"),
+    "F2": BandPreset(137.5, 3.0, "NOAA Weather Sat"),
+    "F3": BandPreset(144.0, 6.0, "VHF Amateur"),
+    "F4": BandPreset(433.920, 2.0, "ISM 433 MHz"),
+    "F5": BandPreset(462.5, 5.0, "GMRS / FRS"),
+    "F6": BandPreset(868.0, 4.0, "ISM 868 MHz"),
+    "F7": BandPreset(915.0, 4.0, "ISM 915 MHz"),
+    "F8": BandPreset(1090.0, 4.0, "ADS-B Mode S"),
+    "F9": BandPreset(1575.42, 4.0, "GPS L1"),
+    "F10": BandPreset(433.920, 0.5, "ISM 433 Zoom"),
 }
 
 _TERMUX_BAND_ALIASES: dict[str, str] = {
-    "1": "F1", "2": "F2", "3": "F3", "4": "F4", "5": "F5",
+    "1": "F1",
+    "2": "F2",
+    "3": "F3",
+    "4": "F4",
+    "5": "F5",
 }
 
 
@@ -90,10 +103,10 @@ def load(info: PlatformInfo | None = None) -> KeyBindings:
 
     section_name = {
         Platform.UCONSOLE: "uconsole",
-        Platform.TERMUX:   "termux",
-        Platform.KALI:     "kali",
-        Platform.RASPI:    "kali",
-        Platform.GENERIC:  "kali",
+        Platform.TERMUX: "termux",
+        Platform.KALI: "kali",
+        Platform.RASPI: "kali",
+        Platform.GENERIC: "kali",
     }.get(info.kind, "kali")
     _apply_section(kb, raw.get(section_name, {}))
 
@@ -110,8 +123,11 @@ def load(info: PlatformInfo | None = None) -> KeyBindings:
     if info.is_termux:
         termux_raw = raw.get("termux", {})
         alias_map = {
-            "band_fm":    "F1", "band_noaa": "F2",
-            "band_ism433": "F4", "band_ism915": "F7", "band_adsb": "F8",
+            "band_fm": "F1",
+            "band_noaa": "F2",
+            "band_ism433": "F4",
+            "band_ism915": "F7",
+            "band_adsb": "F8",
         }
         for cfg_key, f_key in alias_map.items():
             if cfg_key in termux_raw:
@@ -119,7 +135,8 @@ def load(info: PlatformInfo | None = None) -> KeyBindings:
                 if isinstance(keys, list):
                     for k in keys:
                         kb.bands[k] = kb.bands.get(
-                            f_key, BandPreset(433.920, 2.0, f_key))
+                            f_key, BandPreset(433.920, 2.0, f_key)
+                        )
 
     return kb
 
@@ -138,10 +155,20 @@ def _read_toml() -> dict[str, Any]:
 
 def _apply_section(kb: KeyBindings, section: dict[str, Any]) -> None:
     str_list_fields = {
-        "tune_right", "tune_left", "span_up", "span_down",
-        "ref_up", "ref_down", "toggle_peak", "toggle_avg",
-        "clear_buffer", "marker_1", "marker_2",
-        "cycle_gain", "export_frame", "quit",
+        "tune_right",
+        "tune_left",
+        "span_up",
+        "span_down",
+        "ref_up",
+        "ref_down",
+        "toggle_peak",
+        "toggle_avg",
+        "clear_buffer",
+        "marker_1",
+        "marker_2",
+        "cycle_gain",
+        "export_frame",
+        "quit",
     }
     for key, val in section.items():
         if key in str_list_fields and isinstance(val, list):

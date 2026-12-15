@@ -36,8 +36,7 @@ def _safe_register(
         console = getattr(sentinel, "console", None)
         if console:
             console.print(
-                f"[dim][+] Firmado en custodia: {path.name} "
-                f"({artifact_type})[/dim]"
+                f"[dim][+] Firmado en custodia: {path.name} " f"({artifact_type})[/dim]"
             )
         return True
 

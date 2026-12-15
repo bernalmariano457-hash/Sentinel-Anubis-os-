@@ -30,6 +30,7 @@ try:
     from scapy.all import Dot11, Dot11Elt
     from scapy.all import sniff as scapy_sniff
     from scapy.layers.inet import IP as ScapyIP
+
     _SCAPY_OK = True
 except ImportError:
     _SCAPY_OK = False
@@ -37,6 +38,7 @@ except ImportError:
 
 try:
     import geoip2.database
+
     _GEOIP2_OK = True
 except ImportError:
     _GEOIP2_OK = False
@@ -80,16 +82,15 @@ WORLD_MAP = [
 
 @dataclass
 class Dispositivo:
-    mac:            str
-    ssid:           str = "Oculto"
-    vendor:         str = "Desconocido"
-    rssi:           int = -90
-    angle:          float = field(
-        default_factory=lambda: random.uniform(0, 2 * math.pi))
-    first_seen:     float = field(default_factory=time.time)
-    last_seen:      float = field(default_factory=time.time)
-    paquetes:       int = 0
-    mac_aleatoria:  bool = False
+    mac: str
+    ssid: str = "Oculto"
+    vendor: str = "Desconocido"
+    rssi: int = -90
+    angle: float = field(default_factory=lambda: random.uniform(0, 2 * math.pi))
+    first_seen: float = field(default_factory=time.time)
+    last_seen: float = field(default_factory=time.time)
+    paquetes: int = 0
+    mac_aleatoria: bool = False
 
     @property
     def activo(self) -> bool:
@@ -107,8 +108,12 @@ class Dispositivo:
 
     @property
     def color_amenaza(self) -> str:
-        return {"CRITICO": "red", "ALTO": "yellow",
-                "MEDIO": "cyan", "BAJO": "dim green"}[self.nivel_amenaza]
+        return {
+            "CRITICO": "red",
+            "ALTO": "yellow",
+            "MEDIO": "cyan",
+            "BAJO": "dim green",
+        }[self.nivel_amenaza]
 
     @property
     def distancia_visual(self) -> int:
@@ -117,15 +122,15 @@ class Dispositivo:
 
 @dataclass
 class GeoIP:
-    ip:     str
+    ip: str
     ciudad: str = "Desconocida"
-    pais:   str = "??"
-    lat:    float = 0.0
-    lon:    float = 0.0
-    org:    str = ""
-    isp:    str = ""
-    tipo:   str = "active"
-    ts:     float = field(default_factory=time.time)
+    pais: str = "??"
+    lat: float = 0.0
+    lon: float = 0.0
+    org: str = ""
+    isp: str = ""
+    tipo: str = "active"
+    ts: float = field(default_factory=time.time)
 
     @property
     def expirado(self) -> bool:
@@ -133,15 +138,31 @@ class GeoIP:
 
 
 OUI: dict[str, str] = {
-    "8C:64:A2": "Apple",        "3C:D9:2B": "Apple",      "00:17:F2": "Apple",
-    "58:CB:52": "Samsung",      "90:7A:58": "Samsung",     "B0:72:BF": "Samsung",
-    "D8:24:BD": "Huawei",       "00:E0:FC": "Huawei",      "6C:4B:90": "Huawei",
-    "64:16:7F": "Intel",        "48:51:B7": "Intel",       "A4:C3:F0": "Intel",
-    "00:0C:29": "VMware",       "08:00:27": "VirtualBox",
-    "B8:27:EB": "Raspberry Pi", "DC:A6:32": "Raspberry Pi 4", "E4:5F:01": "Raspberry Pi 5",
-    "00:50:56": "VMware ESXi",  "18:60:24": "Cisco",       "00:1A:A0": "Dell",
-    "FC:EC:DA": "Xiaomi",       "64:09:80": "Xiaomi",      "F4:60:E2": "Motorola",
-    "78:02:F8": "OnePlus",      "AC:37:43": "HTC",
+    "8C:64:A2": "Apple",
+    "3C:D9:2B": "Apple",
+    "00:17:F2": "Apple",
+    "58:CB:52": "Samsung",
+    "90:7A:58": "Samsung",
+    "B0:72:BF": "Samsung",
+    "D8:24:BD": "Huawei",
+    "00:E0:FC": "Huawei",
+    "6C:4B:90": "Huawei",
+    "64:16:7F": "Intel",
+    "48:51:B7": "Intel",
+    "A4:C3:F0": "Intel",
+    "00:0C:29": "VMware",
+    "08:00:27": "VirtualBox",
+    "B8:27:EB": "Raspberry Pi",
+    "DC:A6:32": "Raspberry Pi 4",
+    "E4:5F:01": "Raspberry Pi 5",
+    "00:50:56": "VMware ESXi",
+    "18:60:24": "Cisco",
+    "00:1A:A0": "Dell",
+    "FC:EC:DA": "Xiaomi",
+    "64:09:80": "Xiaomi",
+    "F4:60:E2": "Motorola",
+    "78:02:F8": "OnePlus",
+    "AC:37:43": "HTC",
 }
 
 
@@ -159,8 +180,7 @@ class TokenBucket:
             with self._lock:
                 now = time.monotonic()
                 self._tokens = min(
-                    self._capacity,
-                    self._tokens + (now - self._ts) * self._rate
+                    self._capacity, self._tokens + (now - self._ts) * self._rate
                 )
                 self._ts = now
                 if self._tokens >= 1:
@@ -176,7 +196,7 @@ class GeoLocalizador:
     _API = "https://ip-api.com/json/{ip}?fields=status,city,country,countryCode,lat,lon,org,isp,query"
 
     def __init__(self, mmdb_path: str | None = None):
-        self._cache:  dict[str, GeoIP] = {}
+        self._cache: dict[str, GeoIP] = {}
         self._lock = threading.Lock()
         self._bucket = TokenBucket(rate=45, per=60.0)
 
@@ -194,9 +214,14 @@ class GeoLocalizador:
 
         try:
             addr = ipaddress.ip_address(ip)
-            return not (addr.is_private or addr.is_loopback or
-                        addr.is_reserved or addr.is_multicast or
-                        addr.is_unspecified or addr.is_link_local)
+            return not (
+                addr.is_private
+                or addr.is_loopback
+                or addr.is_reserved
+                or addr.is_multicast
+                or addr.is_unspecified
+                or addr.is_link_local
+            )
         except ValueError:
             return False
 
@@ -260,8 +285,18 @@ class GeoLocalizador:
 
     @staticmethod
     def _clasificar(org: str) -> str:
-        sospechosos = ["hosting", "vps", "vpn", "tor", "proxy",
-                       "digitalocean", "linode", "vultr", "ovh", "hetzner"]
+        sospechosos = [
+            "hosting",
+            "vps",
+            "vpn",
+            "tor",
+            "proxy",
+            "digitalocean",
+            "linode",
+            "vultr",
+            "ovh",
+            "hetzner",
+        ]
         if any(s in org.lower() for s in sospechosos):
             return "warn"
         return "active"
@@ -276,8 +311,7 @@ def _beep(n: int = 1) -> None:
     for _ in range(n):
         try:
             if os.system("which paplay > /dev/null 2>&1") == 0:
-                os.system(
-                    "paplay /usr/share/sounds/freedesktop/stereo/bell.oga &")
+                os.system("paplay /usr/share/sounds/freedesktop/stereo/bell.oga &")
             else:
                 print("\a", end="", flush=True)
         except Exception:
@@ -286,8 +320,9 @@ def _beep(n: int = 1) -> None:
 
 class ExportadorSesion:
     @staticmethod
-    def exportar(targets: dict[str, Dispositivo],
-                 geo_cache: dict[str, GeoIP]) -> tuple[Path, Path]:
+    def exportar(
+        targets: dict[str, Dispositivo], geo_cache: dict[str, GeoIP]
+    ) -> tuple[Path, Path]:
         ts = datetime.now(tz=UTC).strftime("%Y%m%dT%H%M%SZ")
         base = Path(f"sentinel_sesion_{ts}")
 
@@ -295,29 +330,29 @@ class ExportadorSesion:
             "timestamp": ts,
             "dispositivos": [
                 {
-                    "mac":           d.mac,
-                    "ssid":          d.ssid,
-                    "vendor":        d.vendor,
-                    "rssi":          d.rssi,
-                    "nivel":         d.nivel_amenaza,
+                    "mac": d.mac,
+                    "ssid": d.ssid,
+                    "vendor": d.vendor,
+                    "rssi": d.rssi,
+                    "nivel": d.nivel_amenaza,
                     "mac_aleatoria": d.mac_aleatoria,
-                    "paquetes":      d.paquetes,
-                    "first_seen":    d.first_seen,
-                    "last_seen":     d.last_seen,
+                    "paquetes": d.paquetes,
+                    "first_seen": d.first_seen,
+                    "last_seen": d.last_seen,
                 }
                 for d in targets.values()
             ],
             "geoips": [
                 {
-                    "ip":     g.ip,
+                    "ip": g.ip,
                     "ciudad": g.ciudad,
-                    "pais":   g.pais,
-                    "lat":    g.lat,
-                    "lon":    g.lon,
-                    "org":    g.org,
-                    "isp":    g.isp,
-                    "tipo":   g.tipo,
-                    "ts":     g.ts,
+                    "pais": g.pais,
+                    "lat": g.lat,
+                    "lon": g.lon,
+                    "org": g.org,
+                    "isp": g.isp,
+                    "tipo": g.tipo,
+                    "ts": g.ts,
                 }
                 for g in geo_cache.values()
             ],
@@ -329,17 +364,33 @@ class ExportadorSesion:
         with csv_path.open("w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(
                 f,
-                fieldnames=["mac", "ssid", "vendor", "rssi", "nivel",
-                            "mac_aleatoria", "paquetes", "first_seen", "last_seen"]
+                fieldnames=[
+                    "mac",
+                    "ssid",
+                    "vendor",
+                    "rssi",
+                    "nivel",
+                    "mac_aleatoria",
+                    "paquetes",
+                    "first_seen",
+                    "last_seen",
+                ],
             )
             w.writeheader()
             for d in targets.values():
-                w.writerow({
-                    "mac": d.mac, "ssid": d.ssid, "vendor": d.vendor,
-                    "rssi": d.rssi, "nivel": d.nivel_amenaza,
-                    "mac_aleatoria": d.mac_aleatoria, "paquetes": d.paquetes,
-                    "first_seen": d.first_seen, "last_seen": d.last_seen,
-                })
+                w.writerow(
+                    {
+                        "mac": d.mac,
+                        "ssid": d.ssid,
+                        "vendor": d.vendor,
+                        "rssi": d.rssi,
+                        "nivel": d.nivel_amenaza,
+                        "mac_aleatoria": d.mac_aleatoria,
+                        "paquetes": d.paquetes,
+                        "first_seen": d.first_seen,
+                        "last_seen": d.last_seen,
+                    }
+                )
 
         return json_path, csv_path
 
@@ -380,15 +431,17 @@ class _BrailleCanvas:
                 self._lvl[cy][cx] = lvl
                 self._sty[cy][cx] = style
 
-    def line(self, x0: float, y0: float, x1: float, y1: float,
-             lvl: int, style: str) -> None:
+    def line(
+        self, x0: float, y0: float, x1: float, y1: float, lvl: int, style: str
+    ) -> None:
         n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
         for i in range(n + 1):
             t = i / n
             self.plot(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, lvl, style)
 
-    def circle(self, cx: float, cy: float, r: float, lvl: int, style: str,
-               every: int = 1) -> None:
+    def circle(
+        self, cx: float, cy: float, r: float, lvl: int, style: str, every: int = 1
+    ) -> None:
         if r < 1:
             self.plot(cx, cy, lvl, style)
             return
@@ -406,23 +459,31 @@ class _BrailleCanvas:
     def cells(self) -> list[list[list[str]]]:
         out: list[list[list[str]]] = []
         for y in range(self.rows):
-            out.append([
-                [chr(_BRAILLE_BASE + self._bits[y][x]) if self._bits[y][x] else " ",
-                 self._sty[y][x]]
-                for x in range(self.cols)
-            ])
+            out.append(
+                [
+                    [
+                        (
+                            chr(_BRAILLE_BASE + self._bits[y][x])
+                            if self._bits[y][x]
+                            else " "
+                        ),
+                        self._sty[y][x],
+                    ]
+                    for x in range(self.cols)
+                ]
+            )
         return out
 
 
 class _RadarView:
 
-    def __init__(self, owner: RenderRadar,
-                 activos: dict[str, Dispositivo]) -> None:
+    def __init__(self, owner: RenderRadar, activos: dict[str, Dispositivo]) -> None:
         self._o = owner
         self._activos = activos
 
-    def __rich_console__(self, console: Console,
-                         options: ConsoleOptions) -> RenderResult:
+    def __rich_console__(
+        self, console: Console, options: ConsoleOptions
+    ) -> RenderResult:
         width = options.max_width
         rows = max(8, options.height or max(10, console.size.height - 4))
         canvas_cols = min(rows * 2, width)
@@ -447,7 +508,11 @@ class _RadarView:
 class RenderRadar:
 
     SIMBOLO: ClassVar[dict[str, str]] = {
-        "CRITICO": "◉", "ALTO": "●", "MEDIO": "○", "BAJO": "·"}
+        "CRITICO": "◉",
+        "ALTO": "●",
+        "MEDIO": "○",
+        "BAJO": "·",
+    }
 
     def __init__(self, radius: int = RADAR_RADIUS):
         self.radius = radius
@@ -460,8 +525,7 @@ class RenderRadar:
     def _angulo_barrido() -> float:
         return (time.monotonic() % _SWEEP_PERIODO) / _SWEEP_PERIODO * 2 * math.pi
 
-    def _dibujar(self, cols: int, rows: int,
-                 activos: dict[str, Dispositivo]) -> Text:
+    def _dibujar(self, cols: int, rows: int, activos: dict[str, Dispositivo]) -> Text:
         cv = _BrailleCanvas(cols, rows)
         cx, cy = cv.w / 2, cv.h / 2
         R = min(cv.w, cv.h) / 2 - 2
@@ -476,8 +540,14 @@ class RenderRadar:
         cv.line(cx, cy - R, cx, cy + R, 1, _C_GRID)
         for deg in range(0, 360, 30):
             a = math.radians(deg)
-            cv.line(cx + (R - 4) * math.cos(a), cy + (R - 4) * math.sin(a),
-                    cx + R * math.cos(a), cy + R * math.sin(a), 1, _C_GRID_OUT)
+            cv.line(
+                cx + (R - 4) * math.cos(a),
+                cy + (R - 4) * math.sin(a),
+                cx + R * math.cos(a),
+                cy + R * math.sin(a),
+                1,
+                _C_GRID_OUT,
+            )
 
         for k in range(24):
             a = sweep - k * 0.03
@@ -491,8 +561,7 @@ class RenderRadar:
                 lvl, sty = 3, _C_TRAIL[2]
             else:
                 lvl, sty = 2, _C_TRAIL[3]
-            cv.line(cx, cy, cx + R * math.cos(a),
-                    cy + R * math.sin(a), lvl, sty)
+            cv.line(cx, cy, cx + R * math.cos(a), cy + R * math.sin(a), lvl, sty)
 
         # Dispositivos: brillan al pasar el barrido y se apagan después.
         blips: list[tuple[Dispositivo, float, float]] = []
@@ -502,10 +571,14 @@ class RenderRadar:
             by = cy + dist * math.sin(dev.angle)
             nivel = dev.nivel_amenaza
             color = _C_NIVEL[nivel]
-            edad = ((sweep - dev.angle) % (2 * math.pi)) / \
-                (2 * math.pi) * _SWEEP_PERIODO
-            estilo = f"bold {color}" if edad < 1.2 else (
-                color if edad < 2.6 else f"dim {color}")
+            edad = (
+                ((sweep - dev.angle) % (2 * math.pi)) / (2 * math.pi) * _SWEEP_PERIODO
+            )
+            estilo = (
+                f"bold {color}"
+                if edad < 1.2
+                else (color if edad < 2.6 else f"dim {color}")
+            )
             cv.disk(bx, by, 3 if nivel == "CRITICO" else 2, 8, estilo)
             if edad < 0.9:
                 cv.circle(bx, by, 5 + edad / 0.9 * 6, 7, color)
@@ -529,15 +602,15 @@ class RenderRadar:
 
         for f in fracs:
             rssi = -round(25 + 4 * self.radius * f)
-            poner(int((cy - R * f) // 4), int(cx // 2) +
-                  1, str(rssi), _C_RING_LABEL)
+            poner(int((cy - R * f) // 4), int(cx // 2) + 1, str(rssi), _C_RING_LABEL)
 
         cercanos = sorted(
             (b for b in blips if b[0].nivel_amenaza in ("CRITICO", "ALTO")),
-            key=lambda b: b[0].rssi, reverse=True)[:4]
+            key=lambda b: b[0].rssi,
+            reverse=True,
+        )[:4]
         for dev, bx, by in cercanos:
-            nombre = dev.ssid if dev.ssid not in (
-                "", "Oculto") else dev.mac[-8:]
+            nombre = dev.ssid if dev.ssid not in ("", "Oculto") else dev.mac[-8:]
             nombre = nombre[:12]
             fila, col = int(by // 4), int(bx // 2)
             sty = f"bold {_C_NIVEL[dev.nivel_amenaza]}"
@@ -562,14 +635,19 @@ class RenderRadar:
         return txt
 
     def _tabla_lateral(self, activos: dict[str, Dispositivo], max_filas: int) -> Table:
-        tb = Table(box=box.SIMPLE_HEAD, header_style="bold green",
-                   show_edge=False, expand=True, padding=(0, 1))
+        tb = Table(
+            box=box.SIMPLE_HEAD,
+            header_style="bold green",
+            show_edge=False,
+            expand=True,
+            padding=(0, 1),
+        )
         tb.add_column("", width=1, no_wrap=True)
         tb.add_column("SSID", ratio=1, no_wrap=True, overflow="ellipsis")
         tb.add_column("MAC", no_wrap=True, style="dim")
         tb.add_column("dBm", justify="right", no_wrap=True)
         orden = sorted(activos.values(), key=lambda d: d.rssi, reverse=True)
-        for dev in orden[:max(1, max_filas)]:
+        for dev in orden[: max(1, max_filas)]:
             color = _C_NIVEL[dev.nivel_amenaza]
             tb.add_row(
                 Text(self.SIMBOLO[dev.nivel_amenaza], style=f"bold {color}"),
@@ -578,8 +656,7 @@ class RenderRadar:
                 Text(str(dev.rssi), style=color),
             )
         if len(orden) > max_filas:
-            tb.add_row(
-                "", Text(f"+{len(orden) - max_filas} más…", style="dim"), "", "")
+            tb.add_row("", Text(f"+{len(orden) - max_filas} más…", style="dim"), "", "")
         if not orden:
             tb.add_row("", Text("sin señales…", style="dim"), "", "")
         return tb
@@ -587,10 +664,13 @@ class RenderRadar:
     def _leyenda(self) -> Text:
         t = Text()
         t.append("\n")
-        for nivel, rango in (("CRITICO", "> -45"), ("ALTO", "> -60"),
-                             ("MEDIO", "> -75"), ("BAJO", "resto")):
-            t.append(f" {self.SIMBOLO[nivel]} ",
-                     style=f"bold {_C_NIVEL[nivel]}")
+        for nivel, rango in (
+            ("CRITICO", "> -45"),
+            ("ALTO", "> -60"),
+            ("MEDIO", "> -75"),
+            ("BAJO", "resto"),
+        ):
+            t.append(f" {self.SIMBOLO[nivel]} ", style=f"bold {_C_NIVEL[nivel]}")
             t.append(f"{nivel.lower():<8}", style=_C_NIVEL[nivel])
             t.append(f"{rango}\n", style="dim")
         t.append(" anillos = dBm aprox.", style="dim")
@@ -598,8 +678,7 @@ class RenderRadar:
 
     def render(self, targets: dict[str, Dispositivo]) -> Panel:
         activos = {m: d for m, d in targets.items() if d.activo}
-        n_criticos = sum(1 for d in activos.values()
-                         if d.nivel_amenaza == "CRITICO")
+        n_criticos = sum(1 for d in activos.values() if d.nivel_amenaza == "CRITICO")
         sub = f"nodos: [green]{len(activos)}[/green]  críticos: [red]{n_criticos}[/red]"
         return Panel(
             _RadarView(self, activos),
@@ -612,10 +691,12 @@ class RenderRadar:
 
 class RenderMapa:
 
-    SIMBOLO_TIPO: ClassVar[dict[str, str]] = {
-        "active": "●", "warn": "◆", "danger": "◉"}
+    SIMBOLO_TIPO: ClassVar[dict[str, str]] = {"active": "●", "warn": "◆", "danger": "◉"}
     COLOR_TIPO: ClassVar[dict[str, str]] = {
-        "active": "green", "warn": "yellow", "danger": "red"}
+        "active": "green",
+        "warn": "yellow",
+        "danger": "red",
+    }
 
     def __init__(self, ancho: int = MAP_ANCHO, alto: int = MAP_ALTO):
         self.ancho = ancho
@@ -629,8 +710,9 @@ class RenderMapa:
         return x, y
 
     def render(self, geo_cache: dict[str, GeoIP]) -> Panel:
-        mapa = [list(row.ljust(self.ancho)[:self.ancho])
-                for row in WORLD_MAP[:self.alto]]
+        mapa = [
+            list(row.ljust(self.ancho)[: self.ancho]) for row in WORLD_MAP[: self.alto]
+        ]
 
         marcadores: list[tuple[int, int, GeoIP]] = []
         for geo in geo_cache.values():
@@ -645,7 +727,8 @@ class RenderMapa:
             col_idx = 0
             while col_idx < len(row):
                 marcador = next(
-                    (m for m in marcadores if m[0] == col_idx and m[1] == row_idx), None)
+                    (m for m in marcadores if m[0] == col_idx and m[1] == row_idx), None
+                )
                 if marcador:
                     _, _, geo = marcador
                     sym = self.SIMBOLO_TIPO.get(geo.tipo, "●")
@@ -681,28 +764,32 @@ class RenderTablaDispositivos:
 
     def render(self, targets: dict[str, Dispositivo]) -> Panel:
         tabla = Table(
-            box=box.SIMPLE_HEAD, header_style="bold green",
-            show_edge=False, expand=True,
+            box=box.SIMPLE_HEAD,
+            header_style="bold green",
+            show_edge=False,
+            expand=True,
         )
-        tabla.add_column("MAC",    style="dim green",
-                         min_width=17, no_wrap=True)
-        tabla.add_column("SSID",   style="green",     min_width=14)
-        tabla.add_column("Vendor", style="cyan",      min_width=12)
-        tabla.add_column("dBm",    justify="right",   min_width=5)
-        tabla.add_column("Nivel",  min_width=8)
-        tabla.add_column("Rand",   justify="center",  min_width=4)
-        tabla.add_column("Pkts",   justify="right",   min_width=4)
+        tabla.add_column("MAC", style="dim green", min_width=17, no_wrap=True)
+        tabla.add_column("SSID", style="green", min_width=14)
+        tabla.add_column("Vendor", style="cyan", min_width=12)
+        tabla.add_column("dBm", justify="right", min_width=5)
+        tabla.add_column("Nivel", min_width=8)
+        tabla.add_column("Rand", justify="center", min_width=4)
+        tabla.add_column("Pkts", justify="right", min_width=4)
 
         activos = sorted(
             [d for d in targets.values() if d.activo],
-            key=lambda d: d.rssi, reverse=True
+            key=lambda d: d.rssi,
+            reverse=True,
         )
         for dev in activos[:20]:
             nivel_txt = Text()
-            nivel_txt.append(dev.nivel_amenaza,
-                             style=f"bold {dev.color_amenaza}")
-            rand_txt = Text("R", style="bold magenta") if dev.mac_aleatoria else Text(
-                "-", style="dim")
+            nivel_txt.append(dev.nivel_amenaza, style=f"bold {dev.color_amenaza}")
+            rand_txt = (
+                Text("R", style="bold magenta")
+                if dev.mac_aleatoria
+                else Text("-", style="dim")
+            )
             tabla.add_row(
                 dev.mac,
                 dev.ssid[:14],
@@ -726,15 +813,16 @@ class RenderTablaGeo:
 
     def render(self, geo_cache: dict[str, GeoIP]) -> Panel:
         tabla = Table(
-            box=box.SIMPLE_HEAD, header_style="bold green",
-            show_edge=False, expand=True,
+            box=box.SIMPLE_HEAD,
+            header_style="bold green",
+            show_edge=False,
+            expand=True,
         )
-        tabla.add_column("IP",     style="dim green",
-                         min_width=15, no_wrap=True)
-        tabla.add_column("Ciudad", style="green",     min_width=12)
-        tabla.add_column("País",   min_width=4)
-        tabla.add_column("Org",    style="dim",       min_width=16)
-        tabla.add_column("Tipo",   min_width=8)
+        tabla.add_column("IP", style="dim green", min_width=15, no_wrap=True)
+        tabla.add_column("Ciudad", style="green", min_width=12)
+        tabla.add_column("País", min_width=4)
+        tabla.add_column("Org", style="dim", min_width=16)
+        tabla.add_column("Tipo", min_width=8)
 
         for geo in sorted(geo_cache.values(), key=lambda g: g.ts, reverse=True)[:15]:
             color = RenderMapa.COLOR_TIPO.get(geo.tipo, "green")
@@ -764,11 +852,16 @@ class RenderLog:
         self._lock = threading.Lock()
 
     def agregar(self, msg: str, nivel: str = "INFO") -> None:
-        color = {"INFO": "green", "WARN": "yellow", "DANGER": "red",
-                 "GEO": "cyan", "DEBUG": "dim"}.get(nivel, "white")
+        color = {
+            "INFO": "green",
+            "WARN": "yellow",
+            "DANGER": "red",
+            "GEO": "cyan",
+            "DEBUG": "dim",
+        }.get(nivel, "white")
         ts = datetime.now(tz=UTC).strftime("%H:%M:%S")
         line = Text()
-        line.append(ts,  style="dim green")
+        line.append(ts, style="dim green")
         line.append(" ")
         line.append(f"[{nivel:<6}]", style=color)
         line.append(" ")
@@ -778,9 +871,11 @@ class RenderLog:
 
     def render(self) -> Panel:
         with self._lock:
-            contenido = (Text("\n").join(self._lineas)
-                         if self._lineas
-                         else Text("[dim]Esperando eventos...[/dim]"))
+            contenido = (
+                Text("\n").join(self._lineas)
+                if self._lineas
+                else Text("[dim]Esperando eventos...[/dim]")
+            )
         return Panel(
             contenido,
             title="[bold green]◈ EVENTOS  [dim](E → exportar sesión)[/dim][/bold green]",
@@ -803,7 +898,7 @@ class RadarSentinel:
         self.modo = modo
         self.beep = beep
 
-        self._targets:  dict[str, Dispositivo] = {}
+        self._targets: dict[str, Dispositivo] = {}
         self.targets = self._targets
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -838,9 +933,9 @@ class RadarSentinel:
         with self._lock:
             if mac not in self._targets:
                 dev = Dispositivo(
-                    mac=mac, ssid=ssid,
-                    vendor=self._vendor(
-                        mac) if not es_rand else "MAC aleatorizada",
+                    mac=mac,
+                    ssid=ssid,
+                    vendor=self._vendor(mac) if not es_rand else "MAC aleatorizada",
                     rssi=rssi,
                     mac_aleatoria=es_rand,
                 )
@@ -852,8 +947,7 @@ class RadarSentinel:
                     nivel_log,
                 )
                 if self.beep and dev.nivel_amenaza == "CRITICO":
-                    threading.Thread(target=_beep, args=(2,),
-                                     daemon=True).start()
+                    threading.Thread(target=_beep, args=(2,), daemon=True).start()
             else:
                 self._targets[mac].rssi = rssi
                 self._targets[mac].last_seen = time.time()
@@ -886,33 +980,39 @@ class RadarSentinel:
                     if geo:
                         nivel = "DANGER" if geo.tipo == "danger" else "GEO"
                         self._log.agregar(
-                            f"IP: {src_ip} → {geo.ciudad}, {geo.pais}", nivel)
+                            f"IP: {src_ip} → {geo.ciudad}, {geo.pais}", nivel
+                        )
                         # NUEVA: beep en IP peligrosa
                         if self.beep and geo.tipo == "danger":
-                            threading.Thread(target=_beep, args=(
-                                3,), daemon=True).start()
+                            threading.Thread(
+                                target=_beep, args=(3,), daemon=True
+                            ).start()
         except Exception:
             pass
 
     def _demo_worker(self) -> None:
         macs_demo = [
             ("AA:BB:CC:DD:EE:01", "8C:64:A2", "iPhone_de_Casa", -45),
-            ("AA:BB:CC:DD:EE:02", "58:CB:52", "Galaxy_S24",      -62),
-            ("AA:BB:CC:DD:EE:03", "D8:24:BD", "Router_Huawei",   -38),
-            ("AA:BB:CC:DD:EE:04", "B8:27:EB", "RaspberryPi-AP",  -71),
-            ("AA:BB:CC:DD:EE:05", "64:16:7F", "IntelNUC",        -55),
-            ("AA:BB:CC:DD:EE:06", "FC:EC:DA", "Xiaomi_TV",       -80),
-            ("02:AB:CD:EF:01:23", "02:AB:CD", "iPhone_rand",     -67),
+            ("AA:BB:CC:DD:EE:02", "58:CB:52", "Galaxy_S24", -62),
+            ("AA:BB:CC:DD:EE:03", "D8:24:BD", "Router_Huawei", -38),
+            ("AA:BB:CC:DD:EE:04", "B8:27:EB", "RaspberryPi-AP", -71),
+            ("AA:BB:CC:DD:EE:05", "64:16:7F", "IntelNUC", -55),
+            ("AA:BB:CC:DD:EE:06", "FC:EC:DA", "Xiaomi_TV", -80),
+            ("02:AB:CD:EF:01:23", "02:AB:CD", "iPhone_rand", -67),
         ]
         ips_demo = [
-            "8.8.8.8", "1.1.1.1", "45.33.32.156", "104.21.14.9",
-            "185.220.101.4", "23.185.0.1", "198.51.100.7",
+            "8.8.8.8",
+            "1.1.1.1",
+            "45.33.32.156",
+            "104.21.14.9",
+            "185.220.101.4",
+            "23.185.0.1",
+            "198.51.100.7",
         ]
         self._log.agregar("Modo DEMO activo — sin hardware real", "WARN")
         idx = 0
         while not self._stop.is_set():
-            mac_completa, oui, ssid, base_rssi = macs_demo[idx % len(
-                macs_demo)]
+            mac_completa, oui, ssid, base_rssi = macs_demo[idx % len(macs_demo)]
             rssi = base_rssi + random.randint(-5, 5)
             mac = f"{oui}:{mac_completa[-8:]}"
             self._registrar(mac, rssi, ssid)
@@ -939,12 +1039,12 @@ class RadarSentinel:
             time.sleep(10)
             with self._lock:
                 antes = len(self._targets)
-                self._targets = {m: d for m,
-                                 d in self._targets.items() if d.activo}
+                self._targets = {m: d for m, d in self._targets.items() if d.activo}
                 eliminados = antes - len(self._targets)
             if eliminados:
                 self._log.agregar(
-                    f"Purgados {eliminados} dispositivos inactivos", "DEBUG")
+                    f"Purgados {eliminados} dispositivos inactivos", "DEBUG"
+                )
 
     def _build_layout(self) -> Layout:
         layout = Layout()
@@ -956,18 +1056,18 @@ class RadarSentinel:
 
         if self.modo == "radar":
             layout["main"].split_row(
-                Layout(name="radar",      ratio=2),
+                Layout(name="radar", ratio=2),
                 Layout(name="tabla_disp", ratio=3),
             )
         elif self.modo == "mapa":
             layout["main"].split_row(
-                Layout(name="mapa",      ratio=2),
+                Layout(name="mapa", ratio=2),
                 Layout(name="tabla_geo", ratio=3),
             )
         else:
             layout["main"].split_row(
                 Layout(name="izquierda", ratio=2),
-                Layout(name="derecha",   ratio=3),
+                Layout(name="derecha", ratio=3),
             )
             layout["izquierda"].split_column(
                 Layout(name="radar"),
@@ -981,7 +1081,11 @@ class RadarSentinel:
 
     def _render_header(self) -> Panel:
         ts = datetime.now(tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-        modo = "[yellow]DEMO[/yellow]" if self.demo_mode else f"[green]{self.interface}[/green]"
+        modo = (
+            "[yellow]DEMO[/yellow]"
+            if self.demo_mode
+            else f"[green]{self.interface}[/green]"
+        )
         with self._lock:
             n = len(self._targets)
         txt = Text()
@@ -1021,14 +1125,13 @@ class RadarSentinel:
         g_snap = self._geo.cache
         try:
             jpath, cpath = self._exportador.exportar(t_snap, g_snap)
-            self._log.agregar(
-                f"Exportado → {jpath.name}  {cpath.name}", "INFO")
+            self._log.agregar(f"Exportado → {jpath.name}  {cpath.name}", "INFO")
 
             sentinel = getattr(self, "sentinel", None)
             if sentinel:
                 from core.evidence_hooks import firmar_archivos_radar
-                firmar_archivos_radar(
-                    sentinel, jpath, cpath, len(t_snap), len(g_snap))
+
+                firmar_archivos_radar(sentinel, jpath, cpath, len(t_snap), len(g_snap))
 
         except Exception as e:
             self._log.agregar(f"Error al exportar: {e}", "DANGER")
@@ -1038,7 +1141,7 @@ class RadarSentinel:
         layout = self._build_layout()
 
         if self.demo_mode:
-            threading.Thread(target=self._demo_worker,    daemon=True).start()
+            threading.Thread(target=self._demo_worker, daemon=True).start()
         else:
             threading.Thread(target=self._sniffer_worker, daemon=True).start()
         threading.Thread(target=self._purge_worker, daemon=True).start()
@@ -1055,15 +1158,13 @@ class RadarSentinel:
 
                     if self._export_flag.is_set():
                         self._export_flag.clear()
-                        threading.Thread(
-                            target=self._do_export, daemon=True).start()
+                        threading.Thread(target=self._do_export, daemon=True).start()
 
                     time.sleep(0.25)
 
         except KeyboardInterrupt:
             self._stop.set()
-            console.print(
-                "\n[bold green][ RadarSentinel detenido ][/bold green]")
+            console.print("\n[bold green][ RadarSentinel detenido ][/bold green]")
 
     def render_radar(self) -> Panel:
         with self._lock:
@@ -1086,19 +1187,24 @@ class RadarSentinel:
 
 
 def _parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(
-        description="RadarSentinel — Radar Wi-Fi + Mapa GeoIP"
+    p = argparse.ArgumentParser(description="RadarSentinel — Radar Wi-Fi + Mapa GeoIP")
+    p.add_argument("--iface", default="wlan0mon", help="Interfaz en modo monitor")
+    p.add_argument("--demo", action="store_true", help="Modo demo (sin hardware)")
+    p.add_argument(
+        "--modo",
+        choices=["radar", "mapa", "dual"],
+        default="dual",
+        help="Modo de visualización",
     )
-    p.add_argument("--iface",  default="wlan0mon",
-                   help="Interfaz en modo monitor")
-    p.add_argument("--demo",   action="store_true",
-                   help="Modo demo (sin hardware)")
-    p.add_argument("--modo",   choices=["radar", "mapa", "dual"], default="dual",
-                   help="Modo de visualización")
-    p.add_argument("--beep",   action="store_true",
-                   help="Alertas sonoras al detectar CRÍTICO/danger")
-    p.add_argument("--mmdb",   default=None, metavar="RUTA",
-                   help="Ruta al archivo GeoLite2-City.mmdb (geo local, sin red)")
+    p.add_argument(
+        "--beep", action="store_true", help="Alertas sonoras al detectar CRÍTICO/danger"
+    )
+    p.add_argument(
+        "--mmdb",
+        default=None,
+        metavar="RUTA",
+        help="Ruta al archivo GeoLite2-City.mmdb (geo local, sin red)",
+    )
     return p.parse_args()
 
 

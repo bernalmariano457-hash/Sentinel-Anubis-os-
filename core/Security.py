@@ -77,7 +77,8 @@ class SecurityModule:
         except OSError as e:
             log.error(f"No se pudo guardar la clave maestra: {e}")
             raise RuntimeError(
-                "Error crítico: no se puede guardar la clave de cifrado.") from e
+                "Error crítico: no se puede guardar la clave de cifrado."
+            ) from e
         self._fernet = Fernet(clave)
         self._aead_key = self._derivar_aead_key(clave)
 
@@ -89,7 +90,8 @@ class SecurityModule:
         except (OSError, ValueError) as e:
             log.error(f"No se pudo cargar la clave desde {ruta}: {e}")
             raise RuntimeError(
-                f"Clave de cifrado inválida o inaccesible: {ruta}") from e
+                f"Clave de cifrado inválida o inaccesible: {ruta}"
+            ) from e
 
     @staticmethod
     def _aplicar_permisos(ruta: Path) -> None:
@@ -97,8 +99,7 @@ class SecurityModule:
             try:
                 ruta.chmod(0o600)
             except OSError as e:
-                log.warning(
-                    f"No se pudieron establecer permisos en {ruta}: {e}")
+                log.warning(f"No se pudieron establecer permisos en {ruta}: {e}")
 
     def encriptar_archivo(self, ruta: str | Path) -> bool:
         archivo = Path(ruta)
@@ -151,7 +152,7 @@ class SecurityModule:
         viejo (Fernet) — detectado automáticamente, sin pedir nada al que
         llama."""
         if datos_cifrados.startswith(_MAGIC):
-            resto = datos_cifrados[len(_MAGIC):]
+            resto = datos_cifrados[len(_MAGIC) :]
             nonce, ciphertext = resto[:_NONCE_LEN], resto[_NONCE_LEN:]
             try:
                 return AESGCM(self._aead_key).decrypt(nonce, ciphertext, _AAD)
@@ -187,7 +188,7 @@ class SecurityModule:
 
         def _descifrar_con_clave_antigua(datos: bytes) -> bytes:
             if datos.startswith(_MAGIC):
-                resto = datos[len(_MAGIC):]
+                resto = datos[len(_MAGIC) :]
                 nonce, ciphertext = resto[:_NONCE_LEN], resto[_NONCE_LEN:]
                 return AESGCM(aead_antigua).decrypt(nonce, ciphertext, _AAD)
             return fernet_antigua.decrypt(datos)
@@ -208,17 +209,14 @@ class SecurityModule:
             for ruta in archivos_cifrados:
                 archivo = Path(ruta)
                 if not archivo.exists():
-                    log.warning(
-                        f"Archivo no encontrado durante rotación: {archivo}")
+                    log.warning(f"Archivo no encontrado durante rotación: {archivo}")
                     continue
                 try:
-                    datos_planos = _descifrar_con_clave_antigua(
-                        archivo.read_bytes())
+                    datos_planos = _descifrar_con_clave_antigua(archivo.read_bytes())
                     archivo.write_bytes(self.cifrar_datos(datos_planos))
                     log.info(f"Re-cifrado con nueva clave: {archivo}")
                 except (InvalidToken, InvalidTag):
-                    log.error(
-                        f"No se pudo descifrar {archivo} con la clave anterior.")
+                    log.error(f"No se pudo descifrar {archivo} con la clave anterior.")
                     errores += 1
                 except OSError as e:
                     log.error(f"Error de E/S al re-cifrar {archivo}: {e}")
@@ -233,8 +231,8 @@ class SecurityModule:
     def estado(self) -> dict:
         return {
             "clave_cargada": self._fernet is not None and self._aead_key is not None,
-            "esquema":       "AES-256-GCM (+ lectura de Fernet legado)",
-            "ruta_clave":    str(_KEY_FILE),
-            "clave_existe":  _KEY_FILE.exists(),
-            "backups":       len(list(_BACKUP_DIR.glob("*.bak"))),
+            "esquema": "AES-256-GCM (+ lectura de Fernet legado)",
+            "ruta_clave": str(_KEY_FILE),
+            "clave_existe": _KEY_FILE.exists(),
+            "backups": len(list(_BACKUP_DIR.glob("*.bak"))),
         }

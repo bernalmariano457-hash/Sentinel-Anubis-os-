@@ -10,10 +10,19 @@ from rich.table import Table
 
 from core.async_runtime import AsyncRuntime
 from core.kernel_firewall import (
-    FirewallError, KernelFirewall, descubrir_ips_criticas, normalizar_ip,
+    FirewallError,
+    KernelFirewall,
+    descubrir_ips_criticas,
+    normalizar_ip,
 )
 from core.roles import Permission
-from core.tactical_soc import FeedSimulado, IngestaSuricata, ReglaRespuesta, ResponsePlaybook, TacticalSOC
+from core.tactical_soc import (
+    FeedSimulado,
+    IngestaSuricata,
+    ReglaRespuesta,
+    ResponsePlaybook,
+    TacticalSOC,
+)
 
 
 class SOCManager:
@@ -45,7 +54,12 @@ class SOCManager:
         requiere = getattr(self._sentinel, "requiere", None)
         return True if requiere is None else bool(requiere(permiso, accion))
 
-    def iniciar(self, ruta_eve_json: str | None = None, dry_run: bool = True, simular: bool = False) -> None:
+    def iniciar(
+        self,
+        ruta_eve_json: str | None = None,
+        dry_run: bool = True,
+        simular: bool = False,
+    ) -> None:
         c = self._sentinel.console
         if not self._permitido(Permission.SOC_START, "soc start"):
             return
@@ -58,23 +72,37 @@ class SOCManager:
 
         if simular:
             eventos_falsos = [
-                {"event_type": "alert", "src_ip": "192.168.1.100", "alert": {
-                    "severity": 1, "signature": "ET SCAN Potential SSH Scan"}},
-                {"event_type": "alert", "src_ip": "10.0.0.50", "alert": {
-                    "severity": 1, "signature": "ET MALWARE Possible Cobalt Strike"}}
+                {
+                    "event_type": "alert",
+                    "src_ip": "192.168.1.100",
+                    "alert": {"severity": 1, "signature": "ET SCAN Potential SSH Scan"},
+                },
+                {
+                    "event_type": "alert",
+                    "src_ip": "10.0.0.50",
+                    "alert": {
+                        "severity": 1,
+                        "signature": "ET MALWARE Possible Cobalt Strike",
+                    },
+                },
             ]
             ingesta = FeedSimulado(eventos_falsos, intervalo=4.0)
             c.print(
-                "[cyan][*] Usando FeedSimulado (inyectando ataques de prueba)...[/cyan]")
+                "[cyan][*] Usando FeedSimulado (inyectando ataques de prueba)...[/cyan]"
+            )
         else:
             ruta = Path(ruta_eve_json) if ruta_eve_json else self.RUTA_EVE_JSON_DEFAULT
             ingesta = IngestaSuricata(ruta)
-            c.print(f"[cyan][*] Leyendo logs de Suricata en: {escape(str(ruta))} "
-                    f"(solo alertas nuevas)[/cyan]")
+            c.print(
+                f"[cyan][*] Leyendo logs de Suricata en: {escape(str(ruta))} "
+                f"(solo alertas nuevas)[/cyan]"
+            )
             if not ruta.exists():
-                c.print(f"[orange3][!] {escape(str(ruta))} no existe todavía: el SOC "
-                        f"esperará a que Suricata lo cree "
-                        f"(¿está instalado y en marcha?).[/orange3]")
+                c.print(
+                    f"[orange3][!] {escape(str(ruta))} no existe todavía: el SOC "
+                    f"esperará a que Suricata lo cree "
+                    f"(¿está instalado y en marcha?).[/orange3]"
+                )
 
         def _alerta_visual(evento: dict[str, Any]) -> None:
             alerta = evento.get("alert")
@@ -101,15 +129,18 @@ class SOCManager:
         # falsificar su origen con ellas para que el SOC te desconecte.
         criticas = descubrir_ips_criticas()
         protegidas = frozenset(
-            n for n in map(normalizar_ip, {"127.0.0.1", "::1", *ssh_ip, *criticas}) if n)
+            n for n in map(normalizar_ip, {"127.0.0.1", "::1", *ssh_ip, *criticas}) if n
+        )
         regla = ReglaRespuesta(
             severidad_minima=1,
             cooldown_seg=30.0,
             ips_protegidas=protegidas,
             dry_run=dry_run,
         )
-        c.print(f"[dim][*] {len(protegidas)} IP protegidas automáticamente "
-                f"(propias, gateway, DNS, tu sesión SSH).[/dim]")
+        c.print(
+            f"[dim][*] {len(protegidas)} IP protegidas automáticamente "
+            f"(propias, gateway, DNS, tu sesión SSH).[/dim]"
+        )
         usar_nft = (not dry_run) and KernelFirewall.disponible()
 
         workspace = getattr(self._sentinel, "workspace", Path.cwd())
@@ -122,19 +153,21 @@ class SOCManager:
                 firewall = self._firewall()
                 try:
                     await self._runtime.loop.run_in_executor(
-                        None, firewall.asegurar_tabla, regla.ips_protegidas)
+                        None, firewall.asegurar_tabla, regla.ips_protegidas
+                    )
                 except FirewallError as exc:
                     firewall = None
-                    c.print(f"[red][!] nftables no disponible ({exc}). "
-                            f"Se usará iptables sin caducidad.[/red]")
+                    c.print(
+                        f"[red][!] nftables no disponible ({exc}). "
+                        f"Se usará iptables sin caducidad.[/red]"
+                    )
             playbook = ResponsePlaybook(
                 loop=self._runtime.loop,
                 workspace=workspace,
                 operator_id=operator_id,
                 firewall=firewall,
             )
-            soc = TacticalSOC(ingesta, playbook, regla,
-                              on_alerta=_alerta_visual)
+            soc = TacticalSOC(ingesta, playbook, regla, on_alerta=_alerta_visual)
             self._soc = soc
             await soc.ejecutar()
 
@@ -148,9 +181,9 @@ class SOCManager:
         self._soc = None
         self._runtime.lanzar_tarea(self.NOMBRE_TAREA, _fabrica_tarea)
         c.print(
-            f"[sea_green3][+] SOC táctico activo[/sea_green3] — modo: [bold]{modo}[/bold]")
-        self._sentinel.log.info(
-            f"SOC táctico iniciado (modo={modo}).", "SOCManager")
+            f"[sea_green3][+] SOC táctico activo[/sea_green3] — modo: [bold]{modo}[/bold]"
+        )
+        self._sentinel.log.info(f"SOC táctico iniciado (modo={modo}).", "SOCManager")
 
     def detener(self) -> None:
         c = self._sentinel.console
@@ -168,11 +201,14 @@ class SOCManager:
         if not self.activo:
             error = self._runtime.error_de(self.NOMBRE_TAREA)
             if error is not None:
-                c.print(f"[red][soc] Se detuvo por un error: "
-                        f"{escape(type(error).__name__)}: {escape(str(error))}[/red]")
+                c.print(
+                    f"[red][soc] Se detuvo por un error: "
+                    f"{escape(type(error).__name__)}: {escape(str(error))}[/red]"
+                )
                 return
             c.print(
-                "[dim][soc] Inactivo. Usa [bold white]soc start[/bold white] para iniciarlo.[/dim]")
+                "[dim][soc] Inactivo. Usa [bold white]soc start[/bold white] para iniciarlo.[/dim]"
+            )
             return
         c.print(f"[sea_green3][soc] Activo[/sea_green3] — {escape(self._modo)}")
         st = self._soc.estadisticas if self._soc is not None else None
@@ -184,7 +220,8 @@ class SOCManager:
             f"bajo umbral: {st['bajo_umbral']}  ·  protegidas: {st['protegidas']}  ·  "
             f"en cooldown: {st['cooldown']}  ·  IP inválida: {st['ip_invalida']}  ·  "
             f"errores: {'[red]' if st['errores'] else ''}{st['errores']}"
-            f"{'[/red]' if st['errores'] else ''}[/dim]")
+            f"{'[/red]' if st['errores'] else ''}[/dim]"
+        )
 
     # ── gestión manual de bloqueos ───────────────────────────────────────
     @staticmethod
@@ -200,14 +237,18 @@ class SOCManager:
     def bloqueos(self) -> None:
         c = self._sentinel.console
         if not KernelFirewall.disponible():
-            c.print("[orange3][!] nftables no está instalado "
-                    "(sudo apt install nftables).[/orange3]")
+            c.print(
+                "[orange3][!] nftables no está instalado "
+                "(sudo apt install nftables).[/orange3]"
+            )
             return
         fw = self._firewall()
         try:
             if not fw.tabla_existe():
-                c.print("[dim][soc] Aún no hay bloqueos: la tabla se crea al "
-                        "iniciar [bold white]soc start --live[/bold white].[/dim]")
+                c.print(
+                    "[dim][soc] Aún no hay bloqueos: la tabla se crea al "
+                    "iniciar [bold white]soc start --live[/bold white].[/dim]"
+                )
                 return
             activos = fw.listar()
         except FirewallError as exc:
@@ -217,31 +258,44 @@ class SOCManager:
             c.print("[dim][soc] No hay IP bloqueadas ahora mismo.[/dim]")
             return
 
-        tabla = Table(title="IP bloqueadas en el kernel", box=box.SIMPLE_HEAD,
-                      header_style="bold green", title_style="bold red")
+        tabla = Table(
+            title="IP bloqueadas en el kernel",
+            box=box.SIMPLE_HEAD,
+            header_style="bold green",
+            title_style="bold red",
+        )
         tabla.add_column("IP", style="white", no_wrap=True)
         tabla.add_column("Restan", justify="right", style="yellow")
         tabla.add_column("Duración", justify="right", style="dim")
-        for fila in sorted(activos, key=lambda f: f.get("restan_seg") or 0,
-                           reverse=True):
-            tabla.add_row(str(fila["ip"]),
-                          self._fmt_seg(fila.get("restan_seg")),
-                          self._fmt_seg(fila.get("total_seg")))
+        for fila in sorted(
+            activos, key=lambda f: f.get("restan_seg") or 0, reverse=True
+        ):
+            tabla.add_row(
+                str(fila["ip"]),
+                self._fmt_seg(fila.get("restan_seg")),
+                self._fmt_seg(fila.get("total_seg")),
+            )
         c.print(tabla)
-        c.print("[dim]Caducan solas. Quitar una: "
-                "[bold white]soc desbloquear <ip>[/bold white][/dim]")
+        c.print(
+            "[dim]Caducan solas. Quitar una: "
+            "[bold white]soc desbloquear <ip>[/bold white][/dim]"
+        )
 
     def desbloquear(self, args: list[str]) -> None:
         c = self._sentinel.console
         if not self._permitido(Permission.IP_UNBLOCK, "soc desbloquear"):
             return
         if not args:
-            c.print("[orange3]Uso: soc desbloquear <ip>   |   "
-                    "soc desbloquear --todo[/orange3]")
+            c.print(
+                "[orange3]Uso: soc desbloquear <ip>   |   "
+                "soc desbloquear --todo[/orange3]"
+            )
             return
         if not KernelFirewall.disponible():
-            c.print("[orange3][!] nftables no está instalado "
-                    "(sudo apt install nftables).[/orange3]")
+            c.print(
+                "[orange3][!] nftables no está instalado "
+                "(sudo apt install nftables).[/orange3]"
+            )
             return
         fw = self._firewall()
         objetivo = args[0]
@@ -252,9 +306,14 @@ class SOCManager:
                     c.print("[dim][soc] No hay bloqueos que quitar.[/dim]")
                     return
                 try:
-                    resp = c.input(
-                        f"[bold orange3]¿Quitar los {n} bloqueos? (s/N): "
-                        f"[/bold orange3]").strip().lower()
+                    resp = (
+                        c.input(
+                            f"[bold orange3]¿Quitar los {n} bloqueos? (s/N): "
+                            f"[/bold orange3]"
+                        )
+                        .strip()
+                        .lower()
+                    )
                 except (KeyboardInterrupt, EOFError):
                     resp = ""
                 if resp not in ("s", "si", "sí", "y", "yes"):
@@ -263,11 +322,13 @@ class SOCManager:
                 fw.vaciar()
                 c.print(f"[sea_green3][+] {n} bloqueos eliminados.[/sea_green3]")
                 self._sentinel.log.info(
-                    f"Bloqueos eliminados manualmente ({n}).", "SOCManager")
+                    f"Bloqueos eliminados manualmente ({n}).", "SOCManager"
+                )
             elif fw.desbloquear(objetivo):
                 c.print(f"[sea_green3][+] {objetivo} desbloqueada.[/sea_green3]")
                 self._sentinel.log.info(
-                    f"IP {objetivo} desbloqueada manualmente.", "SOCManager")
+                    f"IP {objetivo} desbloqueada manualmente.", "SOCManager"
+                )
             else:
                 c.print(f"[dim][soc] {objetivo} no estaba bloqueada.[/dim]")
         except FirewallError as exc:

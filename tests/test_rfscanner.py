@@ -23,6 +23,7 @@ def fft_size():
 @pytest.fixture
 def dsp_cfg():
     from modules.rf.rf_config import DspConfig
+
     return DspConfig(
         fft_size=2048,
         window="blackman",
@@ -37,12 +38,14 @@ def dsp_cfg():
 @pytest.fixture
 def dsp_engine(dsp_cfg, sample_rate):
     from modules.rf.dsp import DSPEngine
+
     return DSPEngine(dsp_cfg, sample_rate)
 
 
 @pytest.fixture
 def mock_sdr(sample_rate):
     from modules.rf.rf_mock import MockSDRManager
+
     return MockSDRManager(sample_rate=sample_rate)
 
 
@@ -61,12 +64,14 @@ def storage_cfg(tmp_dir):
 @pytest.fixture
 def signal_db(storage_cfg):
     from modules.rf.rf_storage import SignalDB
+
     return SignalDB(storage_cfg)
 
 
 class TestConfig:
     def test_default_loads(self):
         from modules.rf.rf_config import load_config
+
         cfg = load_config()
         assert cfg.hardware.sample_rate > 0
         assert cfg.dsp.fft_size in (256, 512, 1024, 2048, 4096, 8192)
@@ -74,18 +79,21 @@ class TestConfig:
 
     def test_hardware_validation_valid(self):
         from modules.rf.rf_config import HardwareConfig
+
         hw = HardwareConfig(gain_db=40.0, ppm_correction=5)
         hw.validate()  # No debe lanzar
 
     def test_hardware_validation_invalid_gain(self):
 
         from modules.rf.rf_config import HardwareConfig
+
         hw = HardwareConfig(gain_db=200.0)
         with pytest.raises(ValueError, match="gain_db"):
             hw.validate()
 
     def test_hardware_validation_invalid_samplerate(self):
         from modules.rf.rf_config import HardwareConfig
+
         hw = HardwareConfig(sample_rate=999_999)
         with pytest.raises(ValueError, match="sample_rate"):
             hw.validate()
@@ -93,6 +101,7 @@ class TestConfig:
     def test_dsp_validation_bad_window(self):
 
         from modules.rf.rf_config import DspConfig
+
         dsp = DspConfig(window="rectangular_invalida")
         with pytest.raises(ValueError, match="window"):
             dsp.validate()
@@ -101,12 +110,14 @@ class TestConfig:
         monkeypatch.setenv("RF_GAIN_DB", "35.5")
         monkeypatch.setenv("RF_PPM", "7")
         from modules.rf.rf_config import load_config
+
         cfg = load_config()
         assert cfg.hardware.gain_db == 35.5
         assert cfg.hardware.ppm_correction == 7
 
     def test_save_and_reload(self, tmp_dir):
         from modules.rf.rf_config import load_config, save_config
+
         cfg = load_config()
         cfg_path = str(tmp_dir / "test_config.toml")
         save_config(cfg, cfg_path)
@@ -118,12 +129,14 @@ class TestConfig:
 class TestBands:
     def test_fm_radio_identified(self):
         from modules.rf.bands import identify_band
+
         b = identify_band(100.0)
         assert b is not None
         assert "FM" in b["nombre"]
 
     def test_gps_l1_identified(self):
         from modules.rf.bands import identify_band
+
         b = identify_band(1575.42)
         assert b is not None
         assert b["tipo"] == "GNSS"
@@ -131,22 +144,26 @@ class TestBands:
     def test_ads_b_tactical(self):
         # Renombrado: "peligro" -> "tactical"
         from modules.rf.bands import identify_band
+
         b = identify_band(1090.0)
         assert b is not None
         assert b["tactical"] is True
 
     def test_unknown_freq_returns_none(self):
         from modules.rf.bands import identify_band
+
         b = identify_band(9999.0)
         assert b is None
 
     def test_most_specific_band(self):
         from modules.rf.bands import identify_band
+
         b = identify_band(1575.42)
         assert b["nombre"] == "GPS L1 C/A"
 
     def test_bands_in_range(self):
         from modules.rf.bands import bands_in_range
+
         result = bands_in_range(80.0, 120.0)
         nombres = [r["nombre"] for r in result]
         assert any("FM" in n for n in nombres)
@@ -154,6 +171,7 @@ class TestBands:
     def test_tactical_bands_not_empty(self):
 
         from modules.rf.bands import tactical_bands
+
         tac = tactical_bands()
         assert len(tac) > 0
         assert all(b["tactical"] for b in tac)
@@ -179,8 +197,9 @@ class TestDSP:
         n = fft_size * 4
         # Señal con DC fuerte
         dc = np.ones(n, dtype=np.complex64) * 10.0
-        iq = dc + (0.01 * np.random.randn(n) + 1j * 0.01 *
-                   np.random.randn(n)).astype(np.complex64)
+        iq = dc + (0.01 * np.random.randn(n) + 1j * 0.01 * np.random.randn(n)).astype(
+            np.complex64
+        )
         _, psd = dsp_engine.compute_psd(iq)
 
         mid = fft_size // 2
@@ -193,8 +212,9 @@ class TestDSP:
         f_tone = 200_000  # 200 kHz offset
         amp = 0.1
         iq = (amp * np.exp(2j * np.pi * f_tone * t)).astype(np.complex64)
-        iq += (0.001 * np.random.randn(n) + 1j * 0.001 *
-               np.random.randn(n)).astype(np.complex64)
+        iq += (0.001 * np.random.randn(n) + 1j * 0.001 * np.random.randn(n)).astype(
+            np.complex64
+        )
 
         freqs, psd = dsp_engine.compute_psd(iq)
         center = 433.92e6
@@ -207,8 +227,9 @@ class TestDSP:
 
     def test_noise_floor_estimate(self, dsp_engine, fft_size):
         n = fft_size * 4
-        iq = (0.001 * np.random.randn(n) + 1j * 0.001 *
-              np.random.randn(n)).astype(np.complex64)
+        iq = (0.001 * np.random.randn(n) + 1j * 0.001 * np.random.randn(n)).astype(
+            np.complex64
+        )
         _, psd = dsp_engine.compute_psd(iq)
         floor = dsp_engine.noise_floor(psd)
         assert -140.0 < floor < 0.0
@@ -227,7 +248,7 @@ class TestDSP:
         t = np.arange(n) / sample_rate
         bw = 25_000  # 25 kHz
         iq = np.zeros(n, dtype=np.complex64)
-        for f in np.linspace(-bw/2, bw/2, 20):
+        for f in np.linspace(-bw / 2, bw / 2, 20):
             iq += (0.05 * np.exp(2j * np.pi * f * t)).astype(np.complex64)
         freqs, psd = dsp_engine.compute_psd(iq)
         picos = dsp_engine.detect_peaks(freqs, psd, 433.92e6)
@@ -243,12 +264,15 @@ class TestMockSDR:
 
     def test_capture_with_signals(self, sample_rate):
         from modules.rf.rf_mock import MockSDRManager, SyntheticSignal
+
         mock = MockSDRManager(sample_rate=sample_rate)
-        mock.add_signal(SyntheticSignal(
-            freq_offset=100_000,
-            power_dbm=-50,
-            mode="tone",
-        ))
+        mock.add_signal(
+            SyntheticSignal(
+                freq_offset=100_000,
+                power_dbm=-50,
+                mode="tone",
+            )
+        )
         samples = mock.capture(433.92e6, n_samples=sample_rate // 4)
         assert len(samples) > 0
         # Señal debe tener potencia mayor que solo ruido
@@ -257,6 +281,7 @@ class TestMockSDR:
 
     def test_from_file(self, tmp_dir, sample_rate):
         from modules.rf.rf_mock import MockSDRManager, SyntheticSignal, generate_fixture
+
         fixture = tmp_dir / "test.cf32"
         generate_fixture(
             str(fixture),
@@ -275,6 +300,7 @@ class TestMockSDR:
 
     def test_all_modes(self, sample_rate):
         from modules.rf.rf_mock import MockSDRManager, SyntheticSignal
+
         for mode in ("tone", "nfm", "wfm", "am", "noise"):
             mock = MockSDRManager(sample_rate=sample_rate)
             mock.add_signal(SyntheticSignal(power_dbm=-60, mode=mode))
@@ -287,13 +313,16 @@ class TestDemodulator:
     def demod(self, sample_rate):
         from modules.rf.rf_config import DemodConfig
         from modules.rf.rf_demod import Demodulator
+
         cfg = DemodConfig(mode="nfm", audio_rate=48_000, volume=1.0)
         return Demodulator(cfg, sample_rate)
 
     def test_nfm_output_shape(self, demod, sample_rate):
         from modules.rf.rf_mock import SyntheticSignal, generate_iq
-        iq = generate_iq(sample_rate, sample_rate // 2,
-                         [SyntheticSignal(mode="nfm", power_dbm=-50)])
+
+        iq = generate_iq(
+            sample_rate, sample_rate // 2, [SyntheticSignal(mode="nfm", power_dbm=-50)]
+        )
         audio = demod.demodulate(iq)
         assert audio is not None
         assert len(audio) > 0
@@ -303,10 +332,12 @@ class TestDemodulator:
         from modules.rf.rf_config import DemodConfig
         from modules.rf.rf_demod import Demodulator
         from modules.rf.rf_mock import SyntheticSignal, generate_iq
+
         cfg = DemodConfig(mode="am", audio_rate=48_000)
         demod = Demodulator(cfg, sample_rate)
-        iq = generate_iq(sample_rate, sample_rate // 2,
-                         [SyntheticSignal(mode="am", power_dbm=-50)])
+        iq = generate_iq(
+            sample_rate, sample_rate // 2, [SyntheticSignal(mode="am", power_dbm=-50)]
+        )
         audio = demod.demodulate(iq)
         assert audio is not None
         assert np.all(np.isfinite(audio))
@@ -314,6 +345,7 @@ class TestDemodulator:
     def test_none_mode_returns_none(self, sample_rate):
         from modules.rf.rf_config import DemodConfig
         from modules.rf.rf_demod import Demodulator
+
         cfg = DemodConfig(mode="none")
         demod = Demodulator(cfg, sample_rate)
         iq = np.random.randn(1024).astype(np.complex64)
@@ -321,8 +353,10 @@ class TestDemodulator:
 
     def test_save_wav(self, demod, sample_rate, tmp_dir):
         from modules.rf.rf_mock import SyntheticSignal, generate_iq
-        iq = generate_iq(sample_rate, sample_rate // 4,
-                         [SyntheticSignal(mode="nfm", power_dbm=-50)])
+
+        iq = generate_iq(
+            sample_rate, sample_rate // 4, [SyntheticSignal(mode="nfm", power_dbm=-50)]
+        )
         audio = demod.demodulate(iq)
         wav = tmp_dir / "test.wav"
         demod.save_wav(audio, str(wav))
@@ -339,6 +373,7 @@ class TestSignalDB:
     def test_insert_and_query_signal(self, signal_db):
         from modules.rf.bands import identify_band
         from modules.rf.dsp import Signal
+
         signal_db.open_session("RTL-SDR", 2_048_000)
         sig = Signal(
             freq_mhz=433.92,
@@ -356,11 +391,16 @@ class TestSignalDB:
 
     def test_batch_insert(self, signal_db):
         from modules.rf.dsp import Signal
+
         signal_db.open_session()
         signals = [
             Signal(
-                freq_mhz=f, potencia=-70.0, snr_db=10.0,
-                bw_khz=12.5, piso_dbm=-80.0, banda=None,
+                freq_mhz=f,
+                potencia=-70.0,
+                snr_db=10.0,
+                bw_khz=12.5,
+                piso_dbm=-80.0,
+                banda=None,
                 timestamp="2025-01-01T00:00:00",
             )
             for f in [100.0, 200.0, 300.0, 400.0, 500.0]
@@ -383,10 +423,10 @@ class TestCSVExporter:
     def test_export_signals(self, storage_cfg, tmp_dir):
         from modules.rf.dsp import Signal
         from modules.rf.rf_storage import CSVExporter
+
         exp = CSVExporter(storage_cfg)
         sigs = [
-            Signal(433.92, -60.0, 15.0, 12.5, -75.0,
-                   None, "2025-01-01T00:00:00"),
+            Signal(433.92, -60.0, 15.0, 12.5, -75.0, None, "2025-01-01T00:00:00"),
         ]
         path = exp.export_signals(sigs, 433.92, "RTL-SDR")
         assert path.exists()
@@ -396,10 +436,10 @@ class TestCSVExporter:
 
     def test_export_sweep(self, storage_cfg):
         from modules.rf.rf_storage import CSVExporter
+
         exp = CSVExporter(storage_cfg)
         results = [
-            {"freq_mhz": f, "pot_max": -70.0, "piso": -90.0,
-             "snr": 20.0, "banda": None}
+            {"freq_mhz": f, "pot_max": -70.0, "piso": -90.0, "snr": 20.0, "banda": None}
             for f in range(88, 108)
         ]
         path = exp.export_sweep(results, 88.0, 108.0)
@@ -409,11 +449,13 @@ class TestCSVExporter:
 class TestSigMF:
     def test_write_sigmf(self, storage_cfg):
         from modules.rf.rf_storage import SigMFWriter
+
         writer = SigMFWriter(storage_cfg)
         rec = writer.open(433.92e6, 2_048_000, "RTL-SDR")
 
-        samples = np.random.randn(1024).astype(np.float32) + \
-            1j * np.random.randn(1024).astype(np.float32)
+        samples = np.random.randn(1024).astype(np.float32) + 1j * np.random.randn(
+            1024
+        ).astype(np.float32)
         samples = samples.astype(np.complex64)
 
         with rec:
@@ -435,6 +477,7 @@ class TestCapturePipeline:
     def test_pipeline_produces_samples(self, mock_sdr, dsp_engine):
         from modules.network.capture import CapturePipeline
         from modules.rf.rf_mock import SyntheticSignal
+
         mock_sdr.add_signal(SyntheticSignal(power_dbm=-60, mode="tone"))
         pipeline = CapturePipeline(mock_sdr, dsp_engine)
 
@@ -452,9 +495,9 @@ class TestCapturePipeline:
         import time
 
         from modules.network.capture import CapturePipeline
+
         pipeline = CapturePipeline(mock_sdr, dsp_engine)
-        hilo = threading.Thread(target=pipeline.start,
-                                args=(100e6,), daemon=True)
+        hilo = threading.Thread(target=pipeline.start, args=(100e6,), daemon=True)
         hilo.start()
         time.sleep(0.1)
         pipeline.tune(200e6)
@@ -469,9 +512,9 @@ class TestCapturePipeline:
         import time
 
         from modules.network.capture import CapturePipeline
+
         pipeline = CapturePipeline(mock_sdr, dsp_engine)
-        hilo = threading.Thread(target=pipeline.start,
-                                args=(433.92e6,), daemon=True)
+        hilo = threading.Thread(target=pipeline.start, args=(433.92e6,), daemon=True)
         hilo.start()
         time.sleep(0.1)
         pipeline.stop()
@@ -480,8 +523,9 @@ class TestCapturePipeline:
 
 
 def pytest_addoption(parser):
-    parser.addoption("--hardware", action="store_true",
-                     help="Ejecutar tests con hardware SDR real")
+    parser.addoption(
+        "--hardware", action="store_true", help="Ejecutar tests con hardware SDR real"
+    )
 
 
 @pytest.fixture
@@ -494,6 +538,7 @@ class TestRealHardware:
     def test_connect(self, hardware_required):
         from core.hardware import SDRManager
         from modules.rf.rf_config import HardwareConfig
+
         sdr = SDRManager(HardwareConfig())
         assert sdr.connect()
         sdr.close()
@@ -501,6 +546,7 @@ class TestRealHardware:
     def test_capture(self, hardware_required):
         from core.hardware import SDRManager
         from modules.rf.rf_config import HardwareConfig
+
         with SDRManager(HardwareConfig()) as sdr:
             samples = sdr.capture(100e6, n_samples=4096)
             assert len(samples) == 4096
@@ -508,6 +554,7 @@ class TestRealHardware:
 
     def test_permissions(self, hardware_required):
         from core.hardware import check_permissions
+
         ok, msg = check_permissions()
         assert ok, f"Permisos incorrectos: {msg}"
 

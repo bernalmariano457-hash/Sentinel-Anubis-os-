@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 
 import pytest
 
@@ -17,7 +17,7 @@ from core.dfir_exporter import (
 def _evento(**overrides) -> TimelineEvent:
     base = dict(
         event_id="a3e1c2d4-0000-0000-0000-000000000001",
-        timestamp=datetime(2026, 12, 13, 10, 30, 0, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 12, 13, 10, 30, 0, tzinfo=UTC),
         source="wifi",
         type="deauth_detectado",
         artifact_ref="captures/sesion42.pcap",
@@ -31,12 +31,13 @@ def _evento(**overrides) -> TimelineEvent:
 class TestConversionBasica:
     def test_campos_obligatorios_de_timesketch(self):
         evt = evento_a_timesketch(_evento())
-        assert evt.message == "Deautenticación masiva detectada en BSSID AA:BB:CC:DD:EE:FF"
+        assert (
+            evt.message == "Deautenticación masiva detectada en BSSID AA:BB:CC:DD:EE:FF"
+        )
         assert evt.datetime == "2026-12-13T10:30:00+00:00"
         assert evt.timestamp_desc == "Wi-Fi capture time"
         assert evt.timestamp == int(
-            datetime(2026, 12, 13, 10, 30, 0,
-                     tzinfo=timezone.utc).timestamp() * 1_000_000
+            datetime(2026, 12, 13, 10, 30, 0, tzinfo=UTC).timestamp() * 1_000_000
         )
 
     def test_campos_extra_viajan_en_el_evento(self):
@@ -47,15 +48,15 @@ class TestConversionBasica:
     def test_to_json_line_es_json_valido_con_los_campos_mandatorios(self):
         evt = evento_a_timesketch(_evento())
         linea = json.loads(evt.to_json_line())
-        assert {"message", "datetime", "timestamp_desc",
-                "timestamp"} <= linea.keys()
+        assert {"message", "datetime", "timestamp_desc", "timestamp"} <= linea.keys()
 
     def test_zona_horaria_distinta_se_normaliza_a_utc(self):
         from datetime import timedelta
+
         tz_local = timezone(timedelta(hours=-5))
-        evt = evento_a_timesketch(_evento(
-            timestamp=datetime(2026, 12, 13, 5, 30, 0, tzinfo=tz_local)
-        ))
+        evt = evento_a_timesketch(
+            _evento(timestamp=datetime(2026, 12, 13, 5, 30, 0, tzinfo=tz_local))
+        )
         assert evt.datetime == "2026-12-13T10:30:00+00:00"
 
 
@@ -66,8 +67,7 @@ class TestValidacion:
 
     def test_timestamp_sin_tzinfo_lanza_error(self):
         with pytest.raises(TimelineValidationError):
-            evento_a_timesketch(
-                _evento(timestamp=datetime(2026, 12, 13, 10, 30, 0)))
+            evento_a_timesketch(_evento(timestamp=datetime(2026, 12, 13, 10, 30, 0)))
 
     def test_source_desconocida_lanza_error(self):
         with pytest.raises(TimelineValidationError):
@@ -88,8 +88,12 @@ class TestValidacion:
 
     def test_desde_esquema_con_timestamp_invalido_lanza_error(self):
         datos = {
-            "event_id": "x", "timestamp": "no-es-una-fecha", "source": "wifi",
-            "type": "x", "artifact_ref": "x", "artifact_hash": "a" * 64,
+            "event_id": "x",
+            "timestamp": "no-es-una-fecha",
+            "source": "wifi",
+            "type": "x",
+            "artifact_ref": "x",
+            "artifact_hash": "a" * 64,
             "description": "x",
         }
         with pytest.raises(TimelineValidationError):
@@ -98,19 +102,21 @@ class TestValidacion:
     def test_desde_esquema_construye_bien_un_evento_valido(self):
         datos = {
             "schema_version": "1.0",
-            "event_id": "x", "timestamp": "2026-12-13T10:30:00Z", "source": "wifi",
-            "type": "x", "artifact_ref": "x", "artifact_hash": "a" * 64,
+            "event_id": "x",
+            "timestamp": "2026-12-13T10:30:00Z",
+            "source": "wifi",
+            "type": "x",
+            "artifact_ref": "x",
+            "artifact_hash": "a" * 64,
             "description": "x",
         }
         evt = TimelineEvent.desde_esquema(datos)
-        assert evt.timestamp == datetime(
-            2026, 12, 13, 10, 30, 0, tzinfo=timezone.utc)
+        assert evt.timestamp == datetime(2026, 12, 13, 10, 30, 0, tzinfo=UTC)
 
 
 class TestExportadorEnLote:
     def test_exportar_omite_invalidos_y_sigue_con_el_resto(self, caplog):
-        eventos = [_evento(), _evento(description=""),
-                   _evento(event_id="otro-id")]
+        eventos = [_evento(), _evento(description=""), _evento(event_id="otro-id")]
         resultado = TimesketchExporter().exportar(eventos)
         assert len(resultado) == 2
         assert "no se pudo exportar" in caplog.text.lower()
@@ -129,4 +135,6 @@ class TestExportadorEnLote:
     def test_exportar_a_jsonl_con_ruta_invalida_lanza_dfirexporterror(self):
         eventos = [_evento()]
         with pytest.raises(DfirExportError):
-            TimesketchExporter().exportar_a_jsonl(eventos, "/ruta/que/no/existe/x.jsonl")
+            TimesketchExporter().exportar_a_jsonl(
+                eventos, "/ruta/que/no/existe/x.jsonl"
+            )

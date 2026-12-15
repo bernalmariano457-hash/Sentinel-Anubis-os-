@@ -34,9 +34,7 @@ class Validador:
 
     @staticmethod
     def es_url(v: str) -> bool:
-        return bool(re.match(
-            r"^https?://[^\s/$.?#].[^\s]*$", v, re.IGNORECASE
-        ))
+        return bool(re.match(r"^https?://[^\s/$.?#].[^\s]*$", v, re.IGNORECASE))
 
     @staticmethod
     def es_frecuencia(v: str) -> bool:
@@ -86,9 +84,7 @@ class Validador:
         return default
 
     @classmethod
-    def pedir_ip(
-        cls, console: Console, prompt: str = "[?] IP objetivo"
-    ) -> str | None:
+    def pedir_ip(cls, console: Console, prompt: str = "[?] IP objetivo") -> str | None:
         return cls.pedir(console, prompt, cls.es_ip, "IP inválida. Ej: 192.168.1.1")
 
     @classmethod
@@ -98,22 +94,33 @@ class Validador:
         prompt: str = "[?] Rango de red",
         default: str = "192.168.1.0/24",
     ) -> str | None:
-        return cls.pedir(console, prompt, cls.es_rango_cidr,
-                         "CIDR inválido. Ej: 192.168.1.0/24", default=default)
+        return cls.pedir(
+            console,
+            prompt,
+            cls.es_rango_cidr,
+            "CIDR inválido. Ej: 192.168.1.0/24",
+            default=default,
+        )
 
     @classmethod
     def pedir_url(
         cls, console: Console, prompt: str = "[?] URL objetivo"
     ) -> str | None:
-        return cls.pedir(console, prompt, cls.es_url,
-                         "URL inválida. Debe empezar con http:// o https://")
+        return cls.pedir(
+            console,
+            prompt,
+            cls.es_url,
+            "URL inválida. Debe empezar con http:// o https://",
+        )
 
     @classmethod
     def pedir_frecuencia(
         cls, console: Console, prompt: str = "[?] Frecuencia (MHz)"
     ) -> float | None:
         v: str | None = cls.pedir(
-            console, prompt, cls.es_frecuencia,
+            console,
+            prompt,
+            cls.es_frecuencia,
             "Frecuencia inválida. Rango: 1.0 - 6000.0 MHz",
         )
         return float(v) if v else None
@@ -134,7 +141,10 @@ class Validador:
                 return False
 
         v = cls.pedir(
-            console, f"{prompt} [{minimo}-{maximo}]", validar,
-            f"Número entre {minimo} y {maximo}.", default=str(default),
+            console,
+            f"{prompt} [{minimo}-{maximo}]",
+            validar,
+            f"Número entre {minimo} y {maximo}.",
+            default=str(default),
         )
         return int(v) if v else default

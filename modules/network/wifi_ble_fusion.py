@@ -71,7 +71,7 @@ def rssi_a_distancia(
 
 def peso_por_distancia(dist_m: float) -> float:
 
-    return 1.0 / max(dist_m ** 2, 0.01)
+    return 1.0 / max(dist_m**2, 0.01)
 
 
 @dataclass
@@ -154,7 +154,9 @@ class EstimacionPosicion:
         }
 
 
-def _residual_rms(pos: tuple[float, float], referencias: list[tuple[float, float, float]]) -> float:
+def _residual_rms(
+    pos: tuple[float, float], referencias: list[tuple[float, float, float]]
+) -> float:
 
     x_est, y_est = pos
     num, den = 0.0, 0.0
@@ -166,7 +168,9 @@ def _residual_rms(pos: tuple[float, float], referencias: list[tuple[float, float
     return math.sqrt(num / den) if den > 1e-9 else 0.0
 
 
-def _trilaterar(referencias: list[tuple[float, float, float]]) -> tuple[float, float, float] | None:
+def _trilaterar(
+    referencias: list[tuple[float, float, float]]
+) -> tuple[float, float, float] | None:
 
     if len(referencias) < 2:
         return None
@@ -201,8 +205,7 @@ def _trilaterar(referencias: list[tuple[float, float, float]]) -> tuple[float, f
         return None
 
     traza = AtA[0][0] + AtA[1][1]
-    disc = math.sqrt(
-        max(((AtA[0][0] - AtA[1][1]) / 2.0) ** 2 + AtA[0][1] ** 2, 0.0))
+    disc = math.sqrt(max(((AtA[0][0] - AtA[1][1]) / 2.0) ** 2 + AtA[0][1] ** 2, 0.0))
     lambda_min = traza / 2.0 - disc
     lambda_max = traza / 2.0 + disc
     if lambda_min <= 1e-9 or (lambda_max / lambda_min) > _COND_MAX:
@@ -219,7 +222,9 @@ def _trilaterar(referencias: list[tuple[float, float, float]]) -> tuple[float, f
     return x_est, y_est, _residual_rms((x_est, y_est), referencias)
 
 
-def _centroide_ponderado(referencias: list[tuple[float, float, float]]) -> tuple[float, float]:
+def _centroide_ponderado(
+    referencias: list[tuple[float, float, float]]
+) -> tuple[float, float]:
     total_w, wx, wy = 0.0, 0.0, 0.0
     for xi, yi, di in referencias:
         w = peso_por_distancia(di)
@@ -263,9 +268,20 @@ class WiFiScanner:
         try:
             nmcli_bin = shutil.which("nmcli") or "nmcli"
             r = subprocess.run(
-                [nmcli_bin, "-t", "-f", "BSSID,SSID,SIGNAL,FREQ,CHAN",
-                 "device", "wifi", "list", "--rescan", "yes"],
-                capture_output=True, text=True, timeout=_SCAN_TIMEOUT_SEC,
+                [
+                    nmcli_bin,
+                    "-t",
+                    "-f",
+                    "BSSID,SSID,SIGNAL,FREQ,CHAN",
+                    "device",
+                    "wifi",
+                    "list",
+                    "--rescan",
+                    "yes",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=_SCAN_TIMEOUT_SEC,
             )
             if r.returncode != 0:
                 return []
@@ -283,9 +299,16 @@ class WiFiScanner:
                     rssi = _signal_a_dbm(sig)
                     if rssi < _RSSI_MIN:
                         continue
-                    puntos.append(PuntoAP(bssid=bssid, ssid=ssid, rssi=rssi,
-                                          frecuencia=freq, canal=chan,
-                                          fuente=FuenteWifi.NMCLI))
+                    puntos.append(
+                        PuntoAP(
+                            bssid=bssid,
+                            ssid=ssid,
+                            rssi=rssi,
+                            frecuencia=freq,
+                            canal=chan,
+                            fuente=FuenteWifi.NMCLI,
+                        )
+                    )
                 except (ValueError, IndexError):
                     continue
             return puntos
@@ -299,7 +322,9 @@ class WiFiScanner:
             iwlist_bin = shutil.which("iwlist") or "iwlist"
             r = subprocess.run(
                 [sudo_bin, "-n", iwlist_bin, self.iface, "scan"],
-                capture_output=True, text=True, timeout=_SCAN_TIMEOUT_SEC,
+                capture_output=True,
+                text=True,
+                timeout=_SCAN_TIMEOUT_SEC,
             )
             if r.returncode != 0:
                 if "password" in r.stderr.lower():
@@ -375,7 +400,9 @@ def _bloque_a_punto(b: dict, rssi_min: int) -> PuntoAP | None:
 
 
 class FusionBLEWiFi:
-    def __init__(self, bt_module: BluetoothModule, wifi_scanner: WiFiScanner | None = None):
+    def __init__(
+        self, bt_module: BluetoothModule, wifi_scanner: WiFiScanner | None = None
+    ):
         self.bt = bt_module
         self.console: Console = getattr(bt_module, "console", Console())
         self._own_lock = threading.Lock()
@@ -404,7 +431,9 @@ class FusionBLEWiFi:
         with self._fusion_lock:
             self._beacons_ble[address.upper()] = (x, y)
 
-    def estimar_posicion(self, aps: list[PuntoAP] | None = None) -> EstimacionPosicion | None:
+    def estimar_posicion(
+        self, aps: list[PuntoAP] | None = None
+    ) -> EstimacionPosicion | None:
         if aps is None:
             aps = self.wifi.escanear()
         self._ultimos_aps = aps
@@ -439,8 +468,7 @@ class FusionBLEWiFi:
             if resultado:
                 x_est, y_est, residual = resultado
                 metodo = MetodoPosicion.TRILATERACION
-                prec = _PRECISION_BASE_M + \
-                    max(0, 3 - len(todas)) * 1.5 + residual
+                prec = _PRECISION_BASE_M + max(0, 3 - len(todas)) * 1.5 + residual
             else:
                 x_est, y_est = _centroide_ponderado(todas)
                 metodo = MetodoPosicion.CENTROIDE_PONDERADO
@@ -479,25 +507,30 @@ class FusionBLEWiFi:
 
     def _panel_wifi(self, aps: list[PuntoAP]) -> Panel:
         if not aps:
-            return Panel("[dim]Sin APs detectados.[/dim]",
-                         title="[bold cyan]WI-FI[/bold cyan]", border_style="cyan")
+            return Panel(
+                "[dim]Sin APs detectados.[/dim]",
+                title="[bold cyan]WI-FI[/bold cyan]",
+                border_style="cyan",
+            )
 
-        tb = Table(box=box.SIMPLE_HEAD, header_style="bold cyan",
-                   show_edge=False, expand=True)
+        tb = Table(
+            box=box.SIMPLE_HEAD, header_style="bold cyan", show_edge=False, expand=True
+        )
         tb.add_column("SSID", style="white", min_width=16, no_wrap=True)
         tb.add_column("BSSID", style="dim", min_width=18, no_wrap=True)
         tb.add_column("RSSI", justify="right", min_width=9)
         tb.add_column("Distancia", justify="right", min_width=9)
-        tb.add_column("Banda", justify="center",
-                      min_width=7, style="dim yellow")
+        tb.add_column("Banda", justify="center", min_width=7, style="dim yellow")
         tb.add_column("Calidad", min_width=11)
         tb.add_column("Posición", min_width=14, style="dim cyan")
 
         for ap in sorted(aps, key=lambda a: a.rssi, reverse=True):
             rssi_s = (
-                "bold red" if ap.rssi >= -50 else
-                "yellow" if ap.rssi >= -65 else
-                "green" if ap.rssi >= -75 else "dim"
+                "bold red"
+                if ap.rssi >= -50
+                else (
+                    "yellow" if ap.rssi >= -65 else "green" if ap.rssi >= -75 else "dim"
+                )
             )
             pos_str = f"({ap.pos_x:.1f}, {ap.pos_y:.1f})" if ap.tiene_posicion else "—"
             tb.add_row(
@@ -510,14 +543,20 @@ class FusionBLEWiFi:
                 pos_str,
             )
 
-        return Panel(tb, title="[bold cyan]WI-FI — ACCESS POINTS[/bold cyan]",
-                     border_style="cyan", box=box.HEAVY_EDGE)
+        return Panel(
+            tb,
+            title="[bold cyan]WI-FI — ACCESS POINTS[/bold cyan]",
+            border_style="cyan",
+            box=box.HEAVY_EDGE,
+        )
 
     def _panel_estimacion(self, est: EstimacionPosicion | None) -> Panel:
         if not est:
-            return Panel("[dim]Sin estimación disponible.[/dim]",
-                         title="[bold cyan]POSICIÓN ESTIMADA[/bold cyan]",
-                         border_style="dim")
+            return Panel(
+                "[dim]Sin estimación disponible.[/dim]",
+                title="[bold cyan]POSICIÓN ESTIMADA[/bold cyan]",
+                border_style="dim",
+            )
 
         g = Table.grid(padding=(0, 3))
         g.add_column(style="dim cyan", justify="right", min_width=18)
@@ -533,24 +572,29 @@ class FusionBLEWiFi:
         g.add_row("Total", str(est.fuentes_total))
         g.add_row("Timestamp", est.timestamp[11:19])
 
-        return Panel(g, title="[bold cyan]POSICIÓN ESTIMADA[/bold cyan]",
-                     border_style="cyan", box=box.ROUNDED)
+        return Panel(
+            g,
+            title="[bold cyan]POSICIÓN ESTIMADA[/bold cyan]",
+            border_style="cyan",
+            box=box.ROUNDED,
+        )
 
     def mostrar_panel(self) -> None:
         aps = self.wifi.escanear()
         est = self.estimar_posicion(aps)
-        self.console.print(Columns(
-            [self._panel_wifi(aps), self._panel_estimacion(est)],
-            expand=True,
-        ))
+        self.console.print(
+            Columns(
+                [self._panel_wifi(aps), self._panel_estimacion(est)],
+                expand=True,
+            )
+        )
 
     def monitoreo(self, duracion_seg: int = 60) -> None:
         self._info(f"Fusión BLE+WiFi iniciada — {duracion_seg}s")
         inicio = time.monotonic()
 
         try:
-            with Live(console=self.console, refresh_per_second=2,
-                      screen=False) as live:
+            with Live(console=self.console, refresh_per_second=2, screen=False) as live:
                 while True:
                     if time.monotonic() - inicio >= duracion_seg:
                         break
@@ -560,20 +604,23 @@ class FusionBLEWiFi:
 
                     ts = datetime.now().strftime("%H:%M:%S")
                     elapsed = int(time.monotonic() - inicio)
-                    pie = (f"[dim]WiFi: {len(aps)} APs  |  "
-                           f"BLE: {len(self._disp)}  |  "
-                           f"{elapsed}/{duracion_seg}s  |  {ts}[/dim]")
+                    pie = (
+                        f"[dim]WiFi: {len(aps)} APs  |  "
+                        f"BLE: {len(self._disp)}  |  "
+                        f"{elapsed}/{duracion_seg}s  |  {ts}[/dim]"
+                    )
 
-                    live.update(Panel(
-                        Columns(
-                            [self._panel_wifi(
-                                aps), self._panel_estimacion(est)],
-                            expand=True,
-                        ),
-                        title="[bold cyan]FUSIÓN BLE + WI-FI[/bold cyan]",
-                        subtitle=pie,
-                        border_style="cyan",
-                    ))
+                    live.update(
+                        Panel(
+                            Columns(
+                                [self._panel_wifi(aps), self._panel_estimacion(est)],
+                                expand=True,
+                            ),
+                            title="[bold cyan]FUSIÓN BLE + WI-FI[/bold cyan]",
+                            subtitle=pie,
+                            border_style="cyan",
+                        )
+                    )
 
                     restante = duracion_seg - (time.monotonic() - inicio)
                     if restante > 0:
@@ -582,8 +629,7 @@ class FusionBLEWiFi:
         except KeyboardInterrupt:
             self.console.print("\n[yellow][!] Monitoreo detenido.[/yellow]")
         except Exception as exc:
-            self.console.print(
-                f"[red][!] Error en monitoreo fusión: {exc}[/red]")
+            self.console.print(f"[red][!] Error en monitoreo fusión: {exc}[/red]")
             log.exception("FusionBLEWiFi monitoreo error")
 
     def ultima_estimacion(self) -> EstimacionPosicion | None:

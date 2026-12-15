@@ -34,9 +34,7 @@ def generate_report(
     km = KeyManager.load(operator_id, operator_id)
     custody_log = CustodyLog(custody_path)
 
-    report = custody_log.verify_chain(
-        operators={km.identity.operator_id: km.identity}
-    )
+    report = custody_log.verify_chain(operators={km.identity.operator_id: km.identity})
 
     entries = custody_log.read_all()
 

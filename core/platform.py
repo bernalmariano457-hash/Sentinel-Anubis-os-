@@ -26,13 +26,13 @@ class Platform(Enum):
 
 @dataclass(frozen=True)
 class ScreenProfile:
-    cols:        int = 80
-    rows:        int = 24
-    width_px:    int = 0
-    height_px:   int = 0
-    has_dsi:     bool = False
-    is_tty:      bool = False
-    dpi:         int = 0
+    cols: int = 80
+    rows: int = 24
+    width_px: int = 0
+    height_px: int = 0
+    has_dsi: bool = False
+    is_tty: bool = False
+    dpi: int = 0
 
     @property
     def is_wide(self) -> bool:
@@ -49,12 +49,12 @@ class ScreenProfile:
 
 @dataclass(frozen=True)
 class PlatformInfo:
-    kind:     Platform
-    screen:   ScreenProfile
-    machine:  str
+    kind: Platform
+    screen: ScreenProfile
+    machine: str
     hostname: str
-    model:    str
-    is_tty:   bool
+    model: str
+    is_tty: bool
 
     @property
     def is_uconsole(self) -> bool:
@@ -109,7 +109,12 @@ def _read_model() -> str:
     for path in (_DT_MODEL, _DT_BASE, _DT_COMPAT):
         if path.exists():
             try:
-                return path.read_bytes().rstrip(b"\x00").decode("utf-8", errors="ignore").strip()
+                return (
+                    path.read_bytes()
+                    .rstrip(b"\x00")
+                    .decode("utf-8", errors="ignore")
+                    .strip()
+                )
             except OSError:
                 pass
     return ""
@@ -127,8 +132,10 @@ def _classify(model: str, machine: str) -> Platform:
     if machine == "aarch64" and _is_bcm2711() and _DSI_DRM.exists():
         return Platform.UCONSOLE
 
-    if "raspberry" in model_lo or "raspberrypi" in model_lo or (
-        machine in ("aarch64", "armv7l") and _is_bcm27xx()
+    if (
+        "raspberry" in model_lo
+        or "raspberrypi" in model_lo
+        or (machine in ("aarch64", "armv7l") and _is_bcm27xx())
     ):
         return Platform.RASPI
 
@@ -144,9 +151,13 @@ def _build_screen(model: str, is_tty: bool) -> ScreenProfile:
             cols = 160
             rows = 40
         return ScreenProfile(
-            cols=cols, rows=rows,
-            width_px=w_px, height_px=h_px,
-            has_dsi=True, is_tty=is_tty, dpi=dpi,
+            cols=cols,
+            rows=rows,
+            width_px=w_px,
+            height_px=h_px,
+            has_dsi=True,
+            is_tty=is_tty,
+            dpi=dpi,
         )
 
     if _DSI_DRM.exists():
@@ -155,9 +166,12 @@ def _build_screen(model: str, is_tty: bool) -> ScreenProfile:
             cols = 160
             rows = 40
         return ScreenProfile(
-            cols=cols, rows=rows,
-            width_px=px[0], height_px=px[1],
-            has_dsi=True, is_tty=is_tty,
+            cols=cols,
+            rows=rows,
+            width_px=px[0],
+            height_px=px[1],
+            has_dsi=True,
+            is_tty=is_tty,
         )
 
     return ScreenProfile(cols=cols, rows=rows, is_tty=is_tty)
@@ -175,7 +189,7 @@ def _terminal_size() -> tuple[int, int]:
 
     try:
         cols = int(os.environ.get("COLUMNS", "0"))
-        rows = int(os.environ.get("LINES",   "0"))
+        rows = int(os.environ.get("LINES", "0"))
         if cols > 10 and rows > 5:
             return cols, rows
     except ValueError:

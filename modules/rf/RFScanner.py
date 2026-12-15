@@ -16,7 +16,13 @@ from rich import box
 from rich.console import Console, Group
 from rich.live import Live
 from rich.panel import Panel
-from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
+from rich.progress import (
+    BarColumn,
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    TimeElapsedColumn,
+)
 from rich.table import Table
 from rich.text import Text
 
@@ -56,8 +62,7 @@ class FrequencyTrack:
     absences: int = 0
     first_seen: float = field(default_factory=time.monotonic)
     last_seen: float = field(default_factory=time.monotonic)
-    power_history: deque[float] = field(
-        default_factory=lambda: deque(maxlen=20))
+    power_history: deque[float] = field(default_factory=lambda: deque(maxlen=20))
 
     def is_active(self) -> bool:
         return self.detections > 0
@@ -131,7 +136,8 @@ class SignalTracker:
         for signal in peaks:
             freq_bin = self._to_bin(signal.freq_mhz)
             track = self._tracks.setdefault(
-                freq_bin, FrequencyTrack(first_seen=time.monotonic()))
+                freq_bin, FrequencyTrack(first_seen=time.monotonic())
+            )
             track.detections += 1
             track.absences = 0
             track.last_seen = time.monotonic()
@@ -147,8 +153,10 @@ class SignalTracker:
                 self._consecutive.pop(freq_bin, None)
 
         return [
-            s for s in peaks
-            if self._consecutive[self._to_bin(s.freq_mhz)] >= self.MIN_CONSECUTIVE_FRAMES
+            s
+            for s in peaks
+            if self._consecutive[self._to_bin(s.freq_mhz)]
+            >= self.MIN_CONSECUTIVE_FRAMES
         ]
 
     def duty_cycle(self, freq_mhz: float) -> float:
@@ -187,13 +195,19 @@ class AGCController:
         peak_dbm = float(np.percentile(psd_dbm, self.PEAK_PERCENTILE))
 
         if peak_dbm > self.SAT_THRESHOLD_DBM:
-            candidate = max(self.GAIN_MIN_DB,
-                            self.current_gain_db - self.GAIN_STEP_DOWN_DB)
-            reason = f"saturation ({peak_dbm:.0f} dBm) gain -{self.GAIN_STEP_DOWN_DB:.0f} dB"
+            candidate = max(
+                self.GAIN_MIN_DB, self.current_gain_db - self.GAIN_STEP_DOWN_DB
+            )
+            reason = (
+                f"saturation ({peak_dbm:.0f} dBm) gain -{self.GAIN_STEP_DOWN_DB:.0f} dB"
+            )
         elif peak_dbm < self.WEAK_THRESHOLD_DBM:
-            candidate = min(self.GAIN_MAX_DB,
-                            self.current_gain_db + self.GAIN_STEP_UP_DB)
-            reason = f"weak signal ({peak_dbm:.0f} dBm) gain +{self.GAIN_STEP_UP_DB:.0f} dB"
+            candidate = min(
+                self.GAIN_MAX_DB, self.current_gain_db + self.GAIN_STEP_UP_DB
+            )
+            reason = (
+                f"weak signal ({peak_dbm:.0f} dBm) gain +{self.GAIN_STEP_UP_DB:.0f} dB"
+            )
         else:
             return None
 
@@ -230,7 +244,9 @@ class SpectrumRenderer:
                 return style
         return "dim green"
 
-    def _normalize_y(self, value: float, height: int, db_min: float, db_max: float) -> int:
+    def _normalize_y(
+        self, value: float, height: int, db_min: float, db_max: float
+    ) -> int:
         return int(np.clip((value - db_min) / (db_max - db_min) * height, 0, height))
 
     def spectrum(
@@ -252,20 +268,33 @@ class SpectrumRenderer:
 
         col_indices = np.linspace(0, len(psd_dbm) - 1, width).astype(int)
         psd_cols = psd_dbm[col_indices]
-        ph_cols = peak_hold[col_indices] if peak_hold is not None and peak_hold.shape == psd_dbm.shape else None
-        av_cols = avg_psd[col_indices] if avg_psd is not None and avg_psd.shape == psd_dbm.shape else None
+        ph_cols = (
+            peak_hold[col_indices]
+            if peak_hold is not None and peak_hold.shape == psd_dbm.shape
+            else None
+        )
+        av_cols = (
+            avg_psd[col_indices]
+            if avg_psd is not None and avg_psd.shape == psd_dbm.shape
+            else None
+        )
 
-        bar_heights = np.vectorize(lambda v: self._normalize_y(
-            v, height, db_min, db_max))(psd_cols)
+        bar_heights = np.vectorize(
+            lambda v: self._normalize_y(v, height, db_min, db_max)
+        )(psd_cols)
         ph_heights = (
-            np.vectorize(lambda v: self._normalize_y(
-                v, height, db_min, db_max))(ph_cols)
-            if ph_cols is not None else None
+            np.vectorize(lambda v: self._normalize_y(v, height, db_min, db_max))(
+                ph_cols
+            )
+            if ph_cols is not None
+            else None
         )
         av_heights = (
-            np.vectorize(lambda v: self._normalize_y(
-                v, height, db_min, db_max))(av_cols)
-            if av_cols is not None else None
+            np.vectorize(lambda v: self._normalize_y(v, height, db_min, db_max))(
+                av_cols
+            )
+            if av_cols is not None
+            else None
         )
 
         noise_floor = float(np.median(psd_dbm))
@@ -282,8 +311,7 @@ class SpectrumRenderer:
                 ph_h = int(ph_heights[col]) if ph_heights is not None else None
                 av_h = int(av_heights[col]) if av_heights is not None else None
                 if bar_h >= row:
-                    canvas.append(
-                        "█", style=self._power_bar_style(bar_h / height))
+                    canvas.append("█", style=self._power_bar_style(bar_h / height))
                 elif ph_h is not None and ph_h == row:
                     canvas.append("▔", style="cyan")
                 elif av_h is not None and av_h == row:
@@ -302,8 +330,10 @@ class SpectrumRenderer:
 
         canvas.append("       └" + "─" * width + "\n", style="dim green")
         canvas.append(
-            f"  {freq_lo:.3f}" + " " * pad_l
-            + f"{center_freq_mhz:.3f} [centro]" + " " * pad_r
+            f"  {freq_lo:.3f}"
+            + " " * pad_l
+            + f"{center_freq_mhz:.3f} [centro]"
+            + " " * pad_r
             + f"{freq_hi:.3f} MHz\n",
             style="dim green",
         )
@@ -391,8 +421,7 @@ class SpectrumRenderer:
             show_edge=False,
             expand=True,
         )
-        table.add_column("Frecuencia", style="cyan",
-                         min_width=15, no_wrap=True)
+        table.add_column("Frecuencia", style="cyan", min_width=15, no_wrap=True)
         table.add_column("Potencia", justify="right", min_width=11)
         table.add_column("SNR", justify="right", min_width=8)
         table.add_column("BW", justify="right", min_width=10)
@@ -460,8 +489,7 @@ class SpectrumRenderer:
         grid.add_column(style="white", min_width=14)
 
         grid.add_row("Frecuencia", f"{freq_mhz:.4f} MHz")
-        grid.add_row(
-            "Progreso", f"[green][{bar}][/green] {progress_pct * 100:.0f}%")
+        grid.add_row("Progreso", f"[green][{bar}][/green] {progress_pct * 100:.0f}%")
         grid.add_row("Tiempo", f"{elapsed_s:.1f}s / {duration_s}s")
         grid.add_row("Iteración", str(iteration))
         grid.add_row("Capturas", str(n_captures))
@@ -470,10 +498,19 @@ class SpectrumRenderer:
         grid.add_row("Piso RF", f"{noise_floor_dbm:.1f} dBm")
         grid.add_row(
             "Ganancia",
-            f"[cyan]{gain_db:.1f} dB [AGC][/cyan]" if agc_active else f"{gain_db:.1f} dB",
+            (
+                f"[cyan]{gain_db:.1f} dB [AGC][/cyan]"
+                if agc_active
+                else f"{gain_db:.1f} dB"
+            ),
         )
 
-        return Panel(grid, title="[bold green]ESCANEO[/bold green]", border_style="green", box=box.ROUNDED)
+        return Panel(
+            grid,
+            title="[bold green]ESCANEO[/bold green]",
+            border_style="green",
+            box=box.ROUNDED,
+        )
 
     def sweep_map(self, results: list[dict[str, Any]]) -> Panel:
         table = Table(
@@ -482,8 +519,7 @@ class SpectrumRenderer:
             show_edge=False,
             expand=True,
         )
-        table.add_column("Frecuencia", style="cyan",
-                         min_width=14, no_wrap=True)
+        table.add_column("Frecuencia", style="cyan", min_width=14, no_wrap=True)
         table.add_column("Actividad", min_width=22)
         table.add_column("Pot. máx", justify="right", min_width=10)
         table.add_column("SNR", justify="right", min_width=8)
@@ -492,8 +528,7 @@ class SpectrumRenderer:
         table.add_column("Banda", min_width=18)
 
         bar_max_chars = 22
-        sorted_results = sorted(
-            results, key=lambda x: x["snr"], reverse=True)[:35]
+        sorted_results = sorted(results, key=lambda x: x["snr"], reverse=True)[:35]
         for r in sorted_results:
             snr = r["snr"]
             bar_len = int(np.clip(snr / 35 * bar_max_chars, 0, bar_max_chars))
@@ -510,8 +545,7 @@ class SpectrumRenderer:
 
             band = r.get("banda")
             band_str = (
-                f"[{band['color']}]{band['nombre']}[/{band['color']}]"
-                if band else "—"
+                f"[{band['color']}]{band['nombre']}[/{band['color']}]" if band else "—"
             )
 
             table.add_row(
@@ -524,7 +558,12 @@ class SpectrumRenderer:
                 band_str,
             )
 
-        return Panel(table, title="[bold green]MAPA DE ACTIVIDAD RF[/bold green]", border_style="green", box=box.HEAVY_HEAD)
+        return Panel(
+            table,
+            title="[bold green]MAPA DE ACTIVIDAD RF[/bold green]",
+            border_style="green",
+            box=box.HEAVY_HEAD,
+        )
 
     def scan_summary(
         self,
@@ -540,8 +579,11 @@ class SpectrumRenderer:
         pot_max = max((s.potencia for s in peaks), default=-999.0)
         bw_mean = sum(s.bw_khz for s in peaks) / len(peaks) if peaks else 0.0
         band_names = {s.banda["nombre"] for s in peaks if s.banda}
-        duty_max = max((tracker.duty_cycle(s.freq_mhz)
-                       for s in peaks), default=0.0) if tracker and peaks else 0.0
+        duty_max = (
+            max((tracker.duty_cycle(s.freq_mhz) for s in peaks), default=0.0)
+            if tracker and peaks
+            else 0.0
+        )
 
         grid = Table.grid(padding=(0, 3))
         grid.add_column(style="dim green", justify="right", min_width=22)
@@ -558,7 +600,9 @@ class SpectrumRenderer:
         grid.add_row("Ajustes AGC", str(agc_adjustments))
         grid.add_row("Bandas", ", ".join(band_names) if band_names else "—")
 
-        return Panel(grid, title="[bold green]RESUMEN[/bold green]", border_style="green")
+        return Panel(
+            grid, title="[bold green]RESUMEN[/bold green]", border_style="green"
+        )
 
 
 def _configure_rotating_file_logger(log_cfg: Any) -> None:
@@ -573,10 +617,12 @@ def _configure_rotating_file_logger(log_cfg: Any) -> None:
         backupCount=log_cfg.backup_count,
         encoding="utf-8",
     )
-    handler.setFormatter(logging.Formatter(
-        "%(asctime)s  %(levelname)-8s  %(name)s — %(message)s",
-        datefmt="%Y-%m-%dT%H:%M:%S",
-    ))
+    handler.setFormatter(
+        logging.Formatter(
+            "%(asctime)s  %(levelname)-8s  %(name)s — %(message)s",
+            datefmt="%Y-%m-%dT%H:%M:%S",
+        )
+    )
     root_logger.addHandler(handler)
 
 
@@ -608,7 +654,8 @@ class RFScanner:
         self._backend_lock = threading.Lock()
 
         self._waterfall_history: deque[PsdArray] = deque(
-            maxlen=self._cfg.display.waterfall_rows)
+            maxlen=self._cfg.display.waterfall_rows
+        )
         self._session_signals: deque[Signal] = deque(maxlen=5_000)
         self._session_capture_count: int = 0
 
@@ -682,22 +729,26 @@ class RFScanner:
 
     def load_iq_file(self, path: str) -> None:
         from modules.rf.rf_source import file_backend
+
         self._backend = file_backend(path, loop=True)
         self.hw_name = self._backend.hw_name
         self._emit(f"[cyan][RF] IQ loaded from: {path}[/cyan]")
 
-    def configure_tcp_source(self, host: str, port: int = 1234, gain: int = 400) -> None:
+    def configure_tcp_source(
+        self, host: str, port: int = 1234, gain: int = 400
+    ) -> None:
         from modules.rf.rf_source import tcp_backend
+
         try:
             self._backend = tcp_backend(
-                host, port,
+                host,
+                port,
                 freq_hz=self._cfg.hardware.sample_rate,
                 sample_rate=self._cfg.hardware.sample_rate,
                 gain=gain,
             )
             self.hw_name = self._backend.hw_name
-            self._emit(
-                f"[green][+] rtl_tcp connected — {self.hw_name}[/green]")
+            self._emit(f"[green][+] rtl_tcp connected — {self.hw_name}[/green]")
         except Exception as exc:
             self._emit(f"[red][!] TCP connection error: {exc}[/red]")
 
@@ -710,12 +761,14 @@ class RFScanner:
     ) -> None:
         from modules.rf.rf_mock import SyntheticSignal
         from modules.rf.rf_source import _MockBackend, mock_backend
+
         if not isinstance(self._backend, _MockBackend):
             self._backend = mock_backend(self._cfg.hardware.sample_rate)
             self.hw_name = self._backend.hw_name
         self._backend._manager.add_signal(
-            SyntheticSignal(freq_offset=freq_offset_hz,
-                            power_dbm=power_dbm, mode=mode, bw_hz=bw_hz)
+            SyntheticSignal(
+                freq_offset=freq_offset_hz, power_dbm=power_dbm, mode=mode, bw_hz=bw_hz
+            )
         )
 
     def _capture_iq(self, freq_hz: float) -> IqArray | None:
@@ -725,25 +778,25 @@ class RFScanner:
         with self._backend_lock:
             try:
                 self._backend.tune(freq_hz)
-                samples = self._backend.read_raw(
-                    self._cfg.dsp.samples_per_read)
+                samples = self._backend.read_raw(self._cfg.dsp.samples_per_read)
                 if samples is not None:
                     self._session_capture_count += 1
                 return samples
             except Exception as exc:
-                self._emit(
-                    f"[red][!] Capture @ {freq_hz / 1e6:.3f} MHz: {exc}[/red]")
+                self._emit(f"[red][!] Capture @ {freq_hz / 1e6:.3f} MHz: {exc}[/red]")
                 log.error("IQ capture @ %.3f MHz: %s", freq_hz / 1e6, exc)
                 return None
 
     def _is_rtlsdr_freq_valid(self, freq_mhz: float) -> bool:
         from modules.rf.rf_broker_backend import BrokerBackend
         from modules.rf.rf_source import _RTLSDRBackend
+
         if isinstance(self._backend, (BrokerBackend, _RTLSDRBackend)) and not (
             _RTL_FREQ_MIN_MHZ <= freq_mhz <= _RTL_FREQ_MAX_MHZ
         ):
             self._emit(
-                f"[yellow][!] {freq_mhz:.3f} MHz out of RTL-SDR range. Skipped.[/yellow]")
+                f"[yellow][!] {freq_mhz:.3f} MHz out of RTL-SDR range. Skipped.[/yellow]"
+            )
             return False
         return True
 
@@ -773,21 +826,23 @@ class RFScanner:
 
     def _export_csv_peaks(self, peaks: list[Signal], freq_mhz: float) -> None:
         try:
-            filename = self._csv_exporter.export_signals(
-                peaks, freq_mhz, self.hw_name)
+            filename = self._csv_exporter.export_signals(peaks, freq_mhz, self.hw_name)
             self._emit(f"[green][+] CSV exported → {filename}[/green]")
         except OSError as exc:
             self._emit(f"[red][!] CSV export error: {exc}[/red]")
 
-    def _export_csv_sweep(self, results: list[dict], freq_lo: float, freq_hi: float) -> None:
+    def _export_csv_sweep(
+        self, results: list[dict], freq_lo: float, freq_hi: float
+    ) -> None:
         try:
-            filename = self._csv_exporter.export_sweep(
-                results, freq_lo, freq_hi)
+            filename = self._csv_exporter.export_sweep(results, freq_lo, freq_hi)
             self._emit(f"[green][+] CSV sweep → {filename}[/green]")
         except OSError as exc:
             self._emit(f"[red][!] CSV sweep export error: {exc}[/red]")
 
-    def _register_evidence(self, freq_mhz: float, peaks: list[Signal], duration_s: float) -> None:
+    def _register_evidence(
+        self, freq_mhz: float, peaks: list[Signal], duration_s: float
+    ) -> None:
         if not self._gp or not peaks:
             return
         try:
@@ -838,7 +893,8 @@ class RFScanner:
             )
         else:
             self._emit(
-                f"[bold green][RF] {freq_mhz:.4f} MHz — Unclassified[/bold green]")
+                f"[bold green][RF] {freq_mhz:.4f} MHz — Unclassified[/bold green]"
+            )
 
         self._emit(
             f"[dim]  HW: {self.hw_name}  BW: {self.sample_rate / 1e6:.3f} MHz  "
@@ -861,7 +917,11 @@ class RFScanner:
         t_start = time.monotonic()
         iteration = 0
         all_peaks: list[Signal] = []
-        demod = self._get_or_create_demodulator() if self._cfg.demod.mode != "none" else None
+        demod = (
+            self._get_or_create_demodulator()
+            if self._cfg.demod.mode != "none"
+            else None
+        )
         noise_floor = -99.0
         current_peaks: list[Signal] = []
         freqs_hz = psd_dbm = np.empty(0)
@@ -869,25 +929,35 @@ class RFScanner:
         def _build_live_view() -> Group:
             return Group(
                 self._renderer.spectrum(
-                    freqs_hz, psd_dbm, freq_mhz, current_peaks,
-                    self.sample_rate, self.hw_name,
+                    freqs_hz,
+                    psd_dbm,
+                    freq_mhz,
+                    current_peaks,
+                    self.sample_rate,
+                    self.hw_name,
                     peak_hold=self._peak_hold_buf.peak(),
                     avg_psd=self._peak_hold_buf.average(),
                 ),
                 self._renderer.waterfall(self._waterfall_history, freq_mhz),
-                self._renderer.signal_table(
-                    current_peaks, self._signal_tracker),
+                self._renderer.signal_table(current_peaks, self._signal_tracker),
                 self._renderer.scan_stats_panel(
-                    freq_mhz, iteration, duration_s,
+                    freq_mhz,
+                    iteration,
+                    duration_s,
                     time.monotonic() - t_start,
-                    len(current_peaks), len(self._session_signals),
-                    self._session_capture_count, noise_floor,
-                    self._agc.current_gain_db, self._agc_enabled,
+                    len(current_peaks),
+                    len(self._session_signals),
+                    self._session_capture_count,
+                    noise_floor,
+                    self._agc.current_gain_db,
+                    self._agc_enabled,
                 ),
             )
 
         try:
-            with Live(console=self._console, refresh_per_second=4, screen=False) as live:
+            with Live(
+                console=self._console, refresh_per_second=4, screen=False
+            ) as live:
                 while time.monotonic() - t_start < duration_s:
                     pipeline_result = self._run_dsp_pipeline(freq_hz)
                     if pipeline_result is None:
@@ -909,21 +979,24 @@ class RFScanner:
                     if demod:
                         try:
                             audio = demod.demodulate(
-                                self._capture_iq(freq_hz) or np.empty(0))
+                                self._capture_iq(freq_hz) or np.empty(0)
+                            )
                             if audio is not None and len(audio) > 0:
                                 squelch_open = (
                                     not current_peaks
-                                    or current_peaks[0].snr_db >= self._cfg.demod.squelch_db
+                                    or current_peaks[0].snr_db
+                                    >= self._cfg.demod.squelch_db
                                 )
                                 if squelch_open:
                                     demod.play(audio)
                                 if self._cfg.demod.save_audio:
-                                    ts_str = datetime.now(
-                                        UTC).strftime("%H%M%S")
+                                    ts_str = datetime.now(UTC).strftime("%H%M%S")
                                     demod.save_wav(
                                         audio,
-                                        str(self._cfg.storage.iq_path /
-                                            f"audio_{freq_mhz:.3f}MHz_{ts_str}.wav"),
+                                        str(
+                                            self._cfg.storage.iq_path
+                                            / f"audio_{freq_mhz:.3f}MHz_{ts_str}.wav"
+                                        ),
                                     )
                         except Exception as exc:
                             log.debug("Demodulator error: %s", exc)
@@ -940,24 +1013,32 @@ class RFScanner:
             self._signal_db.close_session()
 
             self._console.print()
-            self._console.print(self._renderer.scan_summary(
-                freq_mhz, all_peaks, elapsed,
-                self.hw_name, iteration,
-                self._signal_tracker, self._agc_adjustment_count,
-            ))
+            self._console.print(
+                self._renderer.scan_summary(
+                    freq_mhz,
+                    all_peaks,
+                    elapsed,
+                    self.hw_name,
+                    iteration,
+                    self._signal_tracker,
+                    self._agc_adjustment_count,
+                )
+            )
 
             if all_peaks:
                 self._export_csv_peaks(all_peaks, freq_mhz)
             self._register_evidence(freq_mhz, all_peaks, elapsed)
 
             if self._cfg.storage.db_retention_days > 0:
-                self._rf_db.limpiar_antiguas(
-                    self._cfg.storage.db_retention_days)
+                self._rf_db.limpiar_antiguas(self._cfg.storage.db_retention_days)
                 self._signal_db.purge_old(self._cfg.storage.db_retention_days)
 
             log.info(
                 "Scan %.3f MHz — %d signals in %.0fs  hw=%s",
-                freq_mhz, len(all_peaks), elapsed, self.hw_name,
+                freq_mhz,
+                len(all_peaks),
+                elapsed,
+                self.hw_name,
             )
 
     def sweep_spectrum(
@@ -970,8 +1051,7 @@ class RFScanner:
             self._emit("[red][!] No SDR hardware available.[/red]")
             return
 
-        freq_points = np.arange(
-            freq_lo_mhz, freq_hi_mhz + step_mhz * 0.5, step_mhz)
+        freq_points = np.arange(freq_lo_mhz, freq_hi_mhz + step_mhz * 0.5, step_mhz)
         self._emit(
             f"\n[bold green][RF] Sweep: "
             f"{freq_lo_mhz:.1f} to {freq_hi_mhz:.1f} MHz  "
@@ -1015,28 +1095,33 @@ class RFScanner:
                         if occupancy_result:
                             _, occ_psd, _, _ = occupancy_result
                             occupancy_samples[freq_key].append(
-                                float(np.max(occ_psd)) - noise_floor)
+                                float(np.max(occ_psd)) - noise_floor
+                            )
 
                     occ_window = occupancy_samples.get(freq_key, [])
                     occupancy_pct = (
-                        sum(1 for v in occ_window if v >=
-                            self._cfg.dsp.snr_threshold)
-                        / len(occ_window) * 100
-                        if occ_window else 0.0
+                        sum(1 for v in occ_window if v >= self._cfg.dsp.snr_threshold)
+                        / len(occ_window)
+                        * 100
+                        if occ_window
+                        else 0.0
                     )
 
-                    results.append({
-                        "freq_mhz": freq_key,
-                        "pot_max": round(peak_power, 1),
-                        "piso": round(noise_floor, 1),
-                        "snr": round(snr, 1),
-                        "banda": band,
-                        "ocupacion_pct": round(occupancy_pct, 1),
-                    })
+                    results.append(
+                        {
+                            "freq_mhz": freq_key,
+                            "pot_max": round(peak_power, 1),
+                            "piso": round(noise_floor, 1),
+                            "snr": round(snr, 1),
+                            "banda": band,
+                            "ocupacion_pct": round(occupancy_pct, 1),
+                        }
+                    )
 
                     band_label = band["nombre"] if band else "—"
                     progress.update(
-                        task, advance=1,
+                        task,
+                        advance=1,
                         description=f"[bold green]{freq_f:.2f} MHz  {snr:+.0f} dB SNR  {band_label[:18]}",
                     )
 
@@ -1047,30 +1132,45 @@ class RFScanner:
             self._console.print(self._renderer.sweep_map(results))
             self._export_csv_sweep(results, freq_lo_mhz, freq_hi_mhz)
             self._rf_db.insertar_barrido(
-                freq_ini=freq_lo_mhz, freq_fin=freq_hi_mhz,
-                paso_mhz=step_mhz, hardware=self.hw_name,
+                freq_ini=freq_lo_mhz,
+                freq_fin=freq_hi_mhz,
+                paso_mhz=step_mhz,
+                hardware=self.hw_name,
                 resultados=results,
             )
             active_count = sum(
-                1 for r in results if r["snr"] >= self._cfg.dsp.snr_threshold)
+                1 for r in results if r["snr"] >= self._cfg.dsp.snr_threshold
+            )
             self._signal_db.insert_sweep(
-                freq_ini=freq_lo_mhz, freq_fin=freq_hi_mhz,
-                paso=step_mhz, puntos=len(results), activas=active_count,
+                freq_ini=freq_lo_mhz,
+                freq_fin=freq_hi_mhz,
+                paso=step_mhz,
+                puntos=len(results),
+                activas=active_count,
             )
             if self._gp:
                 try:
                     self._gp.registrar_evidencia(
                         "rf_sweep",
                         f"RF sweep {freq_lo_mhz:.0f}–{freq_hi_mhz:.0f} MHz: {len(results)} points",
-                        {"ini_mhz": freq_lo_mhz, "fin_mhz": freq_hi_mhz,
-                         "paso_mhz": step_mhz, "puntos": len(results), "hardware": self.hw_name},
+                        {
+                            "ini_mhz": freq_lo_mhz,
+                            "fin_mhz": freq_hi_mhz,
+                            "paso_mhz": step_mhz,
+                            "puntos": len(results),
+                            "hardware": self.hw_name,
+                        },
                     )
                 except Exception as exc:
                     log.warning("gp sweep evidence failed: %s", exc)
 
         log.info(
             "Sweep %.1f–%.1f MHz step=%.3f — %d points hw=%s",
-            freq_lo_mhz, freq_hi_mhz, step_mhz, len(results), self.hw_name,
+            freq_lo_mhz,
+            freq_hi_mhz,
+            step_mhz,
+            len(results),
+            self.hw_name,
         )
 
     def scan_known_bands(self) -> None:
@@ -1091,7 +1191,8 @@ class RFScanner:
         ]
 
         self._emit(
-            f"\n[bold green][RF] Scanning {len(band_list)} known bands...[/bold green]\n")
+            f"\n[bold green][RF] Scanning {len(band_list)} known bands...[/bold green]\n"
+        )
         results: list[dict[str, Any]] = []
 
         with Progress(
@@ -1120,16 +1221,19 @@ class RFScanner:
                     peak_power = float(np.max(psd_dbm))
                     snr = peak_power - noise_floor
 
-                    results.append({
-                        "freq_mhz": round(center_freq, 3),
-                        "pot_max": round(peak_power, 1),
-                        "piso": round(noise_floor, 1),
-                        "snr": round(snr, 1),
-                        "banda": band,
-                        "ocupacion_pct": 0.0,
-                    })
+                    results.append(
+                        {
+                            "freq_mhz": round(center_freq, 3),
+                            "pot_max": round(peak_power, 1),
+                            "piso": round(noise_floor, 1),
+                            "snr": round(snr, 1),
+                            "banda": band,
+                            "ocupacion_pct": 0.0,
+                        }
+                    )
                     progress.update(
-                        task, advance=1,
+                        task,
+                        advance=1,
                         description=f"[bold green]{band['nombre'][:26]:<26} {center_freq:>9.3f} MHz",
                     )
 
@@ -1149,8 +1253,7 @@ class RFScanner:
                 except Exception as exc:
                     log.warning("gp bands scan evidence failed: %s", exc)
 
-        log.info("Band scan: %d measurements hw=%s",
-                 len(results), self.hw_name)
+        log.info("Band scan: %d measurements hw=%s", len(results), self.hw_name)
 
     def show_db_statistics(self) -> None:
         rf_stats = self._rf_db.estadisticas()
@@ -1160,20 +1263,24 @@ class RFScanner:
         grid.add_column(style="white")
         grid.add_row("[bold]RFDatabase[/bold]", "")
         for k, v in rf_stats.items():
-            grid.add_row(k.replace("_", " ").title(),
-                         str(v) if v is not None else "—")
+            grid.add_row(k.replace("_", " ").title(), str(v) if v is not None else "—")
         grid.add_row("", "")
         grid.add_row("[bold]SignalDB[/bold]", "")
         for k, v in sig_stats.items():
-            grid.add_row(k.replace("_", " ").title(),
-                         str(v) if v is not None else "—")
-        self._console.print(Panel(
-            grid, title="[bold green]DB STATISTICS[/bold green]", border_style="green"))
+            grid.add_row(k.replace("_", " ").title(), str(v) if v is not None else "—")
+        self._console.print(
+            Panel(
+                grid,
+                title="[bold green]DB STATISTICS[/bold green]",
+                border_style="green",
+            )
+        )
 
     def show_top_signals(self, n: int = 10) -> None:
         rows = self._rf_db.top_senales(n)
-        table = Table(box=box.SIMPLE_HEAD, header_style="bold green",
-                      show_edge=False, expand=True)
+        table = Table(
+            box=box.SIMPLE_HEAD, header_style="bold green", show_edge=False, expand=True
+        )
         table.add_column("Frecuencia", style="cyan", min_width=14)
         table.add_column("Potencia", justify="right", min_width=11)
         table.add_column("SNR", justify="right", min_width=8)
@@ -1191,17 +1298,24 @@ class RFScanner:
                 r.get("banda") or "—",
                 r.get("timestamp", "")[:19],
             )
-        self._console.print(Panel(
-            table, title=f"[bold green]TOP {n} SIGNALS[/bold green]", border_style="green"))
+        self._console.print(
+            Panel(
+                table,
+                title=f"[bold green]TOP {n} SIGNALS[/bold green]",
+                border_style="green",
+            )
+        )
 
     def show_active_frequencies(self, snr_min: float = 10.0, hours: int = 24) -> None:
         rows = self._rf_db.frecuencias_activas(snr_min=snr_min, horas=hours)
         if not rows:
             self._emit(
-                f"[dim]No active frequencies in the last {hours}h with SNR >= {snr_min} dB.[/dim]")
+                f"[dim]No active frequencies in the last {hours}h with SNR >= {snr_min} dB.[/dim]"
+            )
             return
-        table = Table(box=box.SIMPLE_HEAD, header_style="bold green",
-                      show_edge=False, expand=True)
+        table = Table(
+            box=box.SIMPLE_HEAD, header_style="bold green", show_edge=False, expand=True
+        )
         table.add_column("Frecuencia", style="cyan", min_width=14)
         table.add_column("Detecciones", justify="right", min_width=12)
         table.add_column("SNR máx", justify="right", min_width=9)
@@ -1215,13 +1329,17 @@ class RFScanner:
                 f"{r.get('pot_media', 0):.1f} dBm",
                 r.get("banda") or "—",
             )
-        self._console.print(Panel(
-            table,
-            title=f"[bold green]ACTIVE FREQUENCIES (last {hours}h  SNR>={snr_min}dB)[/bold green]",
-            border_style="green",
-        ))
+        self._console.print(
+            Panel(
+                table,
+                title=f"[bold green]ACTIVE FREQUENCIES (last {hours}h  SNR>={snr_min}dB)[/bold green]",
+                border_style="green",
+            )
+        )
 
-    def record_iq(self, freq_mhz: float, duration_s: int = 10, fmt: str = "sigmf") -> None:
+    def record_iq(
+        self, freq_mhz: float, duration_s: int = 10, fmt: str = "sigmf"
+    ) -> None:
         if not self.hw_available:
             self._emit("[red][!] No SDR hardware available.[/red]")
             return
@@ -1259,8 +1377,7 @@ class RFScanner:
             console=self._console,
             transient=True,
         ) as progress:
-            task = progress.add_task(
-                f"Recording {freq_mhz:.3f} MHz", total=duration_s)
+            task = progress.add_task(f"Recording {freq_mhz:.3f} MHz", total=duration_s)
             with recording:
                 while time.monotonic() - t_start < duration_s:
                     block = self._capture_iq(freq_hz)
@@ -1294,12 +1411,15 @@ class RFScanner:
             f"[green][+] IQ saved → {recording.data_path.name}  "
             f"({actual_duration:.1f}s  {size_mb:.1f} MB)[/green]"
         )
-        log.info("IQ recorded: %s  %.1fs  %.1fMB",
-                 recording.data_path.name, actual_duration, size_mb)
+        log.info(
+            "IQ recorded: %s  %.1fs  %.1fMB",
+            recording.data_path.name,
+            actual_duration,
+            size_mb,
+        )
 
     def replay_iq(self, filepath: str, mode: str = "wfm") -> None:
-        self._recorder.reproducir(
-            filepath, modo=mode, sample_rate=self.sample_rate)
+        self._recorder.reproducir(filepath, modo=mode, sample_rate=self.sample_rate)
 
     def show_hardware_status(self) -> None:
         rf_stats = self._rf_db.estadisticas()
@@ -1308,20 +1428,22 @@ class RFScanner:
         grid.add_column(style="dim green", justify="right", min_width=24)
         grid.add_column(style="white")
         grid.add_row("Hardware", self.hw_name)
-        grid.add_row("Backend type", type(
-            self._backend).__name__ if self._backend else "N/A")
+        grid.add_row(
+            "Backend type", type(self._backend).__name__ if self._backend else "N/A"
+        )
         grid.add_row("Sample rate", f"{self.sample_rate / 1e6:.3f} MHz")
         grid.add_row("Gain", f"{self._agc.current_gain_db:.1f} dB")
         grid.add_row(
-            "AGC", "[green]ON[/green]" if self._agc_enabled else "[dim]OFF[/dim]")
+            "AGC", "[green]ON[/green]" if self._agc_enabled else "[dim]OFF[/dim]"
+        )
         grid.add_row("PPM correction", str(self._cfg.hardware.ppm_correction))
         grid.add_row("FFT size", str(self._cfg.dsp.fft_size))
         grid.add_row("DSP window", self._cfg.dsp.window)
         grid.add_row("SNR threshold", f"{self._cfg.dsp.snr_threshold} dB")
+        grid.add_row("Resolution", f"{self._dsp.freq_resolution_khz:.2f} kHz/bin")
         grid.add_row(
-            "Resolution", f"{self._dsp.freq_resolution_khz:.2f} kHz/bin")
-        grid.add_row("Min. persistence",
-                     f"{SignalTracker.MIN_CONSECUTIVE_FRAMES} frames")
+            "Min. persistence", f"{SignalTracker.MIN_CONSECUTIVE_FRAMES} frames"
+        )
         grid.add_row("Demod mode", self._cfg.demod.mode)
         grid.add_row("DB path", str(self._cfg.storage.db_path))
         grid.add_row("Session captures", str(self._session_capture_count))
@@ -1332,30 +1454,36 @@ class RFScanner:
         grid.add_row("SignalDB sessions", str(sig_stats.get("sessions", 0)))
         grid.add_row("IQ recordings", str(sig_stats.get("iq_files", 0)))
         grid.add_row("DB size", f"{sig_stats.get('db_size_mb', 0):.2f} MB")
-        self._console.print(Panel(
-            grid, title="[bold green]RF SCANNER STATUS[/bold green]", border_style="green"))
+        self._console.print(
+            Panel(
+                grid,
+                title="[bold green]RF SCANNER STATUS[/bold green]",
+                border_style="green",
+            )
+        )
 
     def interactive_menu(self) -> None:
         self._console.print()
-        self._console.print(Panel(
-            "[bold green]RF SCANNER — " + self.hw_name + "[/bold green]\n\n"
-            " [green][1][/green]  Scan specific frequency\n"
-            " [green][2][/green]  Spectrum sweep (range)\n"
-            " [green][3][/green]  Scan known bands\n"
-            " [green][4][/green]  Adjust gain\n"
-            " [green][5][/green]  Toggle AGC\n"
-            " [green][6][/green]  View session signals\n"
-            " [green][7][/green]  Hardware status\n"
-            " [green][8][/green]  Record IQ\n"
-            " [green][9][/green]  Replay IQ\n"
-            " [green][10][/green] Active frequencies (DB)\n"
-            " [green][11][/green] Top signals (DB)",
-            border_style="green",
-            title="[bold green]RF SCANNER[/bold green]",
-        ))
+        self._console.print(
+            Panel(
+                "[bold green]RF SCANNER — " + self.hw_name + "[/bold green]\n\n"
+                " [green][1][/green]  Scan specific frequency\n"
+                " [green][2][/green]  Spectrum sweep (range)\n"
+                " [green][3][/green]  Scan known bands\n"
+                " [green][4][/green]  Adjust gain\n"
+                " [green][5][/green]  Toggle AGC\n"
+                " [green][6][/green]  View session signals\n"
+                " [green][7][/green]  Hardware status\n"
+                " [green][8][/green]  Record IQ\n"
+                " [green][9][/green]  Replay IQ\n"
+                " [green][10][/green] Active frequencies (DB)\n"
+                " [green][11][/green] Top signals (DB)",
+                border_style="green",
+                title="[bold green]RF SCANNER[/bold green]",
+            )
+        )
 
-        option = self._console.input(
-            "[bold green][?] Option: [/bold green]").strip()
+        option = self._console.input("[bold green][?] Option: [/bold green]").strip()
 
         menu_handlers: dict[str, Any] = {
             "1": self._handle_menu_scan_frequency,
@@ -1365,7 +1493,8 @@ class RFScanner:
             "5": lambda: self.set_agc_enabled(not self._agc_enabled),
             "6": lambda: self._console.print(
                 self._renderer.signal_table(
-                    list(self._session_signals)[-50:], self._signal_tracker)
+                    list(self._session_signals)[-50:], self._signal_tracker
+                )
             ),
             "7": self.show_hardware_status,
             "8": self._handle_menu_record_iq,
@@ -1382,25 +1511,30 @@ class RFScanner:
 
     def _handle_menu_scan_frequency(self) -> None:
         freq_str = self._console.input(
-            "[bold cyan][?] Frequency (MHz): [/bold cyan]").strip()
+            "[bold cyan][?] Frequency (MHz): [/bold cyan]"
+        ).strip()
         dur_str = self._console.input(
-            "[bold cyan][?] Duration seconds [10]: [/bold cyan]").strip()
+            "[bold cyan][?] Duration seconds [10]: [/bold cyan]"
+        ).strip()
         try:
-            self.scan_frequency(float(freq_str), int(
-                dur_str) if dur_str else 10)
+            self.scan_frequency(float(freq_str), int(dur_str) if dur_str else 10)
         except ValueError:
             self._emit("[red][!] Invalid value.[/red]")
 
     def _handle_menu_sweep(self) -> None:
         lo_str = self._console.input(
-            "[bold cyan][?] Start freq. (MHz): [/bold cyan]").strip()
+            "[bold cyan][?] Start freq. (MHz): [/bold cyan]"
+        ).strip()
         hi_str = self._console.input(
-            "[bold cyan][?] End freq. (MHz): [/bold cyan]").strip()
+            "[bold cyan][?] End freq. (MHz): [/bold cyan]"
+        ).strip()
         step_str = self._console.input(
-            "[bold cyan][?] Step MHz [1.0]: [/bold cyan]").strip()
+            "[bold cyan][?] Step MHz [1.0]: [/bold cyan]"
+        ).strip()
         try:
-            self.sweep_spectrum(float(lo_str), float(
-                hi_str), float(step_str) if step_str else 1.0)
+            self.sweep_spectrum(
+                float(lo_str), float(hi_str), float(step_str) if step_str else 1.0
+            )
         except ValueError:
             self._emit("[red][!] Invalid values.[/red]")
 
@@ -1409,36 +1543,47 @@ class RFScanner:
             "[bold cyan][?] Gain dB (0-49.6, 'auto'): [/bold cyan]"
         ).strip()
         try:
-            self.set_gain("auto" if gain_str.lower() ==
-                          "auto" else float(gain_str))
+            self.set_gain("auto" if gain_str.lower() == "auto" else float(gain_str))
         except ValueError:
             self._emit("[red][!] Invalid value.[/red]")
 
     def _handle_menu_record_iq(self) -> None:
         freq_str = self._console.input(
-            "[bold cyan][?] Frequency to record (MHz): [/bold cyan]").strip()
+            "[bold cyan][?] Frequency to record (MHz): [/bold cyan]"
+        ).strip()
         dur_str = self._console.input(
-            "[bold cyan][?] Duration seconds [10]: [/bold cyan]").strip()
-        fmt_str = self._console.input(
-            "[bold cyan][?] Format (sigmf/raw) [sigmf]: [/bold cyan]").strip() or "sigmf"
+            "[bold cyan][?] Duration seconds [10]: [/bold cyan]"
+        ).strip()
+        fmt_str = (
+            self._console.input(
+                "[bold cyan][?] Format (sigmf/raw) [sigmf]: [/bold cyan]"
+            ).strip()
+            or "sigmf"
+        )
         try:
-            self.record_iq(float(freq_str), int(dur_str)
-                           if dur_str else 10, fmt_str)
+            self.record_iq(float(freq_str), int(dur_str) if dur_str else 10, fmt_str)
         except ValueError:
             self._emit("[red][!] Invalid value.[/red]")
 
     def _handle_menu_replay_iq(self) -> None:
         filepath = self._console.input(
-            "[bold cyan][?] IQ file (path): [/bold cyan]").strip()
-        mode = self._console.input(
-            "[bold cyan][?] Demod mode (wfm/nfm/am/usb/lsb) [wfm]: [/bold cyan]").strip() or "wfm"
+            "[bold cyan][?] IQ file (path): [/bold cyan]"
+        ).strip()
+        mode = (
+            self._console.input(
+                "[bold cyan][?] Demod mode (wfm/nfm/am/usb/lsb) [wfm]: [/bold cyan]"
+            ).strip()
+            or "wfm"
+        )
         self.replay_iq(filepath, mode)
 
     def _handle_menu_active_frequencies(self) -> None:
         snr_str = self._console.input(
-            "[bold cyan][?] Min SNR dB [10]: [/bold cyan]").strip()
+            "[bold cyan][?] Min SNR dB [10]: [/bold cyan]"
+        ).strip()
         hrs_str = self._console.input(
-            "[bold cyan][?] Hours back [24]: [/bold cyan]").strip()
+            "[bold cyan][?] Hours back [24]: [/bold cyan]"
+        ).strip()
         try:
             self.show_active_frequencies(
                 snr_min=float(snr_str) if snr_str else 10.0,
@@ -1449,7 +1594,8 @@ class RFScanner:
 
     def _handle_menu_top_signals(self) -> None:
         n_str = self._console.input(
-            "[bold cyan][?] How many signals [10]: [/bold cyan]").strip()
+            "[bold cyan][?] How many signals [10]: [/bold cyan]"
+        ).strip()
         try:
             self.show_top_signals(int(n_str) if n_str else 10)
         except ValueError:
@@ -1468,8 +1614,7 @@ class RFScanner:
                 self._emit("[green][+] SDR detach (broker activo).[/green]")
                 log.info("RF backend closed")
             except Exception as exc:
-                self._emit(
-                    f"[yellow][!] Error closing RF backend: {exc}[/yellow]")
+                self._emit(f"[yellow][!] Error closing RF backend: {exc}[/yellow]")
             finally:
                 self._backend = None
 
@@ -1491,7 +1636,6 @@ class RFScanner:
             self._console.print(msg)
         else:
             print(_strip_rich_markup(msg))
-
 
     # ── Compatibilidad con rf_module.py (API antigua en español) ──────────
     # RFScanner se renombró a inglés, pero RFModuleIntegrado sigue llamando
@@ -1532,8 +1676,9 @@ class RFScanner:
     def escanear_frecuencia(self, freq_mhz: float, duracion: int = 10) -> None:
         self.scan_frequency(freq_mhz, duracion)
 
-    def barrido_espectro(self, freq_ini_mhz: float, freq_fin_mhz: float,
-                         paso_mhz: float = 1.0) -> None:
+    def barrido_espectro(
+        self, freq_ini_mhz: float, freq_fin_mhz: float, paso_mhz: float = 1.0
+    ) -> None:
         self.sweep_spectrum(freq_ini_mhz, freq_fin_mhz, paso_mhz)
 
     def escaneo_bandas_conocidas(self) -> None:
@@ -1548,12 +1693,18 @@ class RFScanner:
     def cargar_iq_archivo(self, path: str) -> None:
         self.load_iq_file(path)
 
-    def agregar_senal_mock(self, freq_offset_hz: float, power_dbm: float = -60.0,
-                           mode: str = "tone", bw_hz: float = 12_500.0) -> None:
+    def agregar_senal_mock(
+        self,
+        freq_offset_hz: float,
+        power_dbm: float = -60.0,
+        mode: str = "tone",
+        bw_hz: float = 12_500.0,
+    ) -> None:
         self.inject_mock_signal(freq_offset_hz, power_dbm, mode, bw_hz)
 
-    def grabar_iq(self, freq_mhz: float, duracion: int = 10,
-                  formato: str = "sigmf") -> None:
+    def grabar_iq(
+        self, freq_mhz: float, duracion: int = 10, formato: str = "sigmf"
+    ) -> None:
         self.record_iq(freq_mhz, duracion, formato)
 
     def reproducir_iq(self, archivo: str, modo: str = "wfm") -> None:

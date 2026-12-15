@@ -27,7 +27,9 @@ def event_tampered(ts: Any) -> IntegrityEvent:
     return IntegrityEvent(
         timestamp=ts,
         report=BaselineReport(
-            root="/tmp", checked=10, valid=9,
+            root="/tmp",
+            checked=10,
+            valid=9,
             issues=(BaselineIssue("modified", "a.py", None, None, None, None),),
         ),
         baseline_valid=True,

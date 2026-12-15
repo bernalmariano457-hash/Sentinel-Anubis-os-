@@ -66,7 +66,8 @@ class ChainBlock:
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise ChainTamperedError(
-                f"Bloque con estructura inválida o corrupta: {exc}") from exc
+                f"Bloque con estructura inválida o corrupta: {exc}"
+            ) from exc
 
 
 @dataclass
@@ -76,8 +77,7 @@ class VerificationResult:
     verified_blocks: int
     first_failure_index: int | None
     failures: list[dict[str, Any]] = field(default_factory=list)
-    verified_at: str = field(
-        default_factory=lambda: datetime.now(UTC).isoformat())
+    verified_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -85,10 +85,11 @@ class VerificationResult:
 
 class HashChainLogger:
 
-    def __init__(self, chain_file_path: str | os.PathLike[str], *, hash_algorithm: str = "sha256") -> None:
+    def __init__(
+        self, chain_file_path: str | os.PathLike[str], *, hash_algorithm: str = "sha256"
+    ) -> None:
         if hash_algorithm not in hashlib.algorithms_guaranteed:
-            raise ValueError(
-                f"Algoritmo de hash no soportado: '{hash_algorithm}'.")
+            raise ValueError(f"Algoritmo de hash no soportado: '{hash_algorithm}'.")
         self._hash_algorithm = hash_algorithm
         self._chain_file = Path(chain_file_path)
         self._lock = threading.RLock()
@@ -96,7 +97,8 @@ class HashChainLogger:
             self._chain_file.parent.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             raise ChainFileError(
-                f"No fue posible crear el directorio '{self._chain_file.parent}': {exc}") from exc
+                f"No fue posible crear el directorio '{self._chain_file.parent}': {exc}"
+            ) from exc
         if not self._chain_file.exists():
             self._initialize_chain_file()
 
@@ -109,17 +111,20 @@ class HashChainLogger:
             with self._chain_file.open("w", encoding="utf-8") as fh:
                 json.dump([], fh)
             logger.info(
-                "Archivo de cadena de auditoría inicializado en '%s'.", self._chain_file)
+                "Archivo de cadena de auditoría inicializado en '%s'.", self._chain_file
+            )
         except OSError as exc:
             raise ChainFileError(
-                f"No fue posible inicializar el archivo de cadena '{self._chain_file}': {exc}") from exc
+                f"No fue posible inicializar el archivo de cadena '{self._chain_file}': {exc}"
+            ) from exc
 
     @staticmethod
-    def compute_file_hash(file_path: str | os.PathLike[str], *, algorithm: str = "sha256") -> str:
+    def compute_file_hash(
+        file_path: str | os.PathLike[str], *, algorithm: str = "sha256"
+    ) -> str:
         path = Path(file_path)
         if not path.is_file():
-            raise FileNotFoundError(
-                f"El archivo de evidencia no existe: '{path}'.")
+            raise FileNotFoundError(f"El archivo de evidencia no existe: '{path}'.")
         hasher = hashlib.new(algorithm)
         try:
             with path.open("rb") as fh:
@@ -130,10 +135,13 @@ class HashChainLogger:
                     hasher.update(chunk)
         except OSError as exc:
             raise ChainFileError(
-                f"No fue posible leer el archivo '{path}' para calcular su hash: {exc}") from exc
+                f"No fue posible leer el archivo '{path}' para calcular su hash: {exc}"
+            ) from exc
         return hasher.hexdigest()
 
-    def _compute_block_hash(self, previous_hash: str, file_hash: str, timestamp: str) -> str:
+    def _compute_block_hash(
+        self, previous_hash: str, file_hash: str, timestamp: str
+    ) -> str:
         payload = f"{previous_hash}{file_hash}{timestamp}".encode()
         return hashlib.new(self._hash_algorithm, payload).hexdigest()
 
@@ -143,17 +151,20 @@ class HashChainLogger:
                 content = fh.read().strip()
         except OSError as exc:
             raise ChainFileError(
-                f"No fue posible leer el archivo de cadena '{self._chain_file}': {exc}") from exc
+                f"No fue posible leer el archivo de cadena '{self._chain_file}': {exc}"
+            ) from exc
         if not content:
             return []
         try:
             data = json.loads(content)
         except json.JSONDecodeError as exc:
             raise ChainTamperedError(
-                f"El archivo de cadena '{self._chain_file}' contiene JSON inválido o corrupto: {exc}") from exc
+                f"El archivo de cadena '{self._chain_file}' contiene JSON inválido o corrupto: {exc}"
+            ) from exc
         if not isinstance(data, list):
             raise ChainTamperedError(
-                f"El archivo de cadena '{self._chain_file}' no contiene una lista de bloques en su raíz.")
+                f"El archivo de cadena '{self._chain_file}' no contiene una lista de bloques en su raíz."
+            )
         return data
 
     def load_chain(self) -> list[ChainBlock]:
@@ -165,20 +176,24 @@ class HashChainLogger:
         chain = self.load_chain()
         return chain[-1] if chain else None
 
-    def seal_evidence(self, file_path: str | os.PathLike[str], *, metadata: dict[str, Any] | None = None) -> ChainBlock:
+    def seal_evidence(
+        self,
+        file_path: str | os.PathLike[str],
+        *,
+        metadata: dict[str, Any] | None = None,
+    ) -> ChainBlock:
 
         path = Path(file_path)
         with self._lock:
-            file_hash = self.compute_file_hash(
-                path, algorithm=self._hash_algorithm)
+            file_hash = self.compute_file_hash(path, algorithm=self._hash_algorithm)
             file_size = path.stat().st_size
             last_block = self.get_last_block()
-            previous_hash = last_block.block_hash if last_block is not None else GENESIS_HASH
-            next_index = (last_block.index +
-                          1) if last_block is not None else 0
+            previous_hash = (
+                last_block.block_hash if last_block is not None else GENESIS_HASH
+            )
+            next_index = (last_block.index + 1) if last_block is not None else 0
             timestamp = datetime.now(UTC).isoformat()
-            block_hash = self._compute_block_hash(
-                previous_hash, file_hash, timestamp)
+            block_hash = self._compute_block_hash(previous_hash, file_hash, timestamp)
 
             new_block = ChainBlock(
                 index=next_index,
@@ -191,15 +206,18 @@ class HashChainLogger:
                 metadata=metadata or {},
             )
             self._append_block(new_block)
-            logger.info("Evidencia sellada: bloque #%d -> '%s' (hash=%s...).",
-                        new_block.index, path.name, block_hash[:12])
+            logger.info(
+                "Evidencia sellada: bloque #%d -> '%s' (hash=%s...).",
+                new_block.index,
+                path.name,
+                block_hash[:12],
+            )
             return new_block
 
     def _append_block(self, block: ChainBlock) -> None:
         raw_blocks = self._read_chain_raw()
         raw_blocks.append(block.to_dict())
-        tmp_path = self._chain_file.with_suffix(
-            self._chain_file.suffix + ".tmp")
+        tmp_path = self._chain_file.with_suffix(self._chain_file.suffix + ".tmp")
         try:
             with tmp_path.open("w", encoding="utf-8") as fh:
                 json.dump(raw_blocks, fh, indent=2, ensure_ascii=False)
@@ -212,9 +230,12 @@ class HashChainLogger:
                     tmp_path.unlink()
                 except OSError:
                     logger.warning(
-                        "No fue posible limpiar el archivo temporal '%s' tras un error de escritura.", tmp_path)
+                        "No fue posible limpiar el archivo temporal '%s' tras un error de escritura.",
+                        tmp_path,
+                    )
             raise ChainFileError(
-                f"No fue posible persistir el nuevo bloque en '{self._chain_file}': {exc}") from exc
+                f"No fue posible persistir el nuevo bloque en '{self._chain_file}': {exc}"
+            ) from exc
 
     def verify_chain(self, *, check_evidence_files: bool = True) -> VerificationResult:
 
@@ -229,8 +250,14 @@ class HashChainLogger:
                 total_blocks=0,
                 verified_blocks=0,
                 first_failure_index=0,
-                failures=[{"index": None, "file_path": None,
-                           "status": BlockStatus.CHAIN_BROKEN.value, "reasons": [str(exc)]}],
+                failures=[
+                    {
+                        "index": None,
+                        "file_path": None,
+                        "status": BlockStatus.CHAIN_BROKEN.value,
+                        "reasons": [str(exc)],
+                    }
+                ],
             )
 
         expected_previous = GENESIS_HASH
@@ -242,53 +269,61 @@ class HashChainLogger:
 
             if block.index != expected_index:
                 reasons.append(
-                    f"Índice fuera de secuencia: esperado {expected_index}, encontrado {block.index}.")
+                    f"Índice fuera de secuencia: esperado {expected_index}, encontrado {block.index}."
+                )
                 status = BlockStatus.CHAIN_BROKEN
 
             if block.previous_hash != expected_previous:
                 reasons.append(
-                    "El hash del bloque anterior no coincide (bloque insertado, eliminado o reordenado).")
+                    "El hash del bloque anterior no coincide (bloque insertado, eliminado o reordenado)."
+                )
                 status = BlockStatus.CHAIN_BROKEN
 
             recomputed_block_hash = self._compute_block_hash(
-                block.previous_hash, block.file_hash, block.timestamp)
+                block.previous_hash, block.file_hash, block.timestamp
+            )
             if recomputed_block_hash != block.block_hash:
                 reasons.append(
-                    "El hash del bloque no es reproducible a partir de sus propios campos (bloque alterado).")
+                    "El hash del bloque no es reproducible a partir de sus propios campos (bloque alterado)."
+                )
                 if status == BlockStatus.VALID:
                     status = BlockStatus.HASH_MISMATCH
 
             if check_evidence_files:
                 evidence_path = Path(block.file_path)
                 if not evidence_path.is_file():
-                    reasons.append(
-                        f"Archivo de evidencia ausente: '{evidence_path}'.")
+                    reasons.append(f"Archivo de evidencia ausente: '{evidence_path}'.")
                     if status == BlockStatus.VALID:
                         status = BlockStatus.EVIDENCE_MISSING
                 else:
                     try:
                         current_hash = self.compute_file_hash(
-                            evidence_path, algorithm=self._hash_algorithm)
+                            evidence_path, algorithm=self._hash_algorithm
+                        )
                         if current_hash != block.file_hash:
                             reasons.append(
-                                "El hash SHA-256 actual del archivo de evidencia no coincide con el registrado (archivo alterado).")
+                                "El hash SHA-256 actual del archivo de evidencia no coincide con el registrado (archivo alterado)."
+                            )
                             if status == BlockStatus.VALID:
                                 status = BlockStatus.EVIDENCE_TAMPERED
                     except ChainFileError as exc:
                         reasons.append(
-                            f"No fue posible leer el archivo de evidencia: {exc}")
+                            f"No fue posible leer el archivo de evidencia: {exc}"
+                        )
                         if status == BlockStatus.VALID:
                             status = BlockStatus.EVIDENCE_MISSING
 
             if reasons:
                 if first_failure_index is None:
                     first_failure_index = block.index
-                failures.append({
-                    "index": block.index,
-                    "file_path": block.file_path,
-                    "status": status.value,
-                    "reasons": reasons,
-                })
+                failures.append(
+                    {
+                        "index": block.index,
+                        "file_path": block.file_path,
+                        "status": status.value,
+                        "reasons": reasons,
+                    }
+                )
             else:
                 verified_count += 1
 
@@ -301,6 +336,10 @@ class HashChainLogger:
             first_failure_index=first_failure_index,
             failures=failures,
         )
-        logger.info("Auditoría de cadena completada: %d/%d bloques válidos. Íntegra=%s.",
-                    verified_count, len(chain), result.is_valid)
+        logger.info(
+            "Auditoría de cadena completada: %d/%d bloques válidos. Íntegra=%s.",
+            verified_count,
+            len(chain),
+            result.is_valid,
+        )
         return result

@@ -14,19 +14,28 @@ class HydraModule:
         # -L: lista de usuarios, -P: lista de passwords, -t: hilos, -f: parar al encontrar uno
         cmd = [
             "hydra",
-            "-L", usuario_list,
-            "-P", pass_list,
-            "-t", str(hilos),
-            "-f", "-V",
-            ip, protocolo
+            "-L",
+            usuario_list,
+            "-P",
+            pass_list,
+            "-t",
+            str(hilos),
+            "-f",
+            "-V",
+            ip,
+            protocolo,
         ]
 
         try:
-            process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            process = subprocess.Popen(
+                cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+            )
 
             for line in process.stdout:
                 if "login:" in line.lower() and "password:" in line.lower():
-                    self.main_app.console.print(f"[bold green][+] ¡CREDENCIAL ENCONTRADA!: {line.strip()}[/bold green]")
+                    self.main_app.console.print(
+                        f"[bold green][+] ¡CREDENCIAL ENCONTRADA!: {line.strip()}[/bold green]"
+                    )
                     return line.strip()
 
             process.wait()

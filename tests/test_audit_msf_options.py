@@ -1,4 +1,5 @@
 """Las opciones de Metasploit con caracteres de control se rechazan (CVE-2026-5463)."""
+
 from __future__ import annotations
 
 import types
@@ -36,7 +37,9 @@ def test_valores_normales_pasan(valor: object) -> None:
     assert _opcion_msf_segura(valor)
 
 
-@pytest.mark.parametrize("valor", ["10.0.0.5\nset LHOST x", "x\r", "a\x00b", "\x1b[31m", "t\tt"])
+@pytest.mark.parametrize(
+    "valor", ["10.0.0.5\nset LHOST x", "x\r", "a\x00b", "\x1b[31m", "t\tt"]
+)
 def test_caracteres_de_control_se_rechazan(valor: str) -> None:
     assert not _opcion_msf_segura(valor)
 

@@ -41,29 +41,29 @@ _PREFIJO_SEGURO_RE = re.compile(r"[^A-Za-z0-9_-]+")
 
 _KML_COLORES = {
     "MUY CERCA": "ff0000ff",
-    "CERCA":     "ff00aaff",
-    "MEDIO":     "ff00ff00",
-    "LEJOS":     "ff888888",
-    "WIFI":      "ffff6600",
-    "SCANNER":   "ff00ffff",
+    "CERCA": "ff00aaff",
+    "MEDIO": "ff00ff00",
+    "LEJOS": "ff888888",
+    "WIFI": "ffff6600",
+    "SCANNER": "ff00ffff",
 }
 
 _GEOJSON_COLORES = {
     "MUY CERCA": "#ff0000",
-    "CERCA":     "#ff8800",
-    "MEDIO":     "#00cc00",
-    "LEJOS":     "#888888",
-    "WIFI":      "#0088ff",
-    "SCANNER":   "#ffff00",
+    "CERCA": "#ff8800",
+    "MEDIO": "#00cc00",
+    "LEJOS": "#888888",
+    "WIFI": "#0088ff",
+    "SCANNER": "#ffff00",
 }
 
 _KML_ICONOS = {
     "MUY CERCA": "http://maps.google.com/mapfiles/ms/icons/red-dot.png",
-    "CERCA":     "http://maps.google.com/mapfiles/ms/icons/orange-dot.png",
-    "MEDIO":     "http://maps.google.com/mapfiles/ms/icons/green-dot.png",
-    "LEJOS":     "http://maps.google.com/mapfiles/ms/icons/ltblue-dot.png",
-    "WIFI":      "http://maps.google.com/mapfiles/ms/icons/blue-dot.png",
-    "SCANNER":   "http://maps.google.com/mapfiles/ms/icons/yellow-dot.png",
+    "CERCA": "http://maps.google.com/mapfiles/ms/icons/orange-dot.png",
+    "MEDIO": "http://maps.google.com/mapfiles/ms/icons/green-dot.png",
+    "LEJOS": "http://maps.google.com/mapfiles/ms/icons/ltblue-dot.png",
+    "WIFI": "http://maps.google.com/mapfiles/ms/icons/blue-dot.png",
+    "SCANNER": "http://maps.google.com/mapfiles/ms/icons/yellow-dot.png",
 }
 
 
@@ -73,12 +73,15 @@ def _sanitizar_prefijo(prefijo: str) -> str:
 
 
 def _mac_a_angulo(address: str) -> float:
-    digest = int(hashlib.md5(address.encode(),
-                 usedforsecurity=False).hexdigest()[:8], 16)
+    digest = int(
+        hashlib.md5(address.encode(), usedforsecurity=False).hexdigest()[:8], 16
+    )
     return (digest % 360) * math.pi / 180.0
 
 
-def _local_a_geo(x_m: float, y_m: float, lat0: float, lon0: float) -> tuple[float, float]:
+def _local_a_geo(
+    x_m: float, y_m: float, lat0: float, lon0: float
+) -> tuple[float, float]:
     lat = lat0 + y_m / _M_POR_GRADO_LAT
     lon = lon0 + x_m / (_M_POR_GRADO_LAT * math.cos(math.radians(lat0)))
     return round(lat, 8), round(lon, 8)
@@ -94,7 +97,9 @@ def _proximidad(rssi: int) -> str:
     return "LEJOS"
 
 
-def _etiquetar_si_sin_gps(nombre: str, propiedades: dict, tiene_gps: bool) -> tuple[str, dict]:
+def _etiquetar_si_sin_gps(
+    nombre: str, propiedades: dict, tiene_gps: bool
+) -> tuple[str, dict]:
     if tiene_gps:
         return nombre, propiedades
     propiedades = dict(propiedades)
@@ -158,8 +163,13 @@ class GeoExporter:
             dispositivos = list(self._disp.values())
 
         puntos = self._construir_puntos(
-            dispositivos, aps or [], tracks or {},
-            lat0, lon0, tiene_gps, estimacion,
+            dispositivos,
+            aps or [],
+            tracks or {},
+            lat0,
+            lon0,
+            tiene_gps,
+            estimacion,
         )
 
         ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
@@ -169,17 +179,15 @@ class GeoExporter:
         ruta_geojson = str(Path(directorio) / f"{nombre_base}.geojson")
 
         try:
-            self._exportar_kml(puntos, ruta_kml, lat0,
-                               lon0, tiene_gps, estimacion)
-            self._exportar_geojson(puntos, ruta_geojson,
-                                   lat0, lon0, tiene_gps, estimacion)
+            self._exportar_kml(puntos, ruta_kml, lat0, lon0, tiene_gps, estimacion)
+            self._exportar_geojson(
+                puntos, ruta_geojson, lat0, lon0, tiene_gps, estimacion
+            )
         except OSError:
-            log.exception(
-                "Falló la exportación geo (KML/GeoJSON) en %s", directorio)
+            log.exception("Falló la exportación geo (KML/GeoJSON) en %s", directorio)
             raise
 
-        log.info("Exportación geo completa: kml=%s geojson=%s",
-                 ruta_kml, ruta_geojson)
+        log.info("Exportación geo completa: kml=%s geojson=%s", ruta_kml, ruta_geojson)
 
         console = getattr(self.bt, "console", None)
         if console:
@@ -205,24 +213,29 @@ class GeoExporter:
 
         if tiene_gps:
             if estimacion:
-                lat_sc, lon_sc = _local_a_geo(
-                    estimacion.x, estimacion.y, lat0, lon0)
-                desc_sc = (f"({estimacion.x:.2f}, {estimacion.y:.2f}) m "
-                           f"±{estimacion.precision_m:.1f} m [{estimacion.metodo}]")
+                lat_sc, lon_sc = _local_a_geo(estimacion.x, estimacion.y, lat0, lon0)
+                desc_sc = (
+                    f"({estimacion.x:.2f}, {estimacion.y:.2f}) m "
+                    f"±{estimacion.precision_m:.1f} m [{estimacion.metodo}]"
+                )
             else:
                 lat_sc, lon_sc = lat0, lon0
                 desc_sc = "Posición GPS del escáner"
 
-            puntos.append(PuntoGeo(
-                nombre="Escáner",
-                lat=lat_sc, lon=lon_sc,
-                categoria="SCANNER", proximidad="SCANNER",
-                propiedades={
-                    "tipo": "scanner",
-                    "descripcion": desc_sc,
-                    "timestamp": datetime.now().isoformat(),
-                },
-            ))
+            puntos.append(
+                PuntoGeo(
+                    nombre="Escáner",
+                    lat=lat_sc,
+                    lon=lon_sc,
+                    categoria="SCANNER",
+                    proximidad="SCANNER",
+                    propiedades={
+                        "tipo": "scanner",
+                        "descripcion": desc_sc,
+                        "timestamp": datetime.now().isoformat(),
+                    },
+                )
+            )
 
         for d in dispositivos:
             tr = tracks.get(d.address)
@@ -258,13 +271,18 @@ class GeoExporter:
                 propiedades["tipo_disp"] = tr.tipo
 
             nombre, propiedades = _etiquetar_si_sin_gps(
-                d.nombre or d.address, propiedades, tiene_gps)
-            puntos.append(PuntoGeo(
-                nombre=nombre,
-                lat=lat, lon=lon,
-                categoria="BLE", proximidad=prox,
-                propiedades=propiedades,
-            ))
+                d.nombre or d.address, propiedades, tiene_gps
+            )
+            puntos.append(
+                PuntoGeo(
+                    nombre=nombre,
+                    lat=lat,
+                    lon=lon,
+                    categoria="BLE",
+                    proximidad=prox,
+                    propiedades=propiedades,
+                )
+            )
 
         for ap in aps:
             if ap.tiene_posicion:
@@ -296,14 +314,19 @@ class GeoExporter:
                 "timestamp": ap.timestamp,
             }
             nombre, propiedades = _etiquetar_si_sin_gps(
-                ap.ssid or ap.bssid, propiedades, tiene_gps)
+                ap.ssid or ap.bssid, propiedades, tiene_gps
+            )
 
-            puntos.append(PuntoGeo(
-                nombre=nombre,
-                lat=round(lat, 8), lon=round(lon, 8),
-                categoria="WIFI", proximidad="WIFI",
-                propiedades=propiedades,
-            ))
+            puntos.append(
+                PuntoGeo(
+                    nombre=nombre,
+                    lat=round(lat, 8),
+                    lon=round(lon, 8),
+                    categoria="WIFI",
+                    proximidad="WIFI",
+                    propiedades=propiedades,
+                )
+            )
 
         return puntos
 
@@ -318,8 +341,9 @@ class GeoExporter:
     ) -> None:
         kml = Element("kml", xmlns="http://www.opengis.net/kml/2.2")
         doc = SubElement(kml, "Document")
-        SubElement(
-            doc, "name").text = f"BLE Map — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+        SubElement(doc, "name").text = (
+            f"BLE Map — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+        )
         SubElement(doc, "description").text = (
             f"GPS: {'Sí' if tiene_gps else 'No'} | "
             f"BLE: {sum(1 for p in puntos if p.categoria == 'BLE')} | "
@@ -330,11 +354,11 @@ class GeoExporter:
             style = SubElement(doc, "Style", id=f"style_{clave}")
             icon_style = SubElement(style, "IconStyle")
             SubElement(icon_style, "color").text = color
-            SubElement(icon_style, "scale").text = "1.1" if clave in (
-                "MUY CERCA", "SCANNER") else "0.9"
+            SubElement(icon_style, "scale").text = (
+                "1.1" if clave in ("MUY CERCA", "SCANNER") else "0.9"
+            )
             icon = SubElement(icon_style, "Icon")
-            SubElement(icon, "href").text = _KML_ICONOS.get(
-                clave, _KML_ICONOS["LEJOS"])
+            SubElement(icon, "href").text = _KML_ICONOS.get(clave, _KML_ICONOS["LEJOS"])
             label_style = SubElement(style, "LabelStyle")
             SubElement(label_style, "scale").text = "0.8"
 
@@ -364,7 +388,8 @@ class GeoExporter:
             )
 
             tabla_html = f"<table>{filas_html}</table>".replace(
-                "]]>", "]]]]><![CDATA[>")
+                "]]>", "]]]]><![CDATA[>"
+            )
             marcador = f"@@CDATA_{uuid.uuid4().hex}@@"
             cdata_bloques[marcador] = tabla_html
             SubElement(pm, "description").text = marcador
@@ -382,12 +407,10 @@ class GeoExporter:
         if estimacion and tiene_gps:
             folder_unc = SubElement(doc, "Folder")
             SubElement(folder_unc, "name").text = "Incertidumbre"
-            lat_sc, lon_sc = _local_a_geo(
-                estimacion.x, estimacion.y, lat0, lon0)
+            lat_sc, lon_sc = _local_a_geo(estimacion.x, estimacion.y, lat0, lon0)
             coords = _circulo_kml(lat_sc, lon_sc, estimacion.precision_m)
             pm_c = SubElement(folder_unc, "Placemark")
-            SubElement(
-                pm_c, "name").text = f"Radio ±{estimacion.precision_m:.1f} m"
+            SubElement(pm_c, "name").text = f"Radio ±{estimacion.precision_m:.1f} m"
             style_c = SubElement(pm_c, "Style")
             line_s = SubElement(style_c, "LineStyle")
             SubElement(line_s, "color").text = "ffaaffaa"
@@ -430,35 +453,37 @@ class GeoExporter:
             props["_color"] = p.color_geojson
             props["_icono"] = p.proximidad.lower().replace(" ", "_")
 
-            features.append({
-                "type": "Feature",
-                "geometry": {
-                    "type": "Point",
-                    "coordinates": [p.lon, p.lat],
-                },
-                "properties": props,
-            })
+            features.append(
+                {
+                    "type": "Feature",
+                    "geometry": {
+                        "type": "Point",
+                        "coordinates": [p.lon, p.lat],
+                    },
+                    "properties": props,
+                }
+            )
 
         if estimacion and tiene_gps:
-            lat_sc, lon_sc = _local_a_geo(
-                estimacion.x, estimacion.y, lat0, lon0)
-            coords_ring = _circulo_geojson(
-                lat_sc, lon_sc, estimacion.precision_m)
-            features.append({
-                "type": "Feature",
-                "geometry": {
-                    "type": "Polygon",
-                    "coordinates": [coords_ring],
-                },
-                "properties": {
-                    "_nombre": f"Radio ±{estimacion.precision_m:.1f} m",
-                    "_categoria": "INCERTIDUMBRE",
-                    "_color": "#00ff88",
-                    "precision_m": estimacion.precision_m,
-                    "metodo": estimacion.metodo,
-                    "fuentes": estimacion.fuentes_total,
-                },
-            })
+            lat_sc, lon_sc = _local_a_geo(estimacion.x, estimacion.y, lat0, lon0)
+            coords_ring = _circulo_geojson(lat_sc, lon_sc, estimacion.precision_m)
+            features.append(
+                {
+                    "type": "Feature",
+                    "geometry": {
+                        "type": "Polygon",
+                        "coordinates": [coords_ring],
+                    },
+                    "properties": {
+                        "_nombre": f"Radio ±{estimacion.precision_m:.1f} m",
+                        "_categoria": "INCERTIDUMBRE",
+                        "_color": "#00ff88",
+                        "precision_m": estimacion.precision_m,
+                        "metodo": estimacion.metodo,
+                        "fuentes": estimacion.fuentes_total,
+                    },
+                }
+            )
 
         coleccion = {
             "type": "FeatureCollection",
@@ -488,8 +513,11 @@ class GeoExporter:
                 p = _proximidad(d.rssi)
                 por_prox[p] = por_prox.get(p, 0) + 1
 
-        tb = Table(title="[bold cyan]GeoExporter — Resumen[/bold cyan]",
-                   box=box.ROUNDED, border_style="cyan")
+        tb = Table(
+            title="[bold cyan]GeoExporter — Resumen[/bold cyan]",
+            box=box.ROUNDED,
+            border_style="cyan",
+        )
         tb.add_column("Categoría", style="cyan")
         tb.add_column("Cantidad", justify="right", style="bold white")
         tb.add_row("BLE Total", str(total))
@@ -505,7 +533,8 @@ def _circulo_coords(
         _local_a_geo(
             radio_m * math.cos(2 * math.pi * i / pasos),
             radio_m * math.sin(2 * math.pi * i / pasos),
-            lat_c, lon_c,
+            lat_c,
+            lon_c,
         )
         for i in range(pasos + 1)
     ]
@@ -513,10 +542,11 @@ def _circulo_coords(
 
 def _circulo_kml(lat_c: float, lon_c: float, radio_m: float, pasos: int = 36) -> str:
     return " ".join(
-        f"{lon},{lat},0"
-        for lat, lon in _circulo_coords(lat_c, lon_c, radio_m, pasos)
+        f"{lon},{lat},0" for lat, lon in _circulo_coords(lat_c, lon_c, radio_m, pasos)
     )
 
 
-def _circulo_geojson(lat_c: float, lon_c: float, radio_m: float, pasos: int = 36) -> list[list[float]]:
+def _circulo_geojson(
+    lat_c: float, lon_c: float, radio_m: float, pasos: int = 36
+) -> list[list[float]]:
     return [[lon, lat] for lat, lon in _circulo_coords(lat_c, lon_c, radio_m, pasos)]

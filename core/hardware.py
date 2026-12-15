@@ -20,6 +20,7 @@ _SOAPY_OK = False
 
 try:
     from rtlsdr import RtlSdr
+
     _RTL_OK = True
 except ImportError:
     pass
@@ -27,6 +28,7 @@ except ImportError:
 try:
     import SoapySDR
     from SoapySDR import SOAPY_SDR_CF32, SOAPY_SDR_RX
+
     _SOAPY_OK = True
 except ImportError:
     pass
@@ -49,6 +51,7 @@ def check_usb_permissions() -> tuple[bool, str]:
     try:
         import grp
         import pwd
+
         plugdev = grp.getgrnam("plugdev")
         user_info = pwd.getpwuid(os.getuid())
         if plugdev.gr_gid not in os.getgroups():
@@ -83,8 +86,8 @@ class SDRManager:
     def __init__(self, hw_cfg) -> None:
         self._cfg = hw_cfg
         self._sdr = None
-        self._hw_tipo:   str | None = None
-        self._hw_info:   dict = {}
+        self._hw_tipo: str | None = None
+        self._hw_info: dict = {}
         self._lock = threading.Lock()
         self._sample_rate = float(getattr(hw_cfg, "sample_rate", 2_048_000))
         self._connected = False
@@ -94,6 +97,7 @@ class SDRManager:
 
         try:
             from modules.rf.rf_config import cfg as global_cfg
+
             self._sample_rate = float(global_cfg.dsp.sample_rate)
         except Exception:
             pass  # defaults del __init__ se mantienen
@@ -124,8 +128,7 @@ class SDRManager:
             sdr = RtlSdr(self._cfg.device_index)
             sdr.sample_rate = self._sample_rate
             sdr.freq_correction = self._cfg.ppm_correction
-            sdr.gain = "auto" if self._cfg.gain == "auto" else float(
-                self._cfg.gain)
+            sdr.gain = "auto" if self._cfg.gain == "auto" else float(self._cfg.gain)
 
             if getattr(self._cfg, "bias_tee", False) and hasattr(sdr, "set_bias_tee"):
                 sdr.set_bias_tee(True)
@@ -185,9 +188,9 @@ class SDRManager:
 
     def read_samples(
         self,
-        freq_hz:    float,
+        freq_hz: float,
         n_muestras: int = 524_288,
-        settle_ms:  int = 50,
+        settle_ms: int = 50,
     ) -> np.ndarray:
         if not self._connected or self._sdr is None:
             raise HardwareDisconnectedError("Dispositivo SDR no conectado")
@@ -199,8 +202,17 @@ class SDRManager:
                 return self._read_soapy(freq_hz, n_muestras, settle_ms)
             except Exception as e:
                 err_str = str(e).lower()
-                if any(x in err_str for x in
-                       ("libusb", "usb", "device", "disconnect", "pipe", "overflow")):
+                if any(
+                    x in err_str
+                    for x in (
+                        "libusb",
+                        "usb",
+                        "device",
+                        "disconnect",
+                        "pipe",
+                        "overflow",
+                    )
+                ):
                     self._connected = False
                     raise HardwareDisconnectedError(str(e)) from e
                 raise
@@ -218,14 +230,12 @@ class SDRManager:
         stream = self._sdr.setupStream(SOAPY_SDR_RX, SOAPY_SDR_CF32)
         self._sdr.activateStream(stream)
         buff = np.zeros(n, dtype=np.complex64)
-        sr = self._sdr.readStream(
-            stream, [buff], len(buff), timeoutUs=int(5e6))
+        sr = self._sdr.readStream(stream, [buff], len(buff), timeoutUs=int(5e6))
         self._sdr.deactivateStream(stream)
         self._sdr.closeStream(stream)
         if sr.ret < 0:
-            raise HardwareDisconnectedError(
-                f"SoapySDR readStream error: {sr.ret}")
-        return buff[:sr.ret]
+            raise HardwareDisconnectedError(f"SoapySDR readStream error: {sr.ret}")
+        return buff[: sr.ret]
 
     def set_gain(self, gain_db: float) -> None:
         with self._lock:

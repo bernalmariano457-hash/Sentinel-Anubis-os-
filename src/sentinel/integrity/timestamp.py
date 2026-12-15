@@ -55,6 +55,8 @@ class TimeResolverError(TimestampError):
 
 class InvalidTimestampError(TimestampError):
     """A timestamp string or field is malformed or out of range."""
+
+
 class TimeSource(StrEnum):
 
     GPS = "gps"
@@ -110,8 +112,7 @@ class Duration:
 
     def __post_init__(self) -> None:
         if self.elapsed_ns < 0:
-            raise ValueError(
-                f"elapsed_ns must be non-negative, got {self.elapsed_ns}")
+            raise ValueError(f"elapsed_ns must be non-negative, got {self.elapsed_ns}")
 
     @property
     def elapsed_ms(self) -> float:
@@ -129,31 +130,23 @@ class Duration:
 class TimeProvider(Protocol):
 
     @property
-    def name(self) -> str:
-        ...
+    def name(self) -> str: ...
 
-    def now(self) -> Timestamp:
-        ...
+    def now(self) -> Timestamp: ...
 
 
 def utc_now_iso() -> str:
-    return (
-        datetime.now(UTC)
-        .isoformat(timespec="seconds")
-        .replace("+00:00", "Z")
-    )
+    return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def _validate_iso_utc(s: str) -> datetime:
 
     if not isinstance(s, str) or not s:
-        raise InvalidTimestampError(
-            f"timestamp must be a non-empty string, got {s!r}")
+        raise InvalidTimestampError(f"timestamp must be a non-empty string, got {s!r}")
     try:
         dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
     except ValueError as e:
-        raise InvalidTimestampError(
-            f"invalid ISO 8601 timestamp {s!r}: {e}") from e
+        raise InvalidTimestampError(f"invalid ISO 8601 timestamp {s!r}: {e}") from e
     if dt.tzinfo is None:
         raise InvalidTimestampError(f"timestamp {s!r} is not timezone-aware")
     if dt.utcoffset() != timedelta(0):
@@ -250,8 +243,7 @@ class NtpClock:
 
         for server in self.servers:
             try:
-                response = client.request(
-                    server, version=3, timeout=self.timeout_s)
+                response = client.request(server, version=3, timeout=self.timeout_s)
             except Exception as e:  # ntplib raises several unrelated types
                 errors.append((server, str(e)))
                 logger.debug("NTP query to %s failed: %s", server, e)
@@ -276,8 +268,7 @@ class NtpClock:
             )
 
         best = min(results, key=lambda r: r["uncertainty_ms"])
-        now = datetime.now(UTC) + \
-            timedelta(milliseconds=best["offset_ms"])
+        now = datetime.now(UTC) + timedelta(milliseconds=best["offset_ms"])
         warning = _check_year(now)
         uncertainty = max(1, round(best["uncertainty_ms"]))
         detail = f"ntp:{best['server']} stratum {best['stratum']}"
@@ -287,8 +278,7 @@ class NtpClock:
             return Timestamp(
                 iso_utc=_iso_from_datetime(now),
                 source=TimeSource.NTP,
-                uncertainty_ms=max(
-                    uncertainty, SYSTEM_SUSPICIOUS_UNCERTAINTY_MS),
+                uncertainty_ms=max(uncertainty, SYSTEM_SUSPICIOUS_UNCERTAINTY_MS),
                 provider_detail=f"{detail}; {warning}",
             )
 
@@ -303,8 +293,7 @@ class NtpClock:
 @runtime_checkable
 class GpsImplementation(Protocol):
 
-    def now(self) -> Timestamp:
-        ...
+    def now(self) -> Timestamp: ...
 
 
 class GpsClock:
@@ -351,15 +340,15 @@ class TimeResolver:
             try:
                 ts = provider.now()
             except TimeProviderError as e:
-                logger.debug("time provider %s unavailable: %s",
-                             provider.name, e)
+                logger.debug("time provider %s unavailable: %s", provider.name, e)
                 last_error = e
                 continue
             if require_source is not None and ts.source != require_source:
                 logger.debug(
                     "time provider %s returned source %s, need %s; skipping",
                     provider.name,
-                    ts.source.value, require_source.value,
+                    ts.source.value,
+                    require_source.value,
                 )
                 last_error = TimeResolverError(
                     f"provider {provider.name!r} returned {ts.source.value!r}, "
@@ -396,8 +385,7 @@ def _monotonic_ns() -> int:
 @runtime_checkable
 class TimestampAuthority(Protocol):
 
-    def timestamp(self, digest_hex: str) -> str | None:
-        ...
+    def timestamp(self, digest_hex: str) -> str | None: ...
 
 
 class NullTSA:

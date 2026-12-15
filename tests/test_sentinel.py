@@ -20,6 +20,7 @@ if str(_ROOT) not in sys.path:
 @pytest.fixture
 def console():
     from rich.console import Console
+
     return Console(quiet=True)
 
 
@@ -43,6 +44,7 @@ class TestValidador:
 
     def setup_method(self):
         from core.validators import Validador
+
         self.V = Validador
 
     # IPs
@@ -130,8 +132,10 @@ class TestGestorAuth:
     @pytest.fixture
     def auth(self, console, mock_log):
         from core.auth import GestorAuth
-        config = {"sistema": {"nombre": "Test", "version": "1.0",
-                              "primer_arranque": False}}
+
+        config = {
+            "sistema": {"nombre": "Test", "version": "1.0", "primer_arranque": False}
+        }
         return GestorAuth(config, console, mock_log)
 
     def test_hash_genera_string(self, auth):
@@ -146,6 +150,7 @@ class TestGestorAuth:
 
     def test_verificar_legacy_sha256(self, auth):
         from core.auth import _verificar
+
         pwd = "testpass"
         hash_legacy = hashlib.sha256(pwd.encode()).hexdigest()
         assert len(hash_legacy) == 64
@@ -153,6 +158,7 @@ class TestGestorAuth:
 
     def test_verificar_legacy_sha256_incorrecto(self, auth):
         from core.auth import _verificar
+
         hash_legacy = hashlib.sha256(b"correcto").hexdigest()
         assert not _verificar("incorrecto", hash_legacy)
 
@@ -160,6 +166,7 @@ class TestGestorAuth:
         import os as _os
 
         from core.auth import _verificar
+
         pwd = "clave_test"
         salt = _os.urandom(16).hex()
         h = hashlib.sha256((salt + pwd).encode()).hexdigest()
@@ -170,6 +177,7 @@ class TestGestorAuth:
         import os as _os
 
         from core.auth import _verificar
+
         salt = _os.urandom(16).hex()
         h = hashlib.sha256((salt + "correcto").encode()).hexdigest()
         almacenado = f"sha256s:{salt}:{h}"
@@ -177,12 +185,14 @@ class TestGestorAuth:
 
     def test_hash_y_verificar_correcto(self, auth):
         from core.auth import _verificar
+
         pwd = "MiClave@Segura123"
         h = auth.generar_hash(pwd)
         assert _verificar(pwd, h)
 
     def test_hash_y_verificar_incorrecto(self, auth):
         from core.auth import _verificar
+
         h = auth.generar_hash("la_buena")
         assert not _verificar("la_mala", h)
 
@@ -197,30 +207,38 @@ class TestGestorAuth:
         import hashlib
 
         from core.auth import GestorAuth
+
         self._aislar_archivos_credenciales(tmp_path, monkeypatch)
         pwd = "acceso123"
         salt = "deadbeef"
         h_str = hashlib.sha256((salt + pwd).encode()).hexdigest()
-        config = {"sistema": {
-            "password_hash": f"sha256s:{salt}:{h_str}",
-            "primer_arranque": False,
-        }}
+        config = {
+            "sistema": {
+                "password_hash": f"sha256s:{salt}:{h_str}",
+                "primer_arranque": False,
+            }
+        }
         auth = GestorAuth(config, console, mock_log)
         with patch("core.auth.Prompt.ask", return_value=pwd):
             resultado = auth.solicitar_acceso()
         assert resultado is True
 
-    def test_solicitar_acceso_agota_intentos(self, console, mock_log, tmp_path, monkeypatch):
+    def test_solicitar_acceso_agota_intentos(
+        self, console, mock_log, tmp_path, monkeypatch
+    ):
         import hashlib
 
         from core.auth import GestorAuth
+
         self._aislar_archivos_credenciales(tmp_path, monkeypatch)
         salt = "cafebabe"
         h_str = hashlib.sha256((salt + "correcta").encode()).hexdigest()
-        config = {"sistema": {
-            "password_hash": f"sha256s:{salt}:{h_str}",
-            "primer_arranque": False,
-        }}
+        config = {
+            "sistema": {
+                "password_hash": f"sha256s:{salt}:{h_str}",
+                "primer_arranque": False,
+            }
+        }
         auth = GestorAuth(config, console, mock_log)
         with patch("core.auth.Prompt.ask", return_value="incorrecta"):
             resultado = auth.solicitar_acceso()
@@ -281,8 +299,9 @@ class TestLogSistema:
 
     def test_verificar_y_limpiar(self, log):
         for i in range(600):
-            log._entradas.append({"timestamp": "", "nivel": "INFO",
-                                  "modulo": "T", "mensaje": str(i)})
+            log._entradas.append(
+                {"timestamp": "", "nivel": "INFO", "modulo": "T", "mensaje": str(i)}
+            )
         log.verificar_y_limpiar(max_entradas=500)
         assert len(log._entradas) <= 500
 
@@ -296,6 +315,7 @@ class TestColaTareas:
     @pytest.fixture
     def cola(self):
         from core.ColaTareas import ColaTareas
+
         return ColaTareas()
 
     def test_agregar_tarea_retorna_id(self, cola):
@@ -312,9 +332,11 @@ class TestColaTareas:
     def test_tarea_con_error_marca_estado(self, cola):
         def lanza():
             raise ValueError("error intencional")
+
         tid = cola.agregar("tarea_error", lanza).id
         time.sleep(0.3)
         from core.ColaTareas import EstadoTarea
+
         tarea = cola._tareas.get(tid)
         assert tarea is not None
         assert tarea.estado == EstadoTarea.ERROR
@@ -325,6 +347,7 @@ class TestColaTareas:
         time.sleep(0.3)
         cola.limpiar_completadas()
         from core.ColaTareas import EstadoTarea
+
         for t in cola._tareas.values():
             assert t.estado != EstadoTarea.COMPLETADA
 
@@ -360,16 +383,17 @@ class TestGestorProyectos:
     def gp(self, tmp_dir, monkeypatch):
         monkeypatch.chdir(tmp_dir)
         import core.GestorProyectos as gp_mod
-        monkeypatch.setattr(gp_mod, "_PROYECTOS_BASE",
-                            tmp_dir / "data" / "proyectos")
+
+        monkeypatch.setattr(gp_mod, "_PROYECTOS_BASE", tmp_dir / "data" / "proyectos")
         from core.GestorProyectos import GestorProyectos
+
         return GestorProyectos()
 
     @pytest.fixture
     def proyecto_activo(self, gp):
         from core.GestorProyectos import Proyecto
-        p = Proyecto("TestOp", "Objetivo de prueba",
-                     "192.168.1.0/24", "red-interna")
+
+        p = Proyecto("TestOp", "Objetivo de prueba", "192.168.1.0/24", "red-interna")
         gp.proyecto_activo = p
         os.makedirs(p.ruta / "evidence", exist_ok=True)
         gp._guardar(p)
@@ -377,6 +401,7 @@ class TestGestorProyectos:
 
     def test_crear_proyecto_objeto(self, tmp_dir):
         from core.GestorProyectos import Proyecto
+
         p = Proyecto("Op1", "Objetivo", "10.0.0.0/8", "web")
         assert p.nombre == "Op1"
         assert p.objetivo == "Objetivo"
@@ -387,14 +412,24 @@ class TestGestorProyectos:
 
     def test_proyecto_to_dict(self, tmp_dir):
         from core.GestorProyectos import Proyecto
+
         p = Proyecto("TestDict", "Obj", "10.0.0.0/8")
         d = p.to_dict()
-        for campo in ["id", "nombre", "objetivo", "scope", "estado",
-                      "evidencias", "hallazgos", "creado"]:
+        for campo in [
+            "id",
+            "nombre",
+            "objetivo",
+            "scope",
+            "estado",
+            "evidencias",
+            "hallazgos",
+            "creado",
+        ]:
             assert campo in d
 
     def test_proyecto_from_dict_roundtrip(self):
         from core.GestorProyectos import Proyecto
+
         p = Proyecto("RoundTrip", "Objetivo", "192.168.0.0/16", "forense")
         d = p.to_dict()
         p2 = Proyecto.from_dict(d)
@@ -404,8 +439,9 @@ class TestGestorProyectos:
         assert p2.tipo == p.tipo
 
     def test_registrar_evidencia(self, gp, proyecto_activo):
-        gp.registrar_evidencia("arp_scan", "Scan de red local",
-                               {"hosts": 5, "rango": "192.168.1.0/24"})
+        gp.registrar_evidencia(
+            "arp_scan", "Scan de red local", {"hosts": 5, "rango": "192.168.1.0/24"}
+        )
         assert len(proyecto_activo.evidencias) == 1
         ev = proyecto_activo.evidencias[0]
         assert ev["tipo"] == "arp_scan"
@@ -413,9 +449,12 @@ class TestGestorProyectos:
         assert "timestamp" in ev
 
     def test_registrar_hallazgo(self, gp, proyecto_activo):
-        gp.registrar_hallazgo("ALTO", "Puerto 22 abierto",
-                              "SSH en servidor de producción",
-                              "Cambiar puerto o restringir acceso.")
+        gp.registrar_hallazgo(
+            "ALTO",
+            "Puerto 22 abierto",
+            "SSH en servidor de producción",
+            "Cambiar puerto o restringir acceso.",
+        )
         assert len(proyecto_activo.hallazgos) == 1
         h = proyecto_activo.hallazgos[0]
         assert h["severidad"] == "ALTO"
@@ -426,6 +465,7 @@ class TestGestorProyectos:
         gp._guardar(gp.proyecto_activo)
 
         from core.GestorProyectos import GestorProyectos
+
         gp2 = GestorProyectos()
 
         proyectos = gp2._cargar_todos()
@@ -455,22 +495,27 @@ class TestPluginSystem:
     def gestor(self, sentinel_mock, tmp_dir, monkeypatch):
         monkeypatch.chdir(tmp_dir)
         import core.PluginSystem as ps_mod
+
         monkeypatch.setattr(ps_mod, "_PLUGINS_PATH", tmp_dir / "plugins")
-        monkeypatch.setattr(ps_mod, "_ARCHIVO_CONFIANZA",
-                            tmp_dir / "plugins" / ".confianza.json")
+        monkeypatch.setattr(
+            ps_mod, "_ARCHIVO_CONFIANZA", tmp_dir / "plugins" / ".confianza.json"
+        )
         from core.PluginSystem import GestorPlugins
+
         return GestorPlugins(sentinel_mock)
 
     @pytest.fixture
     def plugin_archivo(self, tmp_dir, monkeypatch):
         import core.PluginSystem as ps_mod
+
         plugins_dir = tmp_dir / "plugins"
         plugins_dir.mkdir(exist_ok=True)
         monkeypatch.setattr(ps_mod, "_PLUGINS_PATH", plugins_dir)
-        monkeypatch.setattr(ps_mod, "_ARCHIVO_CONFIANZA",
-                            plugins_dir / ".confianza.json")
+        monkeypatch.setattr(
+            ps_mod, "_ARCHIVO_CONFIANZA", plugins_dir / ".confianza.json"
+        )
 
-        contenido = '''
+        contenido = """
 from core.PluginSystem import PluginBase
 
 class PluginTest(PluginBase):
@@ -482,7 +527,7 @@ class PluginTest(PluginBase):
 
     def ejecutar(self, comando, args=None):
         return f"ejecutado:{comando}"
-'''
+"""
         archivo = plugins_dir / "plugin_test.py"
         archivo.write_text(contenido)
         return archivo
@@ -521,8 +566,11 @@ class PluginTest(PluginBase):
         with pytest.raises(NotImplementedError):
             p.ejecutar("cmd")
 
-    def test_cargar_plugin_valido(self, gestor, plugin_archivo, sentinel_mock, monkeypatch):
+    def test_cargar_plugin_valido(
+        self, gestor, plugin_archivo, sentinel_mock, monkeypatch
+    ):
         import core.PluginSystem as ps_mod
+
         monkeypatch.setattr(ps_mod, "_PLUGINS_PATH", plugin_archivo.parent)
 
         gestor.confiar(plugin_archivo.name)
@@ -531,6 +579,7 @@ class PluginTest(PluginBase):
 
     def test_tiene_comando(self, gestor, plugin_archivo, sentinel_mock, monkeypatch):
         import core.PluginSystem as ps_mod
+
         monkeypatch.setattr(ps_mod, "_PLUGINS_PATH", plugin_archivo.parent)
         gestor.confiar(plugin_archivo.name)
         gestor.cargar_todos()
@@ -539,6 +588,7 @@ class PluginTest(PluginBase):
 
     def test_ejecutar_comando(self, gestor, plugin_archivo, sentinel_mock, monkeypatch):
         import core.PluginSystem as ps_mod
+
         monkeypatch.setattr(ps_mod, "_PLUGINS_PATH", plugin_archivo.parent)
         gestor.confiar(plugin_archivo.name)
         gestor.cargar_todos()
@@ -554,12 +604,11 @@ class TestSecurityModule:
     def security(self, tmp_dir, monkeypatch):
         monkeypatch.chdir(tmp_dir)
         monkeypatch.setattr("core.Security._KEY_DIR", tmp_dir)
-        monkeypatch.setattr("core.Security._KEY_FILE",
-                            tmp_dir / "anubis_master.key")
-        monkeypatch.setattr("core.Security._BACKUP_DIR",
-                            tmp_dir / "key_backups")
+        monkeypatch.setattr("core.Security._KEY_FILE", tmp_dir / "anubis_master.key")
+        monkeypatch.setattr("core.Security._BACKUP_DIR", tmp_dir / "key_backups")
         sentinel = MagicMock()
         from core.Security import SecurityModule
+
         return SecurityModule(sentinel)
 
     def test_llave_se_crea(self, security, tmp_dir):
@@ -612,19 +661,23 @@ class TestCVEMatcher:
         sentinel.console = console
         sentinel.gp = None
         from modules.osint.CVEMatcher import CVEMatcher
+
         return CVEMatcher(sentinel)
 
     def test_instancia_correcta(self, cve):
         from modules.osint.CVEMatcher import CVEMatcher
+
         assert isinstance(cve, CVEMatcher)
 
     def test_severidad_colores_definidos(self):
         from modules.osint.CVEMatcher import SEVERITY_STYLE
+
         for nivel in ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE"]:
             assert nivel in SEVERITY_STYLE
 
     def test_severidad_emojis_definidos(self):
         from modules.osint.CVEMatcher import SEVERITY_BADGE
+
         for nivel in ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE"]:
             assert nivel in SEVERITY_BADGE
 
@@ -646,22 +699,21 @@ class TestCVEMatcher:
                                 {
                                     "cvssData": {
                                         "baseScore": 9.8,
-                                        "baseSeverity": "CRITICAL"
+                                        "baseSeverity": "CRITICAL",
                                     }
                                 }
                             ]
-                        }
+                        },
                     }
                 }
             ],
-            "totalResults": 1
+            "totalResults": 1,
         }
         with patch("requests.Session.get") as mock_get:
             mock_get.return_value.status_code = 200
             mock_get.return_value.json.return_value = respuesta_mock
             # No debe lanzar
-            cve.analyze_scan_results(
-                [{"nombre": "OpenSSH", "version": "7.4"}])
+            cve.analyze_scan_results([{"nombre": "OpenSSH", "version": "7.4"}])
 
 
 class TestRFModuleIntegrado:
@@ -677,31 +729,42 @@ class TestRFModuleIntegrado:
     def rf(self, sentinel_mock, tmp_dir, monkeypatch):
         monkeypatch.chdir(tmp_dir)
         from modules.rf.rf_module import RFModuleIntegrado
+
         return RFModuleIntegrado(sentinel_mock)
 
     def test_instancia_sin_hardware(self, rf):
         from modules.rf.rf_module import RFModuleIntegrado
+
         assert isinstance(rf, RFModuleIntegrado)
 
     def test_identificar_banda_fm(self, rf):
 
         from modules.rf.bands import identify_band
+
         banda = identify_band(100.0)
         if banda:
             assert "FM" in banda["nombre"] or "Radio" in banda["nombre"]
 
     def test_identificar_banda_desconocida(self, rf):
         from modules.rf.bands import identify_band
+
         banda = identify_band(9999.0)
         assert banda is None
 
     def test_enriquecer_picos(self, rf):
 
         from modules.rf.bands import identify_band
-        picos = [{"freq_mhz": 100.0, "potencia": -60.0, "snr_db": 15.0,
-                  "bw_khz": 200.0, "piso_dbm": -75.0}]
-        enriquecidos = [
-            {**p, "banda": identify_band(p["freq_mhz"])} for p in picos]
+
+        picos = [
+            {
+                "freq_mhz": 100.0,
+                "potencia": -60.0,
+                "snr_db": 15.0,
+                "bw_khz": 200.0,
+                "piso_dbm": -75.0,
+            }
+        ]
+        enriquecidos = [{**p, "banda": identify_band(p["freq_mhz"])} for p in picos]
         assert "banda" in enriquecidos[0]
 
     def test_estado_no_lanza(self, rf):
@@ -737,6 +800,7 @@ class TestRealHardware:
 
     def test_conectar_rtlsdr(self, hardware_required):
         from modules.rf.RFScanner import RFScanner
+
         sentinel = MagicMock()
         rf = RFScanner(sentinel)
         assert rf.sdr is not None, "No se pudo conectar al RTL-SDR"
@@ -746,6 +810,7 @@ class TestRealHardware:
         import numpy as np
 
         from modules.rf.RFScanner import RFScanner
+
         sentinel = MagicMock()
         rf = RFScanner(sentinel)
         muestras = rf._capturar(100e6)
@@ -756,6 +821,7 @@ class TestRealHardware:
 
     def test_scan_fm_real(self, hardware_required):
         from modules.rf.RFScanner import RFScanner
+
         sentinel = MagicMock()
         rf = RFScanner(sentinel)
         # Escaneo de 2 segundos en FM

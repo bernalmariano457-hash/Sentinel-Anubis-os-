@@ -28,6 +28,7 @@ try:
     from bleak import BleakScanner
     from bleak.backends.device import BLEDevice
     from bleak.backends.scanner import AdvertisementData
+
     BLEAK_OK = True
 except ImportError:
     BLEAK_OK = False
@@ -49,9 +50,9 @@ _SERVICIOS_CONOCIDOS: dict[str, str] = {
     "00001819": "Location & Navigation",
 }
 
-_SCAN_TIMEOUT:      float = 10.0
-_BRIDGE_TIMEOUT:    float = 30.0
-_BRIDGE_BUF:        int = 4096
+_SCAN_TIMEOUT: float = 10.0
+_BRIDGE_TIMEOUT: float = 30.0
+_BRIDGE_BUF: int = 4096
 
 
 @dataclass
@@ -62,8 +63,7 @@ class DispositivoBLE:
     rssi: int
     fabricante: str
     servicios: list[str]
-    primera_vez: str = field(
-        default_factory=lambda: datetime.now().isoformat())
+    primera_vez: str = field(default_factory=lambda: datetime.now().isoformat())
     ultima_vez: str = field(default_factory=lambda: datetime.now().isoformat())
     veces_visto: int = 1
 
@@ -74,13 +74,13 @@ class DispositivoBLE:
 
     def to_dict(self) -> dict:
         return {
-            "nombre":      self.nombre,
-            "address":     self.address,
-            "rssi":        self.rssi,
-            "fabricante":  self.fabricante,
-            "servicios":   self.servicios,
+            "nombre": self.nombre,
+            "address": self.address,
+            "rssi": self.rssi,
+            "fabricante": self.fabricante,
+            "servicios": self.servicios,
             "primera_vez": self.primera_vez,
-            "ultima_vez":  self.ultima_vez,
+            "ultima_vez": self.ultima_vez,
             "veces_visto": self.veces_visto,
         }
 
@@ -105,9 +105,9 @@ class DispositivoBLE:
 
 class BluetoothModule:
 
-    SCAN_TIMEOUT:   float = _SCAN_TIMEOUT
+    SCAN_TIMEOUT: float = _SCAN_TIMEOUT
     BRIDGE_TIMEOUT: float = _BRIDGE_TIMEOUT
-    BRIDGE_BUF:     int = _BRIDGE_BUF
+    BRIDGE_BUF: int = _BRIDGE_BUF
 
     HCI_IFACE: str = "hci0"
 
@@ -115,7 +115,7 @@ class BluetoothModule:
         self.sentinel = sentinel
         self.console: Console = sentinel.console
         self.log_sys = getattr(sentinel, "log", None)
-        self.gp = getattr(sentinel, "gp",  None)
+        self.gp = getattr(sentinel, "gp", None)
 
         self._dispositivos: dict[str, DispositivoBLE] = {}
         self._lock = threading.Lock()
@@ -168,7 +168,9 @@ class BluetoothModule:
         else:
             asyncio.run(coro)
 
-    def _hci_cmd(self, args: list[str], check: bool = False) -> subprocess.CompletedProcess:
+    def _hci_cmd(
+        self, args: list[str], check: bool = False
+    ) -> subprocess.CompletedProcess:
         return subprocess.run(
             ["sudo", "hciconfig", self.HCI_IFACE, *args],
             capture_output=True,
@@ -178,13 +180,11 @@ class BluetoothModule:
 
     def activar_interfaz(self) -> bool:
         if shutil.which("hciconfig") is None:
-            self._error(
-                "hciconfig no encontrado. Instala: sudo apt install bluez")
+            self._error("hciconfig no encontrado. Instala: sudo apt install bluez")
             return False
         result = self._hci_cmd(["up"])
         if result.returncode != 0:
-            self._error(
-                f"No se pudo activar {self.HCI_IFACE}: {result.stderr.strip()}")
+            self._error(f"No se pudo activar {self.HCI_IFACE}: {result.stderr.strip()}")
             log.error("hciconfig up failed: %s", result.stderr)
             return False
         self._info(f"Interfaz {self.HCI_IFACE} activada.")
@@ -220,22 +220,19 @@ class BluetoothModule:
             show_edge=False,
             expand=True,
         )
-        tb.add_column("Dispositivo", style="white",  min_width=22)
-        tb.add_column("MAC",         style="cyan",
-                      min_width=18, no_wrap=True)
-        tb.add_column("RSSI",        justify="right", min_width=8)
-        tb.add_column("Proximidad",  min_width=12)
-        tb.add_column("Fabricante",  style="yellow", min_width=14)
-        tb.add_column("Servicios",   style="dim",    min_width=16)
-        tb.add_column("Visto",       style="dim",
-                      min_width=4, justify="right")
+        tb.add_column("Dispositivo", style="white", min_width=22)
+        tb.add_column("MAC", style="cyan", min_width=18, no_wrap=True)
+        tb.add_column("RSSI", justify="right", min_width=8)
+        tb.add_column("Proximidad", min_width=12)
+        tb.add_column("Fabricante", style="yellow", min_width=14)
+        tb.add_column("Servicios", style="dim", min_width=16)
+        tb.add_column("Visto", style="dim", min_width=4, justify="right")
 
         for d in sorted(dispositivos, key=lambda d: d.rssi, reverse=True):
             rssi_style = (
-                "bold red" if d.rssi >= -50 else
-                "yellow" if d.rssi >= -70 else
-                "green" if d.rssi >= -85 else
-                "dim"
+                "bold red"
+                if d.rssi >= -50
+                else "yellow" if d.rssi >= -70 else "green" if d.rssi >= -85 else "dim"
             )
             tb.add_row(
                 d.nombre or "[dim]<sin nombre>[/dim]",
@@ -326,13 +323,11 @@ class BluetoothModule:
         await asyncio.sleep(self.SCAN_TIMEOUT)
         await scanner.stop()
 
-        encontrados = sorted(
-            vistos.values(), key=lambda d: d.rssi, reverse=True)
+        encontrados = sorted(vistos.values(), key=lambda d: d.rssi, reverse=True)
 
         self.console.print(self._tabla_dispositivos(encontrados))
         self._registrar_evidencia(encontrados, "escaneo_unico")
-        self._info(
-            f"Escaneo BLE completado: {len(encontrados)} dispositivos únicos")
+        self._info(f"Escaneo BLE completado: {len(encontrados)} dispositivos únicos")
 
     def monitoreo_continuo(
         self,
@@ -397,7 +392,8 @@ class BluetoothModule:
                                 except Exception as exc:
                                     log.warning(
                                         "callback_nuevo lanzó excepción para %s: %s",
-                                        device.address, exc,
+                                        device.address,
+                                        exc,
                                     )
 
             scanner = BleakScanner(detection_callback=lambda d, a: _cb(d, a))
@@ -427,8 +423,7 @@ class BluetoothModule:
         with self._lock:
             todos = list(self._dispositivos.values())
         self._registrar_evidencia(todos, "monitoreo_continuo")
-        self._info(
-            f"Monitoreo BLE {duracion_seg}s: {len(todos)} dispositivos únicos")
+        self._info(f"Monitoreo BLE {duracion_seg}s: {len(todos)} dispositivos únicos")
 
     def _registrar_evidencia(
         self,
@@ -442,9 +437,9 @@ class BluetoothModule:
                 f"bt_{tipo}",
                 f"BLE {tipo}: {len(dispositivos)} dispositivos",
                 {
-                    "tipo":         tipo,
-                    "timestamp":    datetime.now().isoformat(),
-                    "total":        len(dispositivos),
+                    "tipo": tipo,
+                    "timestamp": datetime.now().isoformat(),
+                    "total": len(dispositivos),
                     "dispositivos": [d.to_dict() for d in dispositivos],
                 },
             )
@@ -465,11 +460,11 @@ class BluetoothModule:
         etiqueta: str = "BRIDGE",
     ) -> dict:
         metricas = {
-            "bytes_tx":   0,
-            "paquetes":   0,
+            "bytes_tx": 0,
+            "paquetes": 0,
             "duracion_s": 0.0,
-            "errores":    0,
-            "etiqueta":   etiqueta,
+            "errores": 0,
+            "etiqueta": etiqueta,
         }
         inicio = time.monotonic()
 
@@ -559,8 +554,7 @@ class BluetoothModule:
     def estado(self) -> None:
         with self._lock:
             total = len(self._dispositivos)
-            cercanos = sum(
-                1 for d in self._dispositivos.values() if d.rssi >= -50)
+            cercanos = sum(1 for d in self._dispositivos.values() if d.rssi >= -50)
             fabricantes = {
                 d.fabricante
                 for d in self._dispositivos.values()
@@ -571,22 +565,28 @@ class BluetoothModule:
         g.add_column(style="dim cyan", justify="right", min_width=22)
         g.add_column(style="white")
 
-        g.add_row("Driver BLE",
-                  "[green]bleak OK[/green]" if BLEAK_OK else "[red]No disponible[/red]")
-        g.add_row("Interfaz HCI",        self.HCI_IFACE)
+        g.add_row(
+            "Driver BLE",
+            "[green]bleak OK[/green]" if BLEAK_OK else "[red]No disponible[/red]",
+        )
+        g.add_row("Interfaz HCI", self.HCI_IFACE)
         g.add_row("Dispositivos sesión", str(total))
-        g.add_row("Muy cercanos",        str(cercanos))
-        g.add_row("Fabricantes únicos",  str(len(fabricantes)))
-        g.add_row("Monitoreo activo",
-                  "[green]SÍ[/green]" if self._monitoreo_activo else "[dim]NO[/dim]")
-        g.add_row("Timeout puente",      f"{self.BRIDGE_TIMEOUT}s")
-        g.add_row("Buffer puente",       f"{self.BRIDGE_BUF} bytes")
+        g.add_row("Muy cercanos", str(cercanos))
+        g.add_row("Fabricantes únicos", str(len(fabricantes)))
+        g.add_row(
+            "Monitoreo activo",
+            "[green]SÍ[/green]" if self._monitoreo_activo else "[dim]NO[/dim]",
+        )
+        g.add_row("Timeout puente", f"{self.BRIDGE_TIMEOUT}s")
+        g.add_row("Buffer puente", f"{self.BRIDGE_BUF} bytes")
 
-        self.console.print(Panel(
-            g,
-            title="[bold cyan]BLUETOOTH MODULE — ESTADO[/bold cyan]",
-            border_style="cyan",
-        ))
+        self.console.print(
+            Panel(
+                g,
+                title="[bold cyan]BLUETOOTH MODULE — ESTADO[/bold cyan]",
+                border_style="cyan",
+            )
+        )
 
     def limpiar_sesion(self) -> None:
         with self._lock:

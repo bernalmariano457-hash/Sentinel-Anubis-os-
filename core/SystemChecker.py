@@ -9,37 +9,37 @@ from rich.table import Table
 
 DEPENDENCIAS: dict[str, dict[str, tuple[str, str]]] = {
     "RF / SDR": {
-        "rtl_sdr":        ("rtl_sdr",        "rtl-sdr"),
-        "rtl_power":      ("rtl_power",       "rtl-sdr"),
-        "rtl_test":       ("rtl_test",        "rtl-sdr"),
-        "dump1090":       ("dump1090",        "dump1090-fa"),
-        "sox":            ("sox",             "sox"),
+        "rtl_sdr": ("rtl_sdr", "rtl-sdr"),
+        "rtl_power": ("rtl_power", "rtl-sdr"),
+        "rtl_test": ("rtl_test", "rtl-sdr"),
+        "dump1090": ("dump1090", "dump1090-fa"),
+        "sox": ("sox", "sox"),
     },
     "Wireless": {
-        "aircrack-ng":    ("aircrack-ng",     "aircrack-ng"),
-        "airodump-ng":    ("airodump-ng",     "aircrack-ng"),
-        "aireplay-ng":    ("aireplay-ng",     "aircrack-ng"),
-        "iwconfig":       ("iwconfig",        "wireless-tools"),
-        "hostapd":        ("hostapd",         "hostapd"),
+        "aircrack-ng": ("aircrack-ng", "aircrack-ng"),
+        "airodump-ng": ("airodump-ng", "aircrack-ng"),
+        "aireplay-ng": ("aireplay-ng", "aircrack-ng"),
+        "iwconfig": ("iwconfig", "wireless-tools"),
+        "hostapd": ("hostapd", "hostapd"),
     },
     "Forense": {
-        "adb":            ("adb",             "android-tools-adb"),
-        "exiftool":       ("exiftool",        "libimage-exiftool-perl"),
-        "binwalk":        ("binwalk",         "binwalk"),
-        "strings":        ("strings",         "binutils"),
+        "adb": ("adb", "android-tools-adb"),
+        "exiftool": ("exiftool", "libimage-exiftool-perl"),
+        "binwalk": ("binwalk", "binwalk"),
+        "strings": ("strings", "binutils"),
     },
     "Red": {
-        "nmap":           ("nmap",            "nmap"),
-        "tshark":         ("tshark",          "tshark"),
-        "tcpdump":        ("tcpdump",         "tcpdump"),
-        "masscan":        ("masscan",         "masscan"),
-        "netdiscover":    ("netdiscover",     "netdiscover"),
+        "nmap": ("nmap", "nmap"),
+        "tshark": ("tshark", "tshark"),
+        "tcpdump": ("tcpdump", "tcpdump"),
+        "masscan": ("masscan", "masscan"),
+        "netdiscover": ("netdiscover", "netdiscover"),
     },
     "Ataque / Auditoría": {
-        "hydra":          ("hydra",           "hydra"),
-        "hashcat":        ("hashcat",         "hashcat"),
-        "sqlmap":         ("sqlmap",          "sqlmap"),
-        "msfconsole":     ("msfconsole",      "metasploit-framework"),
+        "hydra": ("hydra", "hydra"),
+        "hashcat": ("hashcat", "hashcat"),
+        "sqlmap": ("sqlmap", "sqlmap"),
+        "msfconsole": ("msfconsole", "metasploit-framework"),
     },
 }
 
@@ -82,10 +82,10 @@ class SystemChecker:
                 show_edge=False,
                 expand=False,
             )
-            tabla.add_column("Herramienta",  style="white",    min_width=18)
-            tabla.add_column("Ejecutable",   style="dim cyan",  min_width=16)
-            tabla.add_column("Paquete",      style="dim",       min_width=28)
-            tabla.add_column("Estado",       justify="center",  min_width=14)
+            tabla.add_column("Herramienta", style="white", min_width=18)
+            tabla.add_column("Ejecutable", style="dim cyan", min_width=16)
+            tabla.add_column("Paquete", style="dim", min_width=28)
+            tabla.add_column("Estado", justify="center", min_width=14)
 
             for nombre, (ejecutable, paquete) in DEPENDENCIAS[categoria].items():
                 ok = resultados[categoria][nombre]
@@ -103,8 +103,11 @@ class SystemChecker:
             self._console.print(tabla)
 
         # Resumen final
-        color = "green" if total_ok == total else (
-            "red" if total_ok < total // 2 else "yellow")
+        color = (
+            "green"
+            if total_ok == total
+            else ("red" if total_ok < total // 2 else "yellow")
+        )
         self._console.print(
             Panel(
                 f"[{color}]Herramientas disponibles: {total_ok}/{total}[/{color}]\n"
@@ -112,7 +115,7 @@ class SystemChecker:
                     "[green]✔  Todos los sistemas operativos.[/green]"
                     if total_ok == total
                     else "[yellow][!] Algunas funciones estarán deshabilitadas.[/yellow]\n"
-                         "[dim]Instala los paquetes faltantes para acceso completo.[/dim]"
+                    "[dim]Instala los paquetes faltantes para acceso completo.[/dim]"
                 ),
                 title="[bold cyan]◈ DIAGNÓSTICO DE DEPENDENCIAS[/bold cyan]",
                 border_style=color,

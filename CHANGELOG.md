@@ -90,7 +90,7 @@ a partir de la versión 2.4.0; el historial anterior puede consultarse con
   sobre una copia sin ningún cambio de esta serie de parches; arreglarlas es
   un trabajo aparte, pendiente de priorizar.
 
-## [2.4.0] - 2026-12-04
+### [2.5.0] - 2026-12-14
 
 ### Added
 
@@ -114,6 +114,11 @@ a partir de la versión 2.4.0; el historial anterior puede consultarse con
 - Deduplicación de dispositivos BLE por MAC en `modules/network/bt_module.py`
   (antes la tabla mostraba decenas de filas repetidas del mismo dispositivo).
 
+# - Sigma Rule Engine (core/sigma_engine.py)
+# - Timesketch Exporter (core/dfir_exporter.py)
+# - Fuzzing tests (tests/test_fuzzing.py)
+# - prompt_toolkit TUI (core/tactical_shell.py)
+
 ### Fixed
 
 - `core/ModuleRegistry.py` importaba una función inexistente de
@@ -128,6 +133,9 @@ a partir de la versión 2.4.0; el historial anterior puede consultarse con
 - `AsyncRuntime`: una tarea que terminaba con una excepción moría en
   silencio; ahora queda registrada (`error_de(nombre)`) y `detener()` ya no
   vuelve a lanzar esa excepción.
+  
+# - CI workflow now triggers on master
+# - Added no_regressions guard
 
 ### Security
 

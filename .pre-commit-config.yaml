@@ -1,4 +1,13 @@
 repos:
+  - repo: local
+    hooks:
+      - id: no-regressions
+        name: Sin contenido prohibido (jammers, archivos basura)
+        entry: python3 tools/no_regressions.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
   - repo: https://github.com/psf/black
     rev: 24.10.0
     hooks:

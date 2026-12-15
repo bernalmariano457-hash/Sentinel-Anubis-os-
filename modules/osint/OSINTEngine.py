@@ -35,9 +35,14 @@ _URL_WHOIS = "https://api.whois.vu/?q={dominio}"
 _URL_ABUSE = "https://api.abuseipdb.com/api/v2/check"
 
 _HEADERS_RELEVANTES: tuple[str, ...] = (
-    "Server", "X-Powered-By", "X-Frame-Options",
-    "Content-Security-Policy", "Strict-Transport-Security",
-    "X-Content-Type-Options", "X-Generator", "Set-Cookie",
+    "Server",
+    "X-Powered-By",
+    "X-Frame-Options",
+    "Content-Security-Policy",
+    "Strict-Transport-Security",
+    "X-Content-Type-Options",
+    "X-Generator",
+    "Set-Cookie",
 )
 
 
@@ -53,8 +58,7 @@ class OSINTEngine:
 
     def analizar_ip(self, ip: str) -> dict[str, Any]:
         self._con.print(
-            f"\n[bold cyan]OSINT  →  IP:[/bold cyan] "
-            f"[bold white]{ip}[/bold white]"
+            f"\n[bold cyan]OSINT  →  IP:[/bold cyan] " f"[bold white]{ip}[/bold white]"
         )
         self._con.print(Rule(style="dim cyan"))
         datos: dict[str, Any] = {"objetivo": ip, "tipo": "ip"}
@@ -75,10 +79,13 @@ class OSINTEngine:
             rdns = self._rdns(ip)
         datos["rdns"] = rdns
         self._con.print(
-            Panel(Text(rdns, style="white"),
-                  title="[dim cyan]rDNS[/dim cyan]",
-                  border_style="dim cyan",
-                  expand=False))
+            Panel(
+                Text(rdns, style="white"),
+                title="[dim cyan]rDNS[/dim cyan]",
+                border_style="dim cyan",
+                expand=False,
+            )
+        )
 
         if self._abuse_key:
             with self._con.status("[dim]AbuseIPDB...[/dim]"):
@@ -120,18 +127,21 @@ class OSINTEngine:
 
     def menu(self) -> None:
         self._con.print()
-        self._con.print(Panel(
-            "[bold cyan]OSINT ENGINE[/bold cyan]\n"
-            "[dim]Reconocimiento pasivo — solo APIs públicas[/dim]\n\n"
-            "[green]1[/green]  Analizar IP\n"
-            "[green]2[/green]  Analizar dominio\n"
-            "[green]3[/green]  IP + dominio del mismo objetivo",
-            border_style="cyan",
-            expand=False,
-        ))
+        self._con.print(
+            Panel(
+                "[bold cyan]OSINT ENGINE[/bold cyan]\n"
+                "[dim]Reconocimiento pasivo — solo APIs públicas[/dim]\n\n"
+                "[green]1[/green]  Analizar IP\n"
+                "[green]2[/green]  Analizar dominio\n"
+                "[green]3[/green]  IP + dominio del mismo objetivo",
+                border_style="cyan",
+                expand=False,
+            )
+        )
 
-        opcion = Prompt.ask("[bold cyan][?] Opción[/bold cyan]",
-                            choices=["1", "2", "3"], default="1")
+        opcion = Prompt.ask(
+            "[bold cyan][?] Opción[/bold cyan]", choices=["1", "2", "3"], default="1"
+        )
 
         if opcion == "1":
             ip = Prompt.ask("[bold cyan][?] IP a analizar[/bold cyan]").strip()
@@ -146,9 +156,7 @@ class OSINTEngine:
                 self.analizar_dominio(dominio)
 
         elif opcion == "3":
-            objetivo = Prompt.ask(
-                "[bold cyan][?] Dominio o IP[/bold cyan]"
-            ).strip()
+            objetivo = Prompt.ask("[bold cyan][?] Dominio o IP[/bold cyan]").strip()
             if not objetivo:
                 return
             try:
@@ -218,8 +226,10 @@ class OSINTEngine:
 
         try:
             import dns.resolver
-            mx = [str(r.exchange).rstrip(".") for r in
-                  dns.resolver.resolve(dominio, "MX")]
+
+            mx = [
+                str(r.exchange).rstrip(".") for r in dns.resolver.resolve(dominio, "MX")
+            ]
             resultado["MX"] = mx
         except Exception:
             pass
@@ -230,17 +240,16 @@ class OSINTEngine:
         # Intentar python-whois primero (más fiable)
         try:
             import whois
+
             w = whois.whois(dominio)
             if w:
-                return {k: str(v) for k, v in w.items()
-                        if v and k not in ("status",)}
+                return {k: str(v) for k, v in w.items() if v and k not in ("status",)}
         except Exception:
             pass
 
         # Fallback: API pública
         try:
-            r = self._sesion.get(
-                _URL_WHOIS.format(dominio=dominio), timeout=_TIMEOUT)
+            r = self._sesion.get(_URL_WHOIS.format(dominio=dominio), timeout=_TIMEOUT)
             r.raise_for_status()
             return r.json()
         except requests.Timeout:
@@ -256,8 +265,8 @@ class OSINTEngine:
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
                     r = self._sesion.get(
-                        url, timeout=_TIMEOUT, verify=verify,
-                        allow_redirects=True)
+                        url, timeout=_TIMEOUT, verify=verify, allow_redirects=True
+                    )
                 log.debug("Headers HTTP de %s: HTTP %d", url, r.status_code)
                 return dict(r.headers)
             except requests.Timeout:
@@ -269,61 +278,66 @@ class OSINTEngine:
     def _mostrar_geo(self, geo: dict[str, Any]) -> None:
         tb = self._tabla_kv()
         campos: list[tuple[str, str]] = [
-            ("País",         geo.get("country", "—")),
-            ("Región",       geo.get("regionName", "—")),
-            ("Ciudad",       geo.get("city", "—")),
-            ("Coordenadas",  f"{geo.get('lat', '?')}, {geo.get('lon', '?')}"),
+            ("País", geo.get("country", "—")),
+            ("Región", geo.get("regionName", "—")),
+            ("Ciudad", geo.get("city", "—")),
+            ("Coordenadas", f"{geo.get('lat', '?')}, {geo.get('lon', '?')}"),
             ("Zona horaria", geo.get("timezone", "—")),
-            ("ISP",          geo.get("isp", "—")),
+            ("ISP", geo.get("isp", "—")),
             ("Organización", geo.get("org", "—")),
-            ("ASN",          geo.get("as", "—")),
-            ("Proxy/VPN",    "[red]SÍ[/red]" if geo.get("proxy")
-             else "[green]NO[/green]"),
-            ("Hosting/DC",
-             "[yellow]SÍ[/yellow]" if geo.get("hosting") else "NO"),
-            ("Red móvil",    "SÍ" if geo.get("mobile") else "NO"),
+            ("ASN", geo.get("as", "—")),
+            ("Proxy/VPN", "[red]SÍ[/red]" if geo.get("proxy") else "[green]NO[/green]"),
+            ("Hosting/DC", "[yellow]SÍ[/yellow]" if geo.get("hosting") else "NO"),
+            ("Red móvil", "SÍ" if geo.get("mobile") else "NO"),
         ]
         for k, v in campos:
             tb.add_row(k, v)
-        self._con.print(Panel(tb, title="[cyan]GEOLOCALIZACIÓN[/cyan]",
-                              border_style="cyan"))
+        self._con.print(
+            Panel(tb, title="[cyan]GEOLOCALIZACIÓN[/cyan]", border_style="cyan")
+        )
 
     def _mostrar_asn(self, asn: dict[str, Any]) -> None:
         tb = self._tabla_kv()
         for k, v in asn.items():
             if k not in ("ip", "readme") and v:
                 tb.add_row(k.capitalize(), str(v)[:80])
-        self._con.print(Panel(tb, title="[dim cyan]ASN / ORGANIZACIÓN[/dim cyan]",
-                              border_style="dim cyan"))
+        self._con.print(
+            Panel(
+                tb,
+                title="[dim cyan]ASN / ORGANIZACIÓN[/dim cyan]",
+                border_style="dim cyan",
+            )
+        )
 
     def _mostrar_abuso(self, abuso: dict[str, Any]) -> None:
         score = int(abuso.get("abuseConfidenceScore", 0))
-        color = "red" if score >= 50 else (
-            "yellow" if score >= 10 else "green")
+        color = "red" if score >= 50 else ("yellow" if score >= 10 else "green")
         tb = self._tabla_kv()
-        tb.add_row("Score de abuso",   f"[{color}]{score}%[/{color}]")
-        tb.add_row("Total reportes",   str(abuso.get("totalReports", 0)))
-        tb.add_row("Último reporte",   str(abuso.get("lastReportedAt", "—")))
-        tb.add_row("Categorías",
-                   ", ".join(str(c) for c in abuso.get("reports", [])[:3]) or "—")
-        self._con.print(Panel(tb, title="[red]ABUSEIPDB[/red]",
-                              border_style="red"))
+        tb.add_row("Score de abuso", f"[{color}]{score}%[/{color}]")
+        tb.add_row("Total reportes", str(abuso.get("totalReports", 0)))
+        tb.add_row("Último reporte", str(abuso.get("lastReportedAt", "—")))
+        tb.add_row(
+            "Categorías", ", ".join(str(c) for c in abuso.get("reports", [])[:3]) or "—"
+        )
+        self._con.print(Panel(tb, title="[red]ABUSEIPDB[/red]", border_style="red"))
 
     def _mostrar_dns(self, dominio: str, dns: dict[str, Any]) -> None:
         tb = self._tabla_kv()
         for tipo, valores in dns.items():
-            for v in (valores if isinstance(valores, list) else [valores]):
+            for v in valores if isinstance(valores, list) else [valores]:
                 tb.add_row(tipo, str(v))
-        self._con.print(Panel(tb, title=f"[cyan]DNS — {dominio}[/cyan]",
-                              border_style="cyan"))
+        self._con.print(
+            Panel(tb, title=f"[cyan]DNS — {dominio}[/cyan]", border_style="cyan")
+        )
 
     def _mostrar_whois(self, whois: dict[str, Any]) -> None:
         tb = self._tabla_kv()
         for k, v in list(whois.items())[:_MAX_WHOIS]:
             if v and str(v).strip():
                 tb.add_row(str(k), str(v)[:80])
-        self._con.print(Panel(tb, title="[dim cyan]WHOIS[/dim cyan]",
-                              border_style="dim cyan"))
+        self._con.print(
+            Panel(tb, title="[dim cyan]WHOIS[/dim cyan]", border_style="dim cyan")
+        )
 
     def _mostrar_headers(self, headers: dict[str, str]) -> None:
         tb = self._tabla_kv(min_key_width=24)
@@ -332,32 +346,37 @@ class OSINTEngine:
             if v:
                 tb.add_row(h, str(v)[:90])
         if tb.row_count:
-            self._con.print(Panel(tb, title="[dim cyan]HEADERS HTTP[/dim cyan]",
-                                  border_style="dim cyan"))
+            self._con.print(
+                Panel(
+                    tb,
+                    title="[dim cyan]HEADERS HTTP[/dim cyan]",
+                    border_style="dim cyan",
+                )
+            )
 
     def _crear_sesion(self) -> requests.Session:
         s = requests.Session()
-        s.headers.update({
-            "User-Agent": (
-                f"ApexSentinel/{getattr(self._s, 'version', '2.3')} "
-                "(security-research; passive-recon)"
-            )
-        })
+        s.headers.update(
+            {
+                "User-Agent": (
+                    f"ApexSentinel/{getattr(self._s, 'version', '2.3')} "
+                    "(security-research; passive-recon)"
+                )
+            }
+        )
         return s
 
     def _tabla_kv(self, min_key_width: int = 15) -> Table:
-        tb = Table(box=box.SIMPLE, show_header=False,
-                   show_edge=False, padding=(0, 2))
-        tb.add_column(style="dim cyan", justify="right",
-                      min_width=min_key_width)
+        tb = Table(box=box.SIMPLE, show_header=False, show_edge=False, padding=(0, 2))
+        tb.add_column(style="dim cyan", justify="right", min_width=min_key_width)
         tb.add_column(style="white")
         return tb
 
     def _registrar_y_exportar(
         self,
-        tipo:     str,
+        tipo: str,
         objetivo: str,
-        datos:    dict[str, Any],
+        datos: dict[str, Any],
     ) -> None:
         self._log.info(
             f"OSINT completado — {objetivo} ({tipo})",
@@ -365,11 +384,13 @@ class OSINTEngine:
         )
 
         from datetime import UTC, datetime
+
         ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
         seguro = objetivo.replace(".", "_").replace("/", "_")[:40]
         destino = _EVIDENCE_DIR / f"{tipo}_{seguro}_{ts}.json"
 
         import json
+
         destino.write_text(
             json.dumps(datos, indent=2, ensure_ascii=False, default=str),
             encoding="utf-8",
@@ -377,12 +398,13 @@ class OSINTEngine:
         log.info("OSINT exportado: %s", destino)
 
         from core.evidence_hooks import firmar_reporte_osint
+
         firmar_reporte_osint(
             sentinel=self._s,
             json_path=destino,
             objetivo=objetivo,
             tipo=tipo,
-            campos=list(datos.keys())
+            campos=list(datos.keys()),
         )
 
         gp = getattr(self._s, "gp", None)
@@ -394,6 +416,5 @@ class OSINTEngine:
             )
 
         self._con.print(
-            f"\n[dim]Evidencia guardada → "
-            f"[cyan]{destino}[/cyan][/dim]\n"
+            f"\n[dim]Evidencia guardada → " f"[cyan]{destino}[/cyan][/dim]\n"
         )

@@ -8,7 +8,11 @@ from typing import NoReturn
 
 import yaml
 
-from modules.integrity.hash_chain import ChainIntegrityError, HashChainLogger, VerificationResult
+from modules.integrity.hash_chain import (
+    ChainIntegrityError,
+    HashChainLogger,
+    VerificationResult,
+)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -37,14 +41,15 @@ def resolve_chain_file(args: argparse.Namespace) -> Path:
             config = yaml.safe_load(fh)
     except yaml.YAMLError as exc:
         raise VerifyCliError(
-            f"Error de sintaxis YAML en '{config_path}': {exc}") from exc
+            f"Error de sintaxis YAML en '{config_path}': {exc}"
+        ) from exc
     except OSError as exc:
-        raise VerifyCliError(
-            f"No fue posible leer '{config_path}': {exc}") from exc
+        raise VerifyCliError(f"No fue posible leer '{config_path}': {exc}") from exc
 
     if not isinstance(config, dict):
         raise VerifyCliError(
-            f"El archivo de configuración '{config_path}' debe contener un mapeo YAML en su raíz.")
+            f"El archivo de configuración '{config_path}' debe contener un mapeo YAML en su raíz."
+        )
 
     try:
         storage_cfg = config["storage"]
@@ -52,7 +57,8 @@ def resolve_chain_file(args: argparse.Namespace) -> Path:
         return base_path / storage_cfg["audit_chain_file"]
     except (KeyError, TypeError) as exc:
         raise VerifyCliError(
-            f"La configuración '{config_path}' no define correctamente 'storage.audit_chain_file': {exc}") from exc
+            f"La configuración '{config_path}' no define correctamente 'storage.audit_chain_file': {exc}"
+        ) from exc
 
 
 def print_human_report(result: VerificationResult, *, verbose: bool) -> None:
@@ -64,7 +70,8 @@ def print_human_report(result: VerificationResult, *, verbose: bool) -> None:
     print(f" Bloques totales       : {result.total_blocks}")
     print(f" Bloques verificados   : {result.verified_blocks}")
     print(
-        f" Estado de la cadena   : {'INTEGRA' if result.is_valid else 'COMPROMETIDA'}")
+        f" Estado de la cadena   : {'INTEGRA' if result.is_valid else 'COMPROMETIDA'}"
+    )
     print(separator)
 
     if result.is_valid:
@@ -73,12 +80,14 @@ def print_human_report(result: VerificationResult, *, verbose: bool) -> None:
             print(f" ({result.total_blocks} bloque(s) auditado(s) exitosamente.)")
     else:
         print(
-            f" Se detectaron {len(result.failures)} bloque(s) con fallos de integridad.")
+            f" Se detectaron {len(result.failures)} bloque(s) con fallos de integridad."
+        )
         print(f" Primer bloque afectado: #{result.first_failure_index}")
         print("-" * 70)
         for failure in result.failures:
             print(
-                f" Bloque #{failure.get('index')}  [{failure.get('status', 'DESCONOCIDO')}]")
+                f" Bloque #{failure.get('index')}  [{failure.get('status', 'DESCONOCIDO')}]"
+            )
             print(f"   Archivo : {failure.get('file_path', 'N/D')}")
             for reason in failure.get("reasons", []):
                 print(f"   Motivo  : {reason}")
@@ -97,23 +106,32 @@ def parse_args() -> argparse.Namespace:
         description="Audita la cadena de custodia criptográfica de la evidencia forense de Anubis OS.",
     )
     parser.add_argument(
-        "--config", "-c",
-        default=str(Path(__file__).resolve().parent /
-                    "config" / "forensics.yaml"),
+        "--config",
+        "-c",
+        default=str(Path(__file__).resolve().parent / "config" / "forensics.yaml"),
         help="Ruta al archivo de configuración YAML (usado para localizar la cadena de auditoría).",
     )
     parser.add_argument(
-        "--chain-file", default=None,
+        "--chain-file",
+        default=None,
         help="Ruta directa al archivo audit_chain.json; si se especifica, ignora --config.",
     )
     parser.add_argument(
-        "--no-check-files", action="store_true",
+        "--no-check-files",
+        action="store_true",
         help="Omite la verificación de los archivos PCAP en disco; solo audita la estructura de la cadena JSON.",
     )
-    parser.add_argument("--json", action="store_true",
-                        help="Emite el informe en formato JSON en lugar de texto legible.")
-    parser.add_argument("--verbose", "-v", action="store_true",
-                        help="Muestra información adicional en el informe legible.")
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emite el informe en formato JSON en lugar de texto legible.",
+    )
+    parser.add_argument(
+        "--verbose",
+        "-v",
+        action="store_true",
+        help="Muestra información adicional en el informe legible.",
+    )
     return parser.parse_args()
 
 
@@ -135,8 +153,7 @@ def main() -> None:
 
     try:
         hash_chain = HashChainLogger(chain_file_path=chain_file)
-        result = hash_chain.verify_chain(
-            check_evidence_files=not args.no_check_files)
+        result = hash_chain.verify_chain(check_evidence_files=not args.no_check_files)
     except ChainIntegrityError as exc:
         fail(f"No fue posible auditar la cadena: {exc}")
     except Exception as exc:

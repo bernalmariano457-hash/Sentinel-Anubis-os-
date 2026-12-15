@@ -9,11 +9,13 @@ from typing import Any, ClassVar
 log = logging.getLogger(__name__)
 try:
     import tomllib  # stdlib Python 3.11+
+
     _TOML_READ = tomllib
     _TOML_WRITE = None
 except ImportError:
     try:
         import tomllib as _TOML_READ  # pip install tomli
+
         _TOML_WRITE = None
     except ImportError:
         _TOML_READ = None
@@ -25,31 +27,31 @@ with contextlib.suppress(ImportError):
 
 @dataclass
 class HardwareConfig:
-    device_index:        int = 0
-    gain:                float = 40.0
-    ppm_correction:      int = 0
-    sample_rate:         int = 2_048_000
-    reconnect_timeout:   float = 5.0
-    reconnect_attempts:  int = 3
+    device_index: int = 0
+    gain: float = 40.0
+    ppm_correction: int = 0
+    sample_rate: int = 2_048_000
+    reconnect_timeout: float = 5.0
+    reconnect_attempts: int = 3
 
 
 @dataclass
 class DspConfig:
-    fft_size:          int = 2048
-    window:            str = "blackman"
-    snr_threshold:     float = 8.0
-    samples_per_read:  int = 524_288
-    waterfall_rows:    int = 16
-    remove_dc_spike:   bool = True
+    fft_size: int = 2048
+    window: str = "blackman"
+    snr_threshold: float = 8.0
+    samples_per_read: int = 524_288
+    waterfall_rows: int = 16
+    remove_dc_spike: bool = True
 
 
 @dataclass
 class DemodConfig:
-    mode:         str = "nfm"
-    audio_rate:   int = 48_000
+    mode: str = "nfm"
+    audio_rate: int = 48_000
     audio_device: int = -1
-    volume:       float = 0.8
-    squelch_db:   float = 5.0
+    volume: float = 0.8
+    squelch_db: float = 5.0
 
 
 _DATA = Path("data")
@@ -57,30 +59,28 @@ _DATA = Path("data")
 
 @dataclass
 class StorageConfig:
-    evidence_dir:  Path = field(
-        default_factory=lambda: _DATA / "evidence" / "rf")
-    iq_dir:        Path = field(
-        default_factory=lambda: _DATA / "evidence" / "rf" / "iq")
-    db_path:       Path = field(
-        default_factory=lambda: _DATA / "evidence" / "rf" / "signals.db")
-    sigmf_format:  bool = True
-    session_max:   int = 10_000
+    evidence_dir: Path = field(default_factory=lambda: _DATA / "evidence" / "rf")
+    iq_dir: Path = field(default_factory=lambda: _DATA / "evidence" / "rf" / "iq")
+    db_path: Path = field(
+        default_factory=lambda: _DATA / "evidence" / "rf" / "signals.db"
+    )
+    sigmf_format: bool = True
+    session_max: int = 10_000
 
 
 @dataclass
 class UiConfig:
-    spectrum_width:  int = 64
+    spectrum_width: int = 64
     spectrum_height: int = 14
-    display_every:   int = 1
-    clear_screen:    bool = True
+    display_every: int = 1
+    clear_screen: bool = True
 
 
 @dataclass
 class LoggingConfig:
-    level:        str = "INFO"
-    file:         Path = field(
-        default_factory=lambda: _DATA / "logs" / "rfscanner.log")
-    max_bytes:    int = 5_242_880
+    level: str = "INFO"
+    file: Path = field(default_factory=lambda: _DATA / "logs" / "rfscanner.log")
+    max_bytes: int = 5_242_880
     backup_count: int = 3
 
 
@@ -116,12 +116,15 @@ class Config:
     def _load(self, path: Path) -> None:
         if _TOML_READ is None:
             log.warning(
-                "tomllib/tomli no disponible — install: pip install tomli tomli-w")
+                "tomllib/tomli no disponible — install: pip install tomli tomli-w"
+            )
             return
         try:
             raw = path.read_bytes()
-            data = _TOML_READ.loads(raw.decode()) if hasattr(_TOML_READ, 'loads') else _TOML_READ.load(
-                __import__('io').BytesIO(raw)
+            data = (
+                _TOML_READ.loads(raw.decode())
+                if hasattr(_TOML_READ, "loads")
+                else _TOML_READ.load(__import__("io").BytesIO(raw))
             )
             self._apply(data)
             log.info(f"Config cargada: {path}")
@@ -137,18 +140,19 @@ class Config:
                 if isinstance(current, Path) and isinstance(v, str):
                     v = Path(v)
                 setattr(dc, k, v)
+
         if "hardware" in data:
             merge(self.hardware, data["hardware"])
         if "dsp" in data:
-            merge(self.dsp,      data["dsp"])
+            merge(self.dsp, data["dsp"])
         if "demod" in data:
-            merge(self.demod,     data["demod"])
+            merge(self.demod, data["demod"])
         if "storage" in data:
-            merge(self.storage,   data["storage"])
+            merge(self.storage, data["storage"])
         if "ui" in data:
-            merge(self.ui,        data["ui"])
+            merge(self.ui, data["ui"])
         if "logging" in data:
-            merge(self.logging,   data["logging"])
+            merge(self.logging, data["logging"])
 
     def save(self, path: str | None = None):
         target = Path(path) if path else self._path
@@ -162,11 +166,11 @@ class Config:
 
         data = {
             "hardware": asdict(self.hardware),
-            "dsp":      asdict(self.dsp),
-            "demod":    asdict(self.demod),
-            "storage":  asdict(self.storage),
-            "ui":       asdict(self.ui),
-            "logging":  asdict(self.logging),
+            "dsp": asdict(self.dsp),
+            "demod": asdict(self.demod),
+            "storage": asdict(self.storage),
+            "ui": asdict(self.ui),
+            "logging": asdict(self.logging),
         }
         try:
             with target.open("wb") as f:
@@ -190,11 +194,11 @@ class Config:
                     lines.append(f"{k} = {v}")
 
         section("hardware", self.hardware)
-        section("dsp",      self.dsp)
-        section("demod",    self.demod)
-        section("storage",  self.storage)
-        section("ui",       self.ui)
-        section("logging",  self.logging)
+        section("dsp", self.dsp)
+        section("demod", self.demod)
+        section("storage", self.storage)
+        section("ui", self.ui)
+        section("logging", self.logging)
 
         try:
             target.write_text("\n".join(lines), encoding="utf-8")
@@ -211,7 +215,9 @@ class Config:
         self.save()
 
     def __repr__(self):
-        return (f"Config(path={self._path}, "
-                f"gain={self.hardware.gain}, "
-                f"sr={self.hardware.sample_rate/1e6:.3f}MHz, "
-                f"fft={self.dsp.fft_size})")
+        return (
+            f"Config(path={self._path}, "
+            f"gain={self.hardware.gain}, "
+            f"sr={self.hardware.sample_rate/1e6:.3f}MHz, "
+            f"fft={self.dsp.fft_size})"
+        )

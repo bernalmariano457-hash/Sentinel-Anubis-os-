@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import subprocess
 from pathlib import Path
 
@@ -12,11 +11,14 @@ class DatabaseExtractor:
         self.adb = adb_path
         self.sentinel = sentinel
         from rich.console import Console
+
         self.console = Console()
-        self.workspace = getattr(
-            sentinel, "workspace", Path.cwd()) if sentinel else Path.cwd()
-        self.operator_id = getattr(
-            sentinel, "operator_id", "op-mariano") if sentinel else "op-mariano"
+        self.workspace = (
+            getattr(sentinel, "workspace", Path.cwd()) if sentinel else Path.cwd()
+        )
+        self.operator_id = (
+            getattr(sentinel, "operator_id", "op-mariano") if sentinel else "op-mariano"
+        )
 
     def _get_device_serial(self) -> str:
         try:
@@ -63,14 +65,15 @@ class DatabaseExtractor:
                 details=details,
             )
             self.console.print(
-                f"[bold green][+] Evidencia firmada en custodia: {final_dir.name}[/bold green]")
+                f"[bold green][+] Evidencia firmada en custodia: {final_dir.name}[/bold green]"
+            )
         except Exception as e:
             self.console.print(
-                f"[bold red][!] ERROR FORENSE: El archivo se extrajo pero no pudo firmarse: {e}[/bold red]")
+                f"[bold red][!] ERROR FORENSE: El archivo se extrajo pero no pudo firmarse: {e}[/bold red]"
+            )
 
     def extraer_whatsapp(self, save_path: str | Path) -> Path | None:
-        self.console.print(
-            "[cyan][*] Localizando base de datos de WhatsApp...[/cyan]")
+        self.console.print("[cyan][*] Localizando base de datos de WhatsApp...[/cyan]")
 
         save_path = Path(save_path)
         save_path.mkdir(parents=True, exist_ok=True)
@@ -80,7 +83,8 @@ class DatabaseExtractor:
 
         if local_file.exists():
             self.console.print(
-                f"[red][-] El archivo ya existe, evitando sobrescribir evidencia: {local_file}[/red]")
+                f"[red][-] El archivo ya existe, evitando sobrescribir evidencia: {local_file}[/red]"
+            )
             return None
 
         cmd_copy = f"su -c 'cp {remote_path} /sdcard/msgstore.db && chmod 777 /sdcard/msgstore.db'"
@@ -90,12 +94,10 @@ class DatabaseExtractor:
         )
 
         if result.returncode == 0 and local_file.exists():
-            self.console.print(
-                f"[green][+] WhatsApp DB extraída: {local_file}[/green]")
+            self.console.print(f"[green][+] WhatsApp DB extraída: {local_file}[/green]")
             subprocess.run([self.adb, "shell", "rm /sdcard/msgstore.db"])
 
-            self.console.print(
-                "[cyan][*] Registrando en cadena de custodia...[/cyan]")
+            self.console.print("[cyan][*] Registrando en cadena de custodia...[/cyan]")
             self._registrar_archivo_forense(
                 archivo=local_file,
                 tipo="whatsapp_db_plain",
@@ -107,12 +109,14 @@ class DatabaseExtractor:
             return local_file
         else:
             self.console.print(
-                "[red][-] No se pudo acceder a WhatsApp DB (¿Falta Root?)[/red]")
+                "[red][-] No se pudo acceder a WhatsApp DB (¿Falta Root?)[/red]"
+            )
             return None
 
     def extraer_whatsapp_key(self, save_path: str | Path) -> Path | None:
         self.console.print(
-            "[cyan][*] Accediendo al Enclave de llaves WhatsApp...[/cyan]")
+            "[cyan][*] Accediendo al Enclave de llaves WhatsApp...[/cyan]"
+        )
 
         save_path = Path(save_path)
         save_path.mkdir(parents=True, exist_ok=True)
@@ -122,7 +126,8 @@ class DatabaseExtractor:
 
         if local_key_file.exists():
             self.console.print(
-                f"[red][-] El archivo ya existe, evitando sobrescribir evidencia: {local_key_file}[/red]")
+                f"[red][-] El archivo ya existe, evitando sobrescribir evidencia: {local_key_file}[/red]"
+            )
             return None
 
         cmd = f"su -c 'cp {remote_key_path} /sdcard/key_export && chmod 777 /sdcard/key_export'"
@@ -133,28 +138,29 @@ class DatabaseExtractor:
         )
 
         if result.returncode == 0 and local_key_file.exists():
-            self.console.print(
-                f"[green][+] LLAVE EXTRAÍDA: {local_key_file}[/green]")
+            self.console.print(f"[green][+] LLAVE EXTRAÍDA: {local_key_file}[/green]")
             subprocess.run([self.adb, "shell", "rm /sdcard/key_export"])
 
             self.console.print(
-                "[cyan][*] Registrando llave en cadena de custodia...[/cyan]")
+                "[cyan][*] Registrando llave en cadena de custodia...[/cyan]"
+            )
             self._registrar_archivo_forense(
                 archivo=local_key_file,
                 tipo="whatsapp_key_raw",
                 descripcion="Llave de cifrado de WhatsApp (158 bytes)",
                 detalles_extra={"source_path": remote_key_path},
             )
-            self._registrar_log(
-                f"WhatsApp Key extraída: {local_key_file.name}")
+            self._registrar_log(f"WhatsApp Key extraída: {local_key_file.name}")
 
             return local_key_file
         else:
             self.console.print(
-                "[red][-] FALLO: No se pudo obtener la llave (se requiere Root).[/red]")
+                "[red][-] FALLO: No se pudo obtener la llave (se requiere Root).[/red]"
+            )
             return None
 
     def extraer_historial_chrome(self, save_path: str | Path) -> None:
         self.console.print(
-            "[yellow][!] Extracción de historial de Chrome aún no implementada.[/yellow]")
+            "[yellow][!] Extracción de historial de Chrome aún no implementada.[/yellow]"
+        )
         pass

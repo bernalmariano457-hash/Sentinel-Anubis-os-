@@ -19,15 +19,14 @@ class Session:
 
     def _banner(self) -> None:
         from core.bootscreen import mostrar_banner
+
         s = self._s
         proy = (
             s.gp.proyecto_activo.nombre
             if getattr(s, "gp", None) and getattr(s.gp, "proyecto_activo", None)
             else None
         )
-        mostrar_banner(
-            s.console, s.nombre, s.version, s._iface(), proyecto=proy
-        )
+        mostrar_banner(s.console, s.nombre, s.version, s._iface(), proyecto=proy)
 
     def _prompt_str(self) -> str:
         s = self._s
@@ -60,50 +59,50 @@ class Session:
         return {
             "help": lambda: mostrar_ayuda(s.console, s.version, COMANDOS_HELP),
             "?": lambda: mostrar_ayuda(s.console, s.version, COMANDOS_HELP),
-            "status":    c.status,
+            "status": c.status,
             "hora": lambda: s.console.print(
-                f"[cyan]Hora:[/cyan] {time.strftime('%H:%M:%S')}"),
-            "clear":     self._banner,
-            "cls":       self._banner,
-            "logs":      s.log.mostrar_historial,
-            "files":     c.files,
+                f"[cyan]Hora:[/cyan] {time.strftime('%H:%M:%S')}"
+            ),
+            "clear": self._banner,
+            "cls": self._banner,
+            "logs": s.log.mostrar_historial,
+            "files": c.files,
             # Red
-            "scan":      c.scan,
-            "netscan":   c.scan,
-            "advscan":   c.advscan,
-            "portscan":  c.portscan,
-            "sweep":     c.sweep,
-            "sniff":     c.sniff,
-            "radar":     c.radar,
-            "audit":     c.audit,
-            "vulnscan":  c.vulnscan,
-            "sqlcheck":  c.sqlcheck,
+            "scan": c.scan,
+            "netscan": c.scan,
+            "advscan": c.advscan,
+            "portscan": c.portscan,
+            "sweep": c.sweep,
+            "sniff": c.sniff,
+            "radar": c.radar,
+            "audit": c.audit,
+            "vulnscan": c.vulnscan,
+            "sqlcheck": c.sqlcheck,
             # Wireless
-            "wifi":      c.wifi,
-            "eviltwin":  c.eviltwin,
-            "btjumper": lambda: (
-                s.bt.iniciar_jumper() if s._modulo_ok("bt") else None),
-            "rfscan":    c.rfscan,
-            "rfmenu":    c.rfmenu,
+            "wifi": c.wifi,
+            "eviltwin": c.eviltwin,
+            "btjumper": lambda: (s.bt.iniciar_jumper() if s._modulo_ok("bt") else None),
+            "rfscan": c.rfscan,
+            "rfmenu": c.rfmenu,
             "rfbarrido": c.rfbarrido,
-            "rfbandas":  c.rfbandas,
-            "rfdb":      c.rfdb,
-            "rfstats":   c.rfstats,
-            "rfstatus":  c.rfestado,
-            "radio":     c.radio,
-            "rfgrabar":  c.rfgrabar,
-            "rfplay":    c.rfplay,
-            "adsb":      c.adsb,
-            "mobile":      c.mobile,
+            "rfbandas": c.rfbandas,
+            "rfdb": c.rfdb,
+            "rfstats": c.rfstats,
+            "rfstatus": c.rfestado,
+            "radio": c.radio,
+            "rfgrabar": c.rfgrabar,
+            "rfplay": c.rfplay,
+            "adsb": c.adsb,
+            "mobile": c.mobile,
             "mobile-deep": c.mobile_deep,
-            "view":        c.view,
-            "geofoto":   c.geofoto,
-            "osint":     c.osint,
-            "cve":       c.cve,
-            "phishing":  c.phishing,
-            "ducky":     c.ducky,
-            "stealth":   c.stealth,
-            "panic":     c.panic,
+            "view": c.view,
+            "geofoto": c.geofoto,
+            "osint": c.osint,
+            "cve": c.cve,
+            "phishing": c.phishing,
+            "ducky": c.ducky,
+            "stealth": c.stealth,
+            "panic": c.panic,
         }
 
     def despachar(self, entrada: str) -> bool:
@@ -149,10 +148,8 @@ class Session:
         s = self._s
 
         if not s.auth.solicitar_acceso():
-            s.console.print(
-                "[red][!] Acceso denegado. Sistema bloqueado.[/red]")
-            s.log.warning(
-                "Sistema bloqueado por intentos fallidos.", "GestorAuth")
+            s.console.print("[red][!] Acceso denegado. Sistema bloqueado.[/red]")
+            s.log.warning("Sistema bloqueado por intentos fallidos.", "GestorAuth")
             return
 
         if getattr(s, "checker", None):
@@ -186,10 +183,8 @@ class Session:
                     continue
 
                 if entrada.lower() == "exit":
-                    s.console.print(
-                        "[yellow][!] Desconectando Sentinel...[/yellow]")
-                    s.log.info("Sesión cerrada por el operador.",
-                               "ApexSentinel")
+                    s.console.print("[yellow][!] Desconectando Sentinel...[/yellow]")
+                    s.log.info("Sesión cerrada por el operador.", "ApexSentinel")
                     time.sleep(0.5)
                     break
 

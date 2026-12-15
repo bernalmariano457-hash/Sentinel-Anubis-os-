@@ -20,8 +20,7 @@ class SignalManager:
 
     def registrar(self, on_signal: Callable[[str], None] | None = None) -> None:
         def _handler(signum, frame):
-            sig = "SIGINT" if signum == getattr(
-                signal, "SIGINT", 2) else "SIGTERM"
+            sig = "SIGINT" if signum == getattr(signal, "SIGINT", 2) else "SIGTERM"
             if on_signal:
                 on_signal(sig)
             self.cleanup()

@@ -24,12 +24,14 @@ from rich.text import Text
 
 try:
     import fcntl
+
     _FCNTL_DISPONIBLE = True
 except ImportError:
     _FCNTL_DISPONIBLE = False
 
 try:
     from core.platform import detect as _detect_platform
+
     _PLATFORM_OK = True
 except ImportError:
     _PLATFORM_OK = False
@@ -49,184 +51,203 @@ _RUTA_PROC_MEMINFO: str = "/proc/meminfo"
 _CAJA: box.Box = box.ROUNDED
 
 
-C_TEXTO:   str = "white"
-C_DIM:     str = "grey58"
-C_MUTED:   str = "grey42"
-C_ACENTO:  str = "steel_blue1"
-C_BORDE:   str = "steel_blue"
-C_OK:      str = "sea_green3"
-C_ALERTA:  str = "orange3"
+C_TEXTO: str = "white"
+C_DIM: str = "grey58"
+C_MUTED: str = "grey42"
+C_ACENTO: str = "steel_blue1"
+C_BORDE: str = "steel_blue"
+C_OK: str = "sea_green3"
+C_ALERTA: str = "orange3"
 C_PELIGRO: str = "red"
-_SIMBOLOS_ESTADO: dict[str, str] = {
-    "activo": "●", "degradado": "◐", "caido": "✖"}
+_SIMBOLOS_ESTADO: dict[str, str] = {"activo": "●", "degradado": "◐", "caido": "✖"}
 _ESTILOS_ESTADO: dict[str, str] = {
-    "activo": C_OK, "degradado": C_ALERTA, "caido": f"bold {C_PELIGRO}",
+    "activo": C_OK,
+    "degradado": C_ALERTA,
+    "caido": f"bold {C_PELIGRO}",
 }
 
 ESTILOS_LOG: dict[str, tuple[str, str]] = {
-    "INFO":    (C_DIM,               "ℹ"),
-    "SUCCESS": (C_OK,                "✔"),
-    "WARNING": (C_ALERTA,            "⚠"),
-    "ERROR":   (f"bold {C_PELIGRO}", "✖"),
-    "AUDIT":   (f"bold {C_ACENTO}",  "⚑"),
-    "DEBUG":   (C_MUTED,             "·"),
+    "INFO": (C_DIM, "ℹ"),
+    "SUCCESS": (C_OK, "✔"),
+    "WARNING": (C_ALERTA, "⚠"),
+    "ERROR": (f"bold {C_PELIGRO}", "✖"),
+    "AUDIT": (f"bold {C_ACENTO}", "⚑"),
+    "DEBUG": (C_MUTED, "·"),
 }
 
-ANUBIS_ART = "\n".join([
-    r"   ▄█████████████████████▄",
-    r"   █  ╔═══════════════╗  █",
-    r"   █  ║   /\     /\   ║  █",
-    r"   █  ║  (  \   /  )  ║  █",
-    r"   █  ║   \  \_/  /   ║  █",
-    r"   █  ║   /  ___  \   ║  █",
-    r"   █  ║  / / | | \ \  ║  █",
-    r"   █  ║ /_/__|_|__\_\ ║  █",
-    r"   █  ╚═══════════════╝  █",
-    r"   ▀█████████████████████▀",
-])
+ANUBIS_ART = "\n".join(
+    [
+        r"   ▄█████████████████████▄",
+        r"   █  ╔═══════════════╗  █",
+        r"   █  ║   /\     /\   ║  █",
+        r"   █  ║  (  \   /  )  ║  █",
+        r"   █  ║   \  \_/  /   ║  █",
+        r"   █  ║   /  ___  \   ║  █",
+        r"   █  ║  / / | | \ \  ║  █",
+        r"   █  ║ /_/__|_|__\_\ ║  █",
+        r"   █  ╚═══════════════╝  █",
+        r"   ▀█████████████████████▀",
+    ]
+)
 
 ANUBIS = ANUBIS_ART
 
 MODULOS_BOOT: list[tuple[str, str]] = [
-    ("HydraModule",       "Fuerza bruta / auditoría"),
-    ("TacticalSniffer",   "Captura de tráfico"),
-    ("RadarSentinel",     "Intercepción Wi-Fi RSSI"),
-    ("NetworkModule",     "Escaneo de red activo"),
-    ("AdvancedScanner",   "Fingerprinting de hosts"),
-    ("SweepModule",       "Barrido de puertos"),
-    ("WifiAttack",        "Evil twin / deauth"),
+    ("HydraModule", "Fuerza bruta / auditoría"),
+    ("TacticalSniffer", "Captura de tráfico"),
+    ("RadarSentinel", "Intercepción Wi-Fi RSSI"),
+    ("NetworkModule", "Escaneo de red activo"),
+    ("AdvancedScanner", "Fingerprinting de hosts"),
+    ("SweepModule", "Barrido de puertos"),
+    ("WifiAttack", "Evil twin / deauth"),
     ("WiFi Triangulation", "Triangulación por RSSI Wi-Fi"),
-    ("ExifAnalyzer",      "Metadatos EXIF / GPS"),
-    ("BluetoothModule",   "Escaneo Bluetooth"),
-    ("ForensicReader",    "Lectura forense"),
-    ("GeoPrecise",        "Triangulación GPS"),
-    ("LocatorModule",     "Geolocalización por IP"),
-    ("GeomapSentinel",    "Mapas tácticos offline"),
-    ("StealthModule",     "Huella digital sigilosa"),
-    ("MobileSentinel",    "Triaje de dispositivos móviles"),
-    ("GestorProyectos",   "Workspaces de operación"),
-    ("ReportManager",     "Reportes MD / TXT / Timeline"),
-    ("OSINTEngine",       "Reconocimiento pasivo OSINT"),
-    ("CVEMatcher",        "Base de datos CVE / NVD"),
-    ("AuditEngine",       "Orquestación nmap / sqlmap"),
+    ("ExifAnalyzer", "Metadatos EXIF / GPS"),
+    ("BluetoothModule", "Escaneo Bluetooth"),
+    ("ForensicReader", "Lectura forense"),
+    ("GeoPrecise", "Triangulación GPS"),
+    ("LocatorModule", "Geolocalización por IP"),
+    ("GeomapSentinel", "Mapas tácticos offline"),
+    ("StealthModule", "Huella digital sigilosa"),
+    ("MobileSentinel", "Triaje de dispositivos móviles"),
+    ("GestorProyectos", "Workspaces de operación"),
+    ("ReportManager", "Reportes MD / TXT / Timeline"),
+    ("OSINTEngine", "Reconocimiento pasivo OSINT"),
+    ("CVEMatcher", "Base de datos CVE / NVD"),
+    ("AuditEngine", "Orquestación nmap / sqlmap"),
     ("DictionaryManager", "Diccionarios de fuerza bruta"),
-    ("DuckyModule",       "Payloads USB rubber ducky"),
-    ("ColaTareas",        "Ejecución asíncrona"),
-    ("SecurityModule",    "Cifrado de evidencias"),
-    ("PowerManager",      "Gestión térmica, batería y throttling"),
+    ("DuckyModule", "Payloads USB rubber ducky"),
+    ("ColaTareas", "Ejecución asíncrona"),
+    ("SecurityModule", "Cifrado de evidencias"),
+    ("PowerManager", "Gestión térmica, batería y throttling"),
     ("RFModuleIntegrado", "Control SDR / RTL-SDR"),
-    ("SpectrumAnalyzer",  "Análisis de espectro RF"),
-    ("ADS-B pyModeS",     "Tráfico aéreo 1090 MHz"),
-    ("NOAADecoder",       "Imágenes satelitales APT"),
+    ("SpectrumAnalyzer", "Análisis de espectro RF"),
+    ("ADS-B pyModeS", "Tráfico aéreo 1090 MHz"),
+    ("NOAADecoder", "Imágenes satelitales APT"),
     # NUEVOS MÓDULOS DEL SOC
-    ("SOCManager",        "Orquestación de respuesta (SOAR)"),
-    ("TacticalSOC",       "Detección de intrusos (Suricata)"),
-    ("AsyncRuntime",      "Motor asíncrono compartido"),
-    ("ForensicBridge",    "Puente de evidencia criptográfica"),
+    ("SOCManager", "Orquestación de respuesta (SOAR)"),
+    ("TacticalSOC", "Detección de intrusos (Suricata)"),
+    ("AsyncRuntime", "Motor asíncrono compartido"),
+    ("ForensicBridge", "Puente de evidencia criptográfica"),
 ]
 
 _GRUPOS_MODULOS: dict[str, list[str]] = {
-    "Red":        ["RadarSentinel", "TacticalSniffer", "BluetoothModule", "NetworkModule",
-                   "AdvancedScanner", "SweepModule", "WifiAttack", "WiFi Triangulation"],
-    "RF":         ["RFModuleIntegrado", "SpectrumAnalyzer", "ADS-B pyModeS", "NOAADecoder"],
-    "Forense":    ["ExifAnalyzer", "ForensicReader", "MobileSentinel", "StealthModule", "ForensicBridge"],
-    "SOC":        ["SOCManager", "TacticalSOC", "AsyncRuntime"],  # NUEVO GRUPO
-    "Acceso":     ["HydraModule", "DuckyModule"],
-    "Geo":        ["GeoPrecise", "LocatorModule", "GeomapSentinel"],
-    "OSINT":      ["OSINTEngine", "CVEMatcher"],
-    "Auditoría":  ["AuditEngine", "DictionaryManager"],
-    "Proyectos":  ["GestorProyectos", "ReportManager", "ColaTareas"],
-    "Seguridad":  ["SecurityModule"],
-    "Hardware":   ["PowerManager"],
+    "Red": [
+        "RadarSentinel",
+        "TacticalSniffer",
+        "BluetoothModule",
+        "NetworkModule",
+        "AdvancedScanner",
+        "SweepModule",
+        "WifiAttack",
+        "WiFi Triangulation",
+    ],
+    "RF": ["RFModuleIntegrado", "SpectrumAnalyzer", "ADS-B pyModeS", "NOAADecoder"],
+    "Forense": [
+        "ExifAnalyzer",
+        "ForensicReader",
+        "MobileSentinel",
+        "StealthModule",
+        "ForensicBridge",
+    ],
+    "SOC": ["SOCManager", "TacticalSOC", "AsyncRuntime"],  # NUEVO GRUPO
+    "Acceso": ["HydraModule", "DuckyModule"],
+    "Geo": ["GeoPrecise", "LocatorModule", "GeomapSentinel"],
+    "OSINT": ["OSINTEngine", "CVEMatcher"],
+    "Auditoría": ["AuditEngine", "DictionaryManager"],
+    "Proyectos": ["GestorProyectos", "ReportManager", "ColaTareas"],
+    "Seguridad": ["SecurityModule"],
+    "Hardware": ["PowerManager"],
 }
 
 COMANDOS_HELP: dict[str, list[tuple[str, str]]] = {
     "SISTEMA": [
-        ("help / ?",         "Mostrar este menú de ayuda"),
-        ("status",           "Estado actual del sistema"),
-        ("hora",             "Mostrar hora del sistema"),
-        ("logs",             "Historial de eventos"),
-        ("files",            "Explorar directorio actual"),
-        ("clear / cls",      "Limpiar pantalla y mostrar banner"),
-        ("exit",             "Cerrar Sentinel"),
+        ("help / ?", "Mostrar este menú de ayuda"),
+        ("status", "Estado actual del sistema"),
+        ("hora", "Mostrar hora del sistema"),
+        ("logs", "Historial de eventos"),
+        ("files", "Explorar directorio actual"),
+        ("clear / cls", "Limpiar pantalla y mostrar banner"),
+        ("exit", "Cerrar Sentinel"),
     ],
     "SOC (RESPUESTA)": [
-        ("soc start",        "Monitor de red sobre Suricata (solo avisa, no bloquea)"),
+        ("soc start", "Monitor de red sobre Suricata (solo avisa, no bloquea)"),
         ("soc start --simulate", "Monitor con ataques falsos de prueba (no bloquea)"),
         ("soc start --live", "Iniciar monitor de red (bloqueo real nftables)"),
-        ("soc stop",         "Detener el monitor de red"),
-        ("soc status",       "Ver estado del SOC táctico"),
-        ("soc bloqueos",     "Ver IP bloqueadas y cuánto les queda"),
+        ("soc stop", "Detener el monitor de red"),
+        ("soc status", "Ver estado del SOC táctico"),
+        ("soc bloqueos", "Ver IP bloqueadas y cuánto les queda"),
         ("soc desbloquear <ip>", "Quitar el bloqueo de una IP (--todo: todas)"),
     ],
     "RED": [
-        ("scan",             "Escaneo ARP de red local"),
-        ("advscan",          "Escaneo avanzado (Nmap)"),
-        ("portscan",         "Escaneo de puertos TCP"),
-        ("sweep",            "Barrido ICMP de subred"),
-        ("sniff",            "Captura de paquetes"),
-        ("radar",            "Modo radar Wi-Fi RSSI"),
-        ("wifitri",          "Triangulación Wi-Fi por RSSI"),
-        ("btjumper",         "Escaneo Bluetooth LE básico"),
-        ("btmapa",           "Mapa radar BLE en tiempo real"),
+        ("scan", "Escaneo ARP de red local"),
+        ("advscan", "Escaneo avanzado (Nmap)"),
+        ("portscan", "Escaneo de puertos TCP"),
+        ("sweep", "Barrido ICMP de subred"),
+        ("sniff", "Captura de paquetes"),
+        ("radar", "Modo radar Wi-Fi RSSI"),
+        ("wifitri", "Triangulación Wi-Fi por RSSI"),
+        ("btjumper", "Escaneo Bluetooth LE básico"),
+        ("btmapa", "Mapa radar BLE en tiempo real"),
     ],
     "RF / SDR": [
-        ("spectrum / sa",    "Analizador de espectro en tiempo real"),
-        ("rfscan",           "Escaneo de frecuencias RF"),
-        ("rfmenu",           "Menú interactivo de opciones RF"),
-        ("rfbarrido",        "Barrido de espectro por rango"),
-        ("rfbandas",         "Escanear todas las bandas conocidas"),
-        ("rfstats",          "Estadísticas de sesión RF"),
-        ("rfstatus",         "Estado del hardware SDR"),
-        ("radio",            "Escuchar y demodular señal"),
-        ("rfgrabar",         "Grabar señal IQ a archivo"),
-        ("rfplay",           "Reproducir grabación IQ"),
-        ("adsb",             "Monitor ADS-B — aeronaves"),
-        ("noaa",             "NOAA APT — imágenes satélite 137 MHz"),
+        ("spectrum / sa", "Analizador de espectro en tiempo real"),
+        ("rfscan", "Escaneo de frecuencias RF"),
+        ("rfmenu", "Menú interactivo de opciones RF"),
+        ("rfbarrido", "Barrido de espectro por rango"),
+        ("rfbandas", "Escanear todas las bandas conocidas"),
+        ("rfstats", "Estadísticas de sesión RF"),
+        ("rfstatus", "Estado del hardware SDR"),
+        ("radio", "Escuchar y demodular señal"),
+        ("rfgrabar", "Grabar señal IQ a archivo"),
+        ("rfplay", "Reproducir grabación IQ"),
+        ("adsb", "Monitor ADS-B — aeronaves"),
+        ("noaa", "NOAA APT — imágenes satélite 137 MHz"),
     ],
     "ATAQUES": [
-        ("audit",            "Auditoría de credenciales"),
-        ("vulnscan",         "Análisis de vulnerabilidades"),
-        ("sqlcheck",         "Auditoría de inyección SQL"),
-        ("wifi",             "Auditoría Wi-Fi"),
-        ("eviltwin",         "Portal cautivo wireless"),
-        ("phishing",         "Clonar página de phishing"),
-        ("ducky",            "Payload USB Ducky"),
+        ("audit", "Auditoría de credenciales"),
+        ("vulnscan", "Análisis de vulnerabilidades"),
+        ("sqlcheck", "Auditoría de inyección SQL"),
+        ("wifi", "Auditoría Wi-Fi"),
+        ("eviltwin", "Portal cautivo wireless"),
+        ("phishing", "Clonar página de phishing"),
+        ("ducky", "Payload USB Ducky"),
     ],
     "FORENSE": [
-        ("geofoto",              "Extraer GPS de fotografías EXIF"),
-        ("locate / locate -p",   "Localización por IP / GPS activo"),
-        ("view",                 "Leer archivo forense"),
-        ("mobile",               "Triaje básico de móvil"),
-        ("mobile-deep",          "Análisis profundo de móvil"),
-        ("recover",              "File carving forense (.dd/.img o /dev/sdX)"),
-        ("recover ver <id>",     "Tabla de resultados de un job de carving"),
-        ("forense <start|stop|status>",
-         "Captura de red + cadena de custodia (hash-chain)"),
-        ("stealth",              "Verificar identidad digital"),
-        ("panic",                "Borrado de emergencia"),
+        ("geofoto", "Extraer GPS de fotografías EXIF"),
+        ("locate / locate -p", "Localización por IP / GPS activo"),
+        ("view", "Leer archivo forense"),
+        ("mobile", "Triaje básico de móvil"),
+        ("mobile-deep", "Análisis profundo de móvil"),
+        ("recover", "File carving forense (.dd/.img o /dev/sdX)"),
+        ("recover ver <id>", "Tabla de resultados de un job de carving"),
+        (
+            "forense <start|stop|status>",
+            "Captura de red + cadena de custodia (hash-chain)",
+        ),
+        ("stealth", "Verificar identidad digital"),
+        ("panic", "Borrado de emergencia"),
     ],
     "PROYECTOS": [
-        ("proyecto nuevo",   "Crear workspace de operación"),
-        ("proyecto cargar",  "Cargar proyecto existente"),
-        ("proyecto lista",   "Listar todos los proyectos"),
-        ("proyecto estado",  "Resumen del proyecto activo"),
-        ("reporte",          "Generar reporte completo"),
+        ("proyecto nuevo", "Crear workspace de operación"),
+        ("proyecto cargar", "Cargar proyecto existente"),
+        ("proyecto lista", "Listar todos los proyectos"),
+        ("proyecto estado", "Resumen del proyecto activo"),
+        ("reporte", "Generar reporte completo"),
     ],
     "INTELIGENCIA": [
-        ("osint",            "Motor de reconocimiento pasivo"),
-        ("cve",              "Búsqueda en base CVE / NVD"),
-        ("jobs",             "Ver cola de tareas asíncronas"),
-        ("plugins",          "Listar plugins cargados"),
-        ("plugins reload",   "Recargar plugins en caliente"),
+        ("osint", "Motor de reconocimiento pasivo"),
+        ("cve", "Búsqueda en base CVE / NVD"),
+        ("jobs", "Ver cola de tareas asíncronas"),
+        ("plugins", "Listar plugins cargados"),
+        ("plugins reload", "Recargar plugins en caliente"),
         ("plugins confiar <archivo>", "Aprobar un plugin nuevo o modificado"),
         ("plugins revocar <archivo>", "Quitar la aprobación de un plugin"),
     ],
     "POWER / SDR": [
-        ("power",            "Estado de energía, temperatura y SDR"),
-        ("temp",             "Temperatura actual del SoC"),
-        ("bat",              "Nivel de batería"),
-        ("throttle on|off",  "Forzar / liberar throttling térmico"),
+        ("power", "Estado de energía, temperatura y SDR"),
+        ("temp", "Temperatura actual del SoC"),
+        ("bat", "Nivel de batería"),
+        ("throttle on|off", "Forzar / liberar throttling térmico"),
     ],
 }
 
@@ -298,7 +319,7 @@ class MonitorTelemetria:
         disponible_kb = valores.get("MemAvailable", valores.get("MemFree", 0))
         usada_kb = max(0, total_kb - disponible_kb)
         pct = usada_kb / total_kb * 100.0
-        return pct, usada_kb / (1024 ** 2), total_kb / (1024 ** 2)
+        return pct, usada_kb / (1024**2), total_kb / (1024**2)
 
     def temperatura_c(self) -> float | None:
         try:
@@ -316,7 +337,7 @@ class MonitorTelemetria:
         if uso.total <= 0:
             return 0.0, 0.0, 0.0
         pct = uso.used / uso.total * 100.0
-        return pct, uso.used / (1024 ** 3), uso.total / (1024 ** 3)
+        return pct, uso.used / (1024**3), uso.total / (1024**3)
 
     def snapshot(self) -> SnapshotSistema:
         cpu = self.cpu_pct()
@@ -410,8 +431,7 @@ def _titulo_hud(compacto: bool) -> str:
 
 def _tabla_base(compacto: bool) -> Table:
     tabla = Table.grid(padding=(0, 1) if compacto else (0, 2))
-    tabla.add_column(style="grey58", justify="right",
-                     min_width=10 if compacto else 14)
+    tabla.add_column(style="grey58", justify="right", min_width=10 if compacto else 14)
     tabla.add_column(style="white")
     return tabla
 
@@ -457,7 +477,9 @@ def _panel_hero(
 ) -> Panel:
     tabla = _tabla_base(compacto)
     tabla.add_row(
-        "SISTEMA", f"[bold steel_blue1]APEX SENTINEL[/bold steel_blue1] [grey58]v{version}[/grey58]")
+        "SISTEMA",
+        f"[bold steel_blue1]APEX SENTINEL[/bold steel_blue1] [grey58]v{version}[/grey58]",
+    )
     tabla.add_row("UNIDAD", f"[bold steel_blue1]{nombre}[/bold steel_blue1]")
     tabla.add_row("ESTADO", "[bold sea_green3]● EN LÍNEA[/bold sea_green3]")
     tabla.add_row("INTERFAZ", f"[white]{iface}[/white]")
@@ -470,7 +492,8 @@ def _panel_hero(
         tabla.add_row("AVISO", "[bold red]⚠ AUTHORIZED USE ONLY[/bold red]")
     else:
         tabla.add_row(
-            "AVISO", "[bold red]⚠  AUTHORIZED USE ONLY — ACCESO RESTRINGIDO[/bold red]")
+            "AVISO", "[bold red]⚠  AUTHORIZED USE ONLY — ACCESO RESTRINGIDO[/bold red]"
+        )
 
     layout = Layout()
     if compacto:
@@ -482,8 +505,9 @@ def _panel_hero(
             Layout(name="arte", size=_ANCHO_ARTE),
             Layout(name="info", ratio=1),
         )
-        layout["arte"].update(Align.center(
-            Text(ANUBIS_ART, style="bold steel_blue1"), vertical="middle"))
+        layout["arte"].update(
+            Align.center(Text(ANUBIS_ART, style="bold steel_blue1"), vertical="middle")
+        )
         layout["info"].update(Align.left(tabla, vertical="middle"))
         alto = 14
         relleno = (1, 3)
@@ -491,7 +515,11 @@ def _panel_hero(
     return Panel(
         layout,
         title=_titulo_hud(compacto),
-        subtitle=None if compacto else "[grey58]APEX SENTINEL — SISTEMA OPERATIVO TÁCTICO[/grey58]",
+        subtitle=(
+            None
+            if compacto
+            else "[grey58]APEX SENTINEL — SISTEMA OPERATIVO TÁCTICO[/grey58]"
+        ),
         border_style="steel_blue",
         box=_CAJA,
         padding=relleno,
@@ -512,12 +540,12 @@ def _panel_resumen_modulos(
         partes.append(f"[{color}]{simbolo} {grupo}[/{color}]")
     contenido = "  ".join(partes)
 
-    degradados = [nombre for nombre, activo in (
-        estados_modulos or {}).items() if not activo]
+    degradados = [
+        nombre for nombre, activo in (estados_modulos or {}).items() if not activo
+    ]
     if degradados:
         limite = 4 if compacto else 6
-        listado = "  ".join(
-            f"[grey58]{d}[/grey58]" for d in degradados[:limite])
+        listado = "  ".join(f"[grey58]{d}[/grey58]" for d in degradados[:limite])
         restante = len(degradados) - limite
         extra = f"  [grey58]+{restante} más[/grey58]" if restante > 0 else ""
         contenido += f"\n\n  [orange3]○ Sin cargar:[/orange3]  {listado}{extra}"
@@ -546,8 +574,7 @@ def _panel_hud(
     tabla.add_row("ESTADO", "[bold sea_green3]● EN LÍNEA[/bold sea_green3]")
     if unidad:
         etiqueta = f"{unidad}  [grey58]v{version}[/grey58]" if version else unidad
-        tabla.add_row(
-            "UNIDAD", f"[bold steel_blue1]{etiqueta}[/bold steel_blue1]")
+        tabla.add_row("UNIDAD", f"[bold steel_blue1]{etiqueta}[/bold steel_blue1]")
     if iface:
         tabla.add_row("IFAZ", f"[white]{iface}[/white]")
     tabla.add_row("IP", f"[white]{ip}[/white]")
@@ -571,7 +598,9 @@ def _limpiar() -> None:
         subprocess.run(["clear"], check=False)
 
 
-def _cuadro_boot(idx: int, total: int, nombre_mod: str, activo: bool, compacto: bool) -> Panel:
+def _cuadro_boot(
+    idx: int, total: int, nombre_mod: str, activo: bool, compacto: bool
+) -> Panel:
     ancho_barra = _ANCHO_BARRA_COMPACTA if compacto else _ANCHO_BARRA_NORMAL
     barra = _linea_barra(idx, total, ancho_barra)
 
@@ -581,10 +610,7 @@ def _cuadro_boot(idx: int, total: int, nombre_mod: str, activo: bool, compacto: 
     estado_txt = f"[{color}]{simbolo} {etiqueta}[/{color}]"
     nombre_fmt = nombre_mod if compacto else f"{nombre_mod:<24}"
 
-    contenido = (
-        f"\n  {barra}\n\n"
-        f"  [grey58]{nombre_fmt}[/grey58]  {estado_txt}\n"
-    )
+    contenido = f"\n  {barra}\n\n" f"  [grey58]{nombre_fmt}[/grey58]  {estado_txt}\n"
     return Panel(
         contenido,
         title=_titulo_hud(compacto),
@@ -604,8 +630,7 @@ async def _ejecutar_boot(
     total = len(modulos)
     with Live(console=console, refresh_per_second=24, screen=False) as live:
         for idx, nombre_mod in enumerate(modulos, 1):
-            activo = estados_modulos is None or estados_modulos.get(
-                nombre_mod, True)
+            activo = estados_modulos is None or estados_modulos.get(nombre_mod, True)
             live.update(_cuadro_boot(idx, total, nombre_mod, activo, compacto))
             await asyncio.sleep(0.035)
 
@@ -619,27 +644,32 @@ def mostrar_bootloader(
 ) -> None:
     _limpiar()
     compacto = _pantalla_compacta(console)
-    modulos = list(estados_modulos.keys()) if estados_modulos else [
-        m for m, _ in MODULOS_BOOT]
+    modulos = (
+        list(estados_modulos.keys())
+        if estados_modulos
+        else [m for m, _ in MODULOS_BOOT]
+    )
     total = len(modulos)
 
     asyncio.run(_ejecutar_boot(console, modulos, estados_modulos, compacto))
 
     console.print()
-    console.print(_panel_hero(
-        nombre=nombre,
-        version=version,
-        iface=iface,
-        ip=_get_ip(),
-        plataforma=_plataforma_str(),
-        hora_arranque=datetime.now().strftime("%d/%m/%Y  %H:%M:%S"),
-        compacto=compacto,
-    ))
+    console.print(
+        _panel_hero(
+            nombre=nombre,
+            version=version,
+            iface=iface,
+            ip=_get_ip(),
+            plataforma=_plataforma_str(),
+            hora_arranque=datetime.now().strftime("%d/%m/%Y  %H:%M:%S"),
+            compacto=compacto,
+        )
+    )
 
-    ok_count = sum(1 for v in estados_modulos.values()
-                   if v) if estados_modulos else total
-    console.print(_panel_resumen_modulos(
-        estados_modulos, ok_count, total, compacto))
+    ok_count = (
+        sum(1 for v in estados_modulos.values() if v) if estados_modulos else total
+    )
+    console.print(_panel_resumen_modulos(estados_modulos, ok_count, total, compacto))
 
     console.print(Rule(style="grey58"))
     console.print(
@@ -662,15 +692,17 @@ def mostrar_banner(
     _limpiar()
     compacto = _pantalla_compacta(console)
     console.print()
-    console.print(_panel_hud(
-        compacto,
-        ip=_get_ip(),
-        hora=_ts(),
-        unidad=nombre,
-        version=version,
-        iface=iface,
-        proyecto=proyecto,
-    ))
+    console.print(
+        _panel_hud(
+            compacto,
+            ip=_get_ip(),
+            hora=_ts(),
+            unidad=nombre,
+            version=version,
+            iface=iface,
+            proyecto=proyecto,
+        )
+    )
     console.print(Rule(style="grey58"))
     console.print()
 
@@ -689,8 +721,7 @@ def _filtrar_comandos(
         return comandos
 
     por_categoria = {
-        cat: cmds for cat, cmds in comandos.items()
-        if termino in _normalizar(cat)
+        cat: cmds for cat, cmds in comandos.items() if termino in _normalizar(cat)
     }
     if por_categoria:
         return por_categoria
@@ -698,7 +729,8 @@ def _filtrar_comandos(
     resultado: dict[str, list[tuple[str, str]]] = {}
     for cat, cmds in comandos.items():
         coincidencias = [
-            (cmd, desc) for cmd, desc in cmds
+            (cmd, desc)
+            for cmd, desc in cmds
             if termino in _normalizar(cmd) or termino in _normalizar(desc)
         ]
         if coincidencias:
@@ -751,8 +783,13 @@ def mostrar_ayuda(
 
     for categoria, cmds in categorias.items():
         console.print()
-        console.print(Rule(
-            f"[bold steel_blue1]▸ {categoria}[/bold steel_blue1]", style="grey58", align="left"))
+        console.print(
+            Rule(
+                f"[bold steel_blue1]▸ {categoria}[/bold steel_blue1]",
+                style="grey58",
+                align="left",
+            )
+        )
         console.print(_tabla_comandos(cmds))
 
     console.print()
@@ -796,21 +833,28 @@ def mostrar_ayuda(
 if __name__ == "__main__":
     _con = Console(highlight=False)
     estados_demo: dict[str, bool] = {
-        "RadarSentinel": True,  "TacticalSniffer": True,
-        "RFModuleIntegrado": True, "SpectrumAnalyzer": True,
-        "ExifAnalyzer": True,   "ForensicReader": True,
-        "StealthModule": True,  "MobileSentinel": True,
-        "OSINTEngine": True,    "CVEMatcher": True,
-        "GestorProyectos": True, "ReportManager": True,
-        "HydraModule": True,    "DuckyModule": False,
+        "RadarSentinel": True,
+        "TacticalSniffer": True,
+        "RFModuleIntegrado": True,
+        "SpectrumAnalyzer": True,
+        "ExifAnalyzer": True,
+        "ForensicReader": True,
+        "StealthModule": True,
+        "MobileSentinel": True,
+        "OSINTEngine": True,
+        "CVEMatcher": True,
+        "GestorProyectos": True,
+        "ReportManager": True,
+        "HydraModule": True,
+        "DuckyModule": False,
         "SecurityModule": True,
-        "PowerManager": True,   "ADS-B pyModeS": False,
+        "PowerManager": True,
+        "ADS-B pyModeS": False,
     }
     try:
         mostrar_bootloader(_con, "Sentinel", "2.4", "wlan0mon", estados_demo)
         input("AnubisOS@Sentinel~# ")
-        mostrar_banner(_con, "Sentinel", "2.4", "wlan0mon",
-                       proyecto="Operacion-Alpha")
+        mostrar_banner(_con, "Sentinel", "2.4", "wlan0mon", proyecto="Operacion-Alpha")
         input("AnubisOS@Sentinel~# ")
         mostrar_ayuda(_con, "2.4")
     except KeyboardInterrupt:

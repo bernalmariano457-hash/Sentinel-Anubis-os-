@@ -22,9 +22,9 @@ log = logging.getLogger("sentinel.geoprecise")
 
 _RESULTS_DIR = Path("data/evidence/geo")
 
-_TIMEOUT_SEG = int(os.getenv("GEO_TIMEOUT",        "8"))
-_MIN_REDES = int(os.getenv("GEO_MIN_NETWORKS",    "2"))
-_CACHE_SEG = int(os.getenv("GEO_CACHE_SECONDS",   "30"))
+_TIMEOUT_SEG = int(os.getenv("GEO_TIMEOUT", "8"))
+_MIN_REDES = int(os.getenv("GEO_MIN_NETWORKS", "2"))
+_CACHE_SEG = int(os.getenv("GEO_CACHE_SECONDS", "30"))
 
 _URL_MOZILLA = "https://location.services.mozilla.com/v1/geolocate?key=test"
 _URL_GOOGLE = "https://www.googleapis.com/geolocation/v1/geolocate?key={key}"
@@ -33,9 +33,9 @@ _URL_IPAPI = "http://ip-api.com/json/"
 
 @dataclass
 class PuntoAcceso:
-    macAddress:         str
-    signalStrength:     int          # RSSI en dBm (negativo, ej. -65)
-    channel:            int = 0
+    macAddress: str
+    signalStrength: int  # RSSI en dBm (negativo, ej. -65)
+    channel: int = 0
     signalToNoiseRatio: int = 0
 
     def validar(self) -> bool:
@@ -48,7 +48,7 @@ class PuntoAcceso:
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {
-            "macAddress":    self.macAddress,
+            "macAddress": self.macAddress,
             "signalStrength": self.signalStrength,
         }
         if self.channel:
@@ -60,11 +60,11 @@ class PuntoAcceso:
 
 @dataclass
 class ResultadoGeo:
-    latitud:      float
-    longitud:     float
-    precision:    float          # metros
-    proveedor:    str
-    timestamp:    str
+    latitud: float
+    longitud: float
+    precision: float  # metros
+    proveedor: str
+    timestamp: str
     redes_usadas: int
 
     @property
@@ -80,15 +80,15 @@ class GeoPrecise:
 
     def __init__(self, sentinel: ApexSentinel) -> None:
         self._s = sentinel
-        self.console:     Console = getattr(sentinel, "console", Console())
+        self.console: Console = getattr(sentinel, "console", Console())
         self._google_key: str = os.getenv("GOOGLE_GEO_KEY", "")
-        self._cache:      tuple[float, ResultadoGeo] | None = None
+        self._cache: tuple[float, ResultadoGeo] | None = None
         _RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     def triangular(
         self,
-        redes:   list[PuntoAcceso | dict[str, Any]],
-        forzar:  bool = False,
+        redes: list[PuntoAcceso | dict[str, Any]],
+        forzar: bool = False,
     ) -> ResultadoGeo | None:
         puntos = self._normalizar(redes)
 
@@ -102,8 +102,9 @@ class GeoPrecise:
         validos = [p for p in puntos if p.validar()]
         descartados = len(puntos) - len(validos)
         if descartados:
-            log.warning("%d punto(s) de acceso descartados (MAC/RSSI inválidos).",
-                        descartados)
+            log.warning(
+                "%d punto(s) de acceso descartados (MAC/RSSI inválidos).", descartados
+            )
 
         if len(validos) < _MIN_REDES:
             self._aviso("Insuficientes redes válidas tras filtrado.")
@@ -129,28 +130,29 @@ class GeoPrecise:
 
     def mostrar_resultado(self, r: ResultadoGeo) -> None:
         tabla = Table(show_header=False, box=box.SIMPLE, padding=(0, 2))
-        tabla.add_column(style="dim cyan",   min_width=16)
+        tabla.add_column(style="dim cyan", min_width=16)
         tabla.add_column(style="bold white")
 
-        tabla.add_row("Latitud",      f"{r.latitud:.7f}°")
-        tabla.add_row("Longitud",     f"{r.longitud:.7f}°")
-        tabla.add_row("Precisión",    f"± {r.precision:.0f} metros")
-        tabla.add_row("Proveedor",    r.proveedor)
+        tabla.add_row("Latitud", f"{r.latitud:.7f}°")
+        tabla.add_row("Longitud", f"{r.longitud:.7f}°")
+        tabla.add_row("Precisión", f"± {r.precision:.0f} metros")
+        tabla.add_row("Proveedor", r.proveedor)
         tabla.add_row("Redes usadas", str(r.redes_usadas))
-        tabla.add_row("Timestamp",    r.timestamp)
-        tabla.add_row("Google Maps",
-                      f"[link={r.maps_url}]{r.maps_url}[/link]")
+        tabla.add_row("Timestamp", r.timestamp)
+        tabla.add_row("Google Maps", f"[link={r.maps_url}]{r.maps_url}[/link]")
 
-        self.console.print(Panel(
-            tabla,
-            title="[bold green]GEOLOCALIZACIÓN COMPLETADA[/bold green]",
-            border_style="green",
-            box=box.ROUNDED,
-        ))
+        self.console.print(
+            Panel(
+                tabla,
+                title="[bold green]GEOLOCALIZACIÓN COMPLETADA[/bold green]",
+                border_style="green",
+                box=box.ROUNDED,
+            )
+        )
 
     def exportar(
         self,
-        r:    ResultadoGeo,
+        r: ResultadoGeo,
         ruta: str | None = None,
     ) -> Path:
         ts_safe = r.timestamp.replace(":", "-").replace(" ", "_")
@@ -158,8 +160,9 @@ class GeoPrecise:
         destino = Path(ruta) if ruta else _RESULTS_DIR / nombre
 
         payload: dict[str, Any] = {**asdict(r), "maps_url": r.maps_url}
-        destino.write_text(json.dumps(payload, indent=2, ensure_ascii=False),
-                           encoding="utf-8")
+        destino.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
         log.info("Resultado geo exportado: %s", destino)
 
         if self._s.gp and self._s.gp.proyecto_activo:
@@ -171,14 +174,11 @@ class GeoPrecise:
 
         return destino
 
-    def _consultar_mozilla(
-        self, puntos: list[PuntoAcceso]
-    ) -> ResultadoGeo | None:
+    def _consultar_mozilla(self, puntos: list[PuntoAcceso]) -> ResultadoGeo | None:
         payload = {"wifiAccessPoints": [p.to_dict() for p in puntos]}
         log.debug("Mozilla MLS — %d redes", len(puntos))
         try:
-            resp = requests.post(
-                _URL_MOZILLA, json=payload, timeout=_TIMEOUT_SEG)
+            resp = requests.post(_URL_MOZILLA, json=payload, timeout=_TIMEOUT_SEG)
             if resp.status_code == 200:
                 data = resp.json()
                 return ResultadoGeo(
@@ -186,8 +186,7 @@ class GeoPrecise:
                     longitud=data["location"]["lng"],
                     precision=float(data.get("accuracy", 0)),
                     proveedor="Mozilla MLS",
-                    timestamp=datetime.now(UTC).strftime(
-                        "%Y-%m-%d %H:%M:%S UTC"),
+                    timestamp=datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC"),
                     redes_usadas=len(puntos),
                 )
             log.warning("Mozilla MLS: HTTP %d", resp.status_code)
@@ -197,9 +196,7 @@ class GeoPrecise:
             log.warning("Mozilla MLS: error de red — %s", exc)
         return None
 
-    def _consultar_google(
-        self, puntos: list[PuntoAcceso]
-    ) -> ResultadoGeo | None:
+    def _consultar_google(self, puntos: list[PuntoAcceso]) -> ResultadoGeo | None:
         if not self._google_key:
             return None
         payload = {"wifiAccessPoints": [p.to_dict() for p in puntos]}
@@ -214,8 +211,7 @@ class GeoPrecise:
                     longitud=data["location"]["lng"],
                     precision=float(data.get("accuracy", 0)),
                     proveedor="Google Geolocation",
-                    timestamp=datetime.now(UTC).strftime(
-                        "%Y-%m-%d %H:%M:%S UTC"),
+                    timestamp=datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC"),
                     redes_usadas=len(puntos),
                 )
             log.warning("Google Geolocation: HTTP %d", resp.status_code)
@@ -237,36 +233,34 @@ class GeoPrecise:
                         longitud=float(data["lon"]),
                         precision=50_000.0,
                         proveedor=f"ip-api (ISP: {data.get('isp', '?')})",
-                        timestamp=datetime.now(UTC).strftime(
-                            "%Y-%m-%d %H:%M:%S UTC"),
+                        timestamp=datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC"),
                         redes_usadas=0,
                     )
         except requests.RequestException as exc:
             log.error("ip-api fallback falló: %s", exc)
         return None
 
-    def _normalizar(
-        self, redes: list[Any]
-    ) -> list[PuntoAcceso]:
+    def _normalizar(self, redes: list[Any]) -> list[PuntoAcceso]:
         resultado: list[PuntoAcceso] = []
         for r in redes:
             if isinstance(r, PuntoAcceso):
                 resultado.append(r)
             elif isinstance(r, dict):
                 try:
-                    resultado.append(PuntoAcceso(
-                        macAddress=r.get("macAddress", r.get("bssid", "")),
-                        signalStrength=int(
-                            r.get("signalStrength", r.get("rssi", -100))),
-                        channel=int(r.get("channel", 0)),
-                        signalToNoiseRatio=int(r.get("signalToNoiseRatio", 0)),
-                    ))
+                    resultado.append(
+                        PuntoAcceso(
+                            macAddress=r.get("macAddress", r.get("bssid", "")),
+                            signalStrength=int(
+                                r.get("signalStrength", r.get("rssi", -100))
+                            ),
+                            channel=int(r.get("channel", 0)),
+                            signalToNoiseRatio=int(r.get("signalToNoiseRatio", 0)),
+                        )
+                    )
                 except (ValueError, TypeError) as exc:
-                    log.warning("Punto ignorado por datos inválidos: %s — %s",
-                                r, exc)
+                    log.warning("Punto ignorado por datos inválidos: %s — %s", r, exc)
             else:
-                log.warning(
-                    "Tipo de entrada desconocido ignorado: %s", type(r))
+                log.warning("Tipo de entrada desconocido ignorado: %s", type(r))
         return resultado
 
     def _registrar(self, r: ResultadoGeo, n_redes: int) -> None:

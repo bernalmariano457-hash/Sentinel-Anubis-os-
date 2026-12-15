@@ -61,9 +61,7 @@ class TestBuildEntry:
             build_entry(0, "", "op", "create", ts_gps)
 
     def test_custom_entry_id(self, ts_gps: Timestamp) -> None:
-        e = build_entry(
-            0, "", "op", CustodyAction.CREATE, ts_gps, entry_id="custom-id"
-        )
+        e = build_entry(0, "", "op", CustodyAction.CREATE, ts_gps, entry_id="custom-id")
         assert e["entry_id"] == "custom-id"
 
 
@@ -77,8 +75,9 @@ class TestFinalizeEntry:
         assert "signature" in full
         assert full["signature"]["algorithm"] == "ed25519"
         # entry_hash must match recomputation.
-        payload_again = {k: v for k, v in full.items(
-        ) if k not in ("entry_hash", "signature")}
+        payload_again = {
+            k: v for k, v in full.items() if k not in ("entry_hash", "signature")
+        }
         assert sha256_canonical(payload_again) == full["entry_hash"]
 
     def test_rejects_payload_with_hash_or_signature(
@@ -209,9 +208,7 @@ class TestConcurrency:
 
 
 class TestRead:
-    def test_read_all_empty(
-        self, tmp_path: Path
-    ) -> None:
+    def test_read_all_empty(self, tmp_path: Path) -> None:
         assert CustodyLog(tmp_path / "nope.log").read_all() == []
 
     def test_read_all_returns_entries(
@@ -246,9 +243,7 @@ class TestRead:
         entries = list(log.iter_entries())
         assert len(entries) == 2
 
-    def test_iter_entries_missing_file(
-        self, tmp_path: Path
-    ) -> None:
+    def test_iter_entries_missing_file(self, tmp_path: Path) -> None:
         # Returns empty iterator, does not raise.
         assert list(CustodyLog(tmp_path / "nope.log").iter_entries()) == []
 
@@ -304,9 +299,7 @@ class TestVerifyChain:
     ) -> None:
         path = tmp_path / "custody.log"
         log = CustodyLog(path)
-        log.append(
-            alice, CustodyAction.CREATE, timestamp=ts_gps, artifact_id="a-1"
-        )
+        log.append(alice, CustodyAction.CREATE, timestamp=ts_gps, artifact_id="a-1")
         entries = log.read_all()
         entries[0]["artifact_id"] = "a-TAMPERED"
         path.write_text(
@@ -370,7 +363,8 @@ class TestVerifyChain:
             "\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8"
         )
         report = log.verify_chain(
-            operators={"op-alice": alice.identity, "op-bob": bob.identity})
+            operators={"op-alice": alice.identity, "op-bob": bob.identity}
+        )
         codes = {i.code for i in report.issues}
         assert "fingerprint_mismatch" in codes
 
@@ -391,7 +385,10 @@ class TestVerifyChain:
         log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
         entries = log.read_all()
         entries[0]["signature"] = {
-            "algorithm": "ed25519", "value": "AAAA", "pubkey_fingerprint": "SHA256:" + "a" * 64}
+            "algorithm": "ed25519",
+            "value": "AAAA",
+            "pubkey_fingerprint": "SHA256:" + "a" * 64,
+        }
         path.write_text(
             "\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8"
         )
@@ -442,7 +439,9 @@ class TestVerifyChain:
         codes = {i.code for i in report.issues}
         assert "unsupported_version" in codes
 
-    def test_raise_if_invalid(self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path) -> None:
+    def test_raise_if_invalid(
+        self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path
+    ) -> None:
         path = tmp_path / "custody.log"
         log = CustodyLog(path)
         log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
@@ -451,7 +450,9 @@ class TestVerifyChain:
         with pytest.raises(CustodyChainError):
             log.verify_chain().raise_if_invalid()
 
-    def test_summary(self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path) -> None:
+    def test_summary(
+        self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path
+    ) -> None:
         log = CustodyLog(tmp_path / "custody.log")
         log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
         report = log.verify_chain(operators={"op-alice": alice.identity})

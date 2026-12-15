@@ -6,12 +6,20 @@ from rich.prompt import Prompt
 from rich.table import Table
 
 from core._base import _DomainBase
-from core.roles import OperatorError, OperatorStore, Permission, Role, required_permission
+from core.roles import (
+    OperatorError,
+    OperatorStore,
+    Permission,
+    Role,
+    required_permission,
+)
 
 _ROLES_ALIAS = {
     "admin": Role.ADMIN,
-    "operador": Role.OPERATOR, "operator": Role.OPERATOR,
-    "observador": Role.VIEWER, "viewer": Role.VIEWER,
+    "operador": Role.OPERATOR,
+    "operator": Role.OPERATOR,
+    "observador": Role.VIEWER,
+    "viewer": Role.VIEWER,
 }
 
 
@@ -22,10 +30,10 @@ class SistemaCommands(_DomainBase):
             return
         sub = args[0] if args else ""
         acciones = {
-            "nuevo":  self.s.gp.crear_proyecto,
+            "nuevo": self.s.gp.crear_proyecto,
             "cargar": self.s.gp.cargar_proyecto,
-            "lista":  self.s.gp.listar_proyectos,
-            "list":   self.s.gp.listar_proyectos,
+            "lista": self.s.gp.listar_proyectos,
+            "list": self.s.gp.listar_proyectos,
             "estado": self.s.gp.mostrar_resumen,
             "cerrar": self.s.gp.cerrar_proyecto,
         }
@@ -35,7 +43,8 @@ class SistemaCommands(_DomainBase):
         else:
             self.console.print(
                 "[dim]Subcomandos: [bold white]nuevo | cargar | lista | estado | cerrar"
-                "[/bold white][/dim]")
+                "[/bold white][/dim]"
+            )
 
     def reporte(self, args: list) -> None:
         if not self._modulo_ok("motor_rep"):
@@ -73,15 +82,13 @@ class SistemaCommands(_DomainBase):
             if p:
                 self.console.print(Panel(p.ayuda(), border_style="green"))
             else:
-                self.console.print(
-                    f"[red][!] Plugin '{args[1]}' no encontrado.[/red]")
+                self.console.print(f"[red][!] Plugin '{args[1]}' no encontrado.[/red]")
         elif sub == "confiar" and len(args) > 1:
             s.plugins.confiar(args[1])
         elif sub == "revocar" and len(args) > 1:
             s.plugins.revocar(args[1])
         elif sub in ("confiar", "revocar"):
-            self.console.print(
-                f"[orange3]Uso: plugins {sub} <archivo.py>[/orange3]")
+            self.console.print(f"[orange3]Uso: plugins {sub} <archivo.py>[/orange3]")
         else:
             s.plugins.listar()
 
@@ -98,6 +105,7 @@ class SistemaCommands(_DomainBase):
         clave = self._pedir_clave("[?] Tu contraseña para confirmar")
         if principal.legacy:
             from core.auth import _verificar
+
             almacenado = self.s.auth.hash_almacenado()
             ok = bool(almacenado) and _verificar(clave, almacenado)
         else:
@@ -105,7 +113,8 @@ class SistemaCommands(_DomainBase):
         if not ok:
             self.console.print("[red][!] Contraseña incorrecta. Cancelado.[/red]")
             self.s.log.warning(
-                f"Reautenticación fallida de {principal.operator_id}.", "RBAC")
+                f"Reautenticación fallida de {principal.operator_id}.", "RBAC"
+            )
         return ok
 
     def _nueva_clave(self) -> str | None:
@@ -120,8 +129,11 @@ class SistemaCommands(_DomainBase):
         sub = args[0] if args else "lista"
         rest = args[1:]
         # Defensa en profundidad: el despachador ya filtra, esto cubre llamadas directas.
-        if required_permission("operador", [sub]) is Permission.OPERATORS_MANAGE \
-                and not self.s.requiere(Permission.OPERATORS_MANAGE, f"operador {sub}"):
+        if required_permission(
+            "operador", [sub]
+        ) is Permission.OPERATORS_MANAGE and not self.s.requiere(
+            Permission.OPERATORS_MANAGE, f"operador {sub}"
+        ):
             return
         try:
             if sub in ("yo", "whoami"):
@@ -147,7 +159,9 @@ class SistemaCommands(_DomainBase):
                     raise OperatorError("No puedes desactivarte a ti mismo.")
                 if self._reautenticar(store):
                     store.set_disabled(rest[0], sub == "desactivar")
-                    self._hecho(f"{rest[0]} {'desactivado' if sub == 'desactivar' else 'activado'}.")
+                    self._hecho(
+                        f"{rest[0]} {'desactivado' if sub == 'desactivar' else 'activado'}."
+                    )
             elif sub == "reset" and len(rest) == 1:
                 if self._reautenticar(store):
                     nueva = self._nueva_clave()
@@ -158,7 +172,8 @@ class SistemaCommands(_DomainBase):
                 self.console.print(
                     "[dim]Uso: [bold white]operador lista | yo | passwd | add <id> <rol> | "
                     "rol <id> <rol> | quitar <id> | desactivar <id> | activar <id> | "
-                    "reset <id>[/bold white]\nRoles: admin, operador, observador[/dim]")
+                    "reset <id>[/bold white]\nRoles: admin, operador, observador[/dim]"
+                )
         except OperatorError as e:
             self.console.print(f"[red][!] {e}[/red]")
 
@@ -172,7 +187,8 @@ class SistemaCommands(_DomainBase):
             return _ROLES_ALIAS[texto.lower()]
         except KeyError:
             raise OperatorError(
-                f"Rol desconocido '{texto}'. Usa: admin, operador, observador.") from None
+                f"Rol desconocido '{texto}'. Usa: admin, operador, observador."
+            ) from None
 
     def _operador_yo(self) -> None:
         p = self.s.acceso.principal
@@ -180,20 +196,27 @@ class SistemaCommands(_DomainBase):
             self.console.print("[yellow]Sin identificar.[/yellow]")
             return
         modo = " (modo legado: un solo operador)" if p.legacy else ""
-        self.console.print(f"[cyan]{p.operator_id}[/cyan] · rol [bold]{p.role.value}[/bold]{modo}")
+        self.console.print(
+            f"[cyan]{p.operator_id}[/cyan] · rol [bold]{p.role.value}[/bold]{modo}"
+        )
 
     def _operador_lista(self, store: OperatorStore) -> None:
         if not store.exists():
             self.console.print(
                 "[dim]Modo de un solo operador. Para activar roles: "
-                "[bold white]operador add <id> <rol>[/bold white][/dim]")
+                "[bold white]operador add <id> <rol>[/bold white][/dim]"
+            )
             return
         t = Table(box=box.SIMPLE_HEAD, header_style="bold green")
         for col in ("ID", "Rol", "Nombre", "Estado"):
             t.add_column(col)
         for op in store.list():
-            t.add_row(op["operator_id"], op["role"], op["display_name"],
-                      "[red]desactivado[/red]" if op["disabled"] else "activo")
+            t.add_row(
+                op["operator_id"],
+                op["role"],
+                op["display_name"],
+                "[red]desactivado[/red]" if op["disabled"] else "activo",
+            )
         self.console.print(t)
 
     def _operador_passwd(self, store: OperatorStore) -> None:
@@ -201,7 +224,8 @@ class SistemaCommands(_DomainBase):
         if p is None or p.legacy or not store.exists():
             self.console.print(
                 "[yellow][!] Disponible solo con operadores registrados. "
-                "La clave maestra se cambia por su flujo habitual.[/yellow]")
+                "La clave maestra se cambia por su flujo habitual.[/yellow]"
+            )
             return
         if not self._reautenticar(store):
             return
@@ -227,11 +251,14 @@ class SistemaCommands(_DomainBase):
             actual = self.s.acceso.principal
             almacenado = self.s.auth.hash_almacenado()
             if actual is None or not almacenado:
-                raise OperatorError("No se pudo leer la clave maestra para activar roles.")
+                raise OperatorError(
+                    "No se pudo leer la clave maestra para activar roles."
+                )
             store.bootstrap(actual.operator_id, almacenado)
             self.console.print(
                 f"[dim]Modo multi-operador activado; {actual.operator_id} queda como admin "
-                f"(misma contraseña).[/dim]")
+                f"(misma contraseña).[/dim]"
+            )
         store.add(op_id, nueva, rol)
         self._hecho(f"Operador {op_id} creado con rol {rol.value}.")
         self._generar_llave(op_id)
@@ -240,9 +267,13 @@ class SistemaCommands(_DomainBase):
         # La evidencia se firma con la llave Ed25519 del operador; sin ella no podrá firmar.
         try:
             from sentinel.integrity.keys import KeyManager
+
             KeyManager.generate(op_id, operator_id=op_id)
-            self.console.print(f"[dim]Llave de firma Ed25519 creada para {op_id}.[/dim]")
+            self.console.print(
+                f"[dim]Llave de firma Ed25519 creada para {op_id}.[/dim]"
+            )
         except Exception as e:
             self.console.print(
                 f"[yellow][!] No se pudo crear la llave de firma de {op_id}: {e}. "
-                f"No podrá firmar evidencia hasta tenerla.[/yellow]")
+                f"No podrá firmar evidencia hasta tenerla.[/yellow]"
+            )

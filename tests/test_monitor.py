@@ -52,9 +52,13 @@ class TestCheckOnce:
         assert event.report.checked == len(FILES)
         assert monitor.baseline is baseline
 
-    def test_detects_modification(self, baseline: Baseline, alice: KeyManager, ts: Timestamp, root: Path) -> None:
+    def test_detects_modification(
+        self, baseline: Baseline, alice: KeyManager, ts: Timestamp, root: Path
+    ) -> None:
         (root / "a.py").write_text("print('X')\n", encoding="utf-8")
-        event = IntegrityMonitor(baseline, alice.identity, clock=lambda: ts).check_once(root)
+        event = IntegrityMonitor(baseline, alice.identity, clock=lambda: ts).check_once(
+            root
+        )
         assert event.baseline_valid
         assert event.is_violation
         assert [i.code for i in event.report.issues] == ["modified"]
@@ -68,7 +72,9 @@ class TestCheckOnce:
         assert not monitor.check_once(root).is_violation
         assert monitor.check_once(root, check_extras=True).is_violation
 
-    def test_detects_invalid_baseline_signature(self, baseline: Baseline, bob: KeyManager, ts: Timestamp) -> None:
+    def test_detects_invalid_baseline_signature(
+        self, baseline: Baseline, bob: KeyManager, ts: Timestamp
+    ) -> None:
         event = IntegrityMonitor(baseline, bob.identity, clock=lambda: ts).check_once()
         assert not event.baseline_valid
         assert event.is_violation
@@ -76,20 +82,26 @@ class TestCheckOnce:
         assert event.report.issues == ()
         assert "signature invalid" in event.summary()
 
-    def test_default_clock_produces_timestamp(self, baseline: Baseline, alice: KeyManager) -> None:
+    def test_default_clock_produces_timestamp(
+        self, baseline: Baseline, alice: KeyManager
+    ) -> None:
         event = IntegrityMonitor(baseline, alice.identity).check_once()
         assert isinstance(event.timestamp, Timestamp)
 
 
 class TestRunForever:
-    def test_stops_when_stop_returns_true(self, baseline: Baseline, alice: KeyManager, ts: Timestamp) -> None:
+    def test_stops_when_stop_returns_true(
+        self, baseline: Baseline, alice: KeyManager, ts: Timestamp
+    ) -> None:
         monitor = IntegrityMonitor(baseline, alice.identity, clock=lambda: ts)
         events: list[IntegrityEvent] = []
         monitor.run_forever(0.001, events.append, stop=lambda: len(events) >= 3)
         assert len(events) == 3
         assert not any(e.is_violation for e in events)
 
-    def test_does_not_run_if_already_stopped(self, baseline: Baseline, alice: KeyManager, ts: Timestamp) -> None:
+    def test_does_not_run_if_already_stopped(
+        self, baseline: Baseline, alice: KeyManager, ts: Timestamp
+    ) -> None:
         monitor = IntegrityMonitor(baseline, alice.identity, clock=lambda: ts)
         events: list[IntegrityEvent] = []
         monitor.run_forever(0.001, events.append, stop=lambda: True)

@@ -15,6 +15,7 @@ distintos (o máquinas distintas).
 Modo legado: si no existe ``operators.json``, todo funciona como antes
 (un único operador ``op-mariano`` con rol ADMIN tras la contraseña maestra).
 """
+
 from __future__ import annotations
 
 import json
@@ -55,13 +56,29 @@ ROLE_PERMISSIONS: Final[Mapping[Role, frozenset[Permission]]] = {
 }
 
 _SOC_ALIASES: Final = {
-    "start": Permission.SOC_START, "iniciar": Permission.SOC_START, "on": Permission.SOC_START,
-    "stop": Permission.SOC_STOP, "detener": Permission.SOC_STOP, "off": Permission.SOC_STOP,
-    "desbloquear": Permission.IP_UNBLOCK, "unblock": Permission.IP_UNBLOCK,
+    "start": Permission.SOC_START,
+    "iniciar": Permission.SOC_START,
+    "on": Permission.SOC_START,
+    "stop": Permission.SOC_STOP,
+    "detener": Permission.SOC_STOP,
+    "off": Permission.SOC_STOP,
+    "desbloquear": Permission.IP_UNBLOCK,
+    "unblock": Permission.IP_UNBLOCK,
 }
 _OFFENSIVE_CMDS: Final = frozenset({"phishing", "ducky", "eviltwin"})
 _OPERADOR_ADMIN_SUBS: Final = frozenset(
-    {"add", "agregar", "remove", "quitar", "rol", "role", "reset", "desactivar", "activar"})
+    {
+        "add",
+        "agregar",
+        "remove",
+        "quitar",
+        "rol",
+        "role",
+        "reset",
+        "desactivar",
+        "activar",
+    }
+)
 
 
 def required_permission(cmd: str, args: list[str]) -> Permission | None:
@@ -72,9 +89,17 @@ def required_permission(cmd: str, args: list[str]) -> Permission | None:
     if cmd == "soc":
         return _SOC_ALIASES.get(args[0] if args else "status")
     if cmd in ("plugin", "plugins"):
-        return Permission.PLUGIN_TRUST if (args and args[0] in ("confiar", "revocar")) else None
+        return (
+            Permission.PLUGIN_TRUST
+            if (args and args[0] in ("confiar", "revocar"))
+            else None
+        )
     if cmd in ("operador", "operadores"):
-        return Permission.OPERATORS_MANAGE if (args and args[0] in _OPERADOR_ADMIN_SUBS) else None
+        return (
+            Permission.OPERATORS_MANAGE
+            if (args and args[0] in _OPERADOR_ADMIN_SUBS)
+            else None
+        )
     if cmd in _OFFENSIVE_CMDS:
         return Permission.OFFENSIVE
     if cmd == "panic":
@@ -112,10 +137,12 @@ class ControlAcceso:
         if self._console is not None:
             self._console.print(
                 f"[red][!] Permiso denegado:[/red] '{accion or perm.value}' requiere "
-                f"[bold]{perm.value}[/bold] (tu rol: {rol}).")
+                f"[bold]{perm.value}[/bold] (tu rol: {rol})."
+            )
         if self._log is not None:
             self._log.warning(
-                f"Permiso denegado a {quien} ({rol}): {accion or perm.value}", "RBAC")
+                f"Permiso denegado a {quien} ({rol}): {accion or perm.value}", "RBAC"
+            )
         return False
 
 
@@ -146,7 +173,11 @@ class OperatorStore:
     ) -> None:
         self.path = Path(path) if path else default_path()
         if hash_fn is None or verify_fn is None:
-            from core.auth import _hash, _verificar  # mismo esquema que la clave maestra
+            from core.auth import (  # mismo esquema que la clave maestra
+                _hash,
+                _verificar,
+            )
+
             hash_fn, verify_fn = hash_fn or _hash, verify_fn or _verificar
         self._hash, self._verify, self._clock = hash_fn, verify_fn, clock
 
@@ -166,7 +197,8 @@ class OperatorStore:
             # Archivo roto: NO se trata como vacío (eso devolvería el modo legado
             # con todo el mundo como admin). Se aborta con un error claro.
             raise OperatorError(
-                f"{self.path.name} está dañado ({e}); restáuralo de un respaldo.") from e
+                f"{self.path.name} está dañado ({e}); restáuralo de un respaldo."
+            ) from e
         return ops
 
     def _save(self, ops: dict[str, dict[str, Any]]) -> None:
@@ -174,7 +206,9 @@ class OperatorStore:
         tmp = self.path.with_name(self.path.name + ".tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump({"version": 1, "operators": ops}, fh, indent=2, ensure_ascii=False)
+            json.dump(
+                {"version": 1, "operators": ops}, fh, indent=2, ensure_ascii=False
+            )
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp, self.path)
@@ -186,8 +220,13 @@ class OperatorStore:
 
     def list(self) -> list[dict[str, Any]]:
         return [
-            {"operator_id": k, "role": v["role"], "display_name": v.get("display_name", k),
-             "disabled": bool(v.get("disabled")), "created_at": v.get("created_at", "")}
+            {
+                "operator_id": k,
+                "role": v["role"],
+                "display_name": v.get("display_name", k),
+                "disabled": bool(v.get("disabled")),
+                "created_at": v.get("created_at", ""),
+            }
             for k, v in sorted(self._load().items())
         ]
 
@@ -202,45 +241,72 @@ class OperatorStore:
     def check_id(operator_id: str) -> None:
         if not _ID_RE.match(operator_id):
             raise OperatorError(
-                "operator_id inválido: minúsculas, números, '-' o '_' (2 a 32 caracteres).")
+                "operator_id inválido: minúsculas, números, '-' o '_' (2 a 32 caracteres)."
+            )
 
     @staticmethod
     def check_password(password: str) -> None:
         if len(password) < MIN_PASSWORD_LEN:
-            raise OperatorError(f"La contraseña debe tener al menos {MIN_PASSWORD_LEN} caracteres.")
+            raise OperatorError(
+                f"La contraseña debe tener al menos {MIN_PASSWORD_LEN} caracteres."
+            )
 
     @staticmethod
     def _admins_activos(ops: dict[str, dict[str, Any]], excluyendo: str = "") -> int:
         return sum(
-            1 for k, v in ops.items()
-            if k != excluyendo and v["role"] == Role.ADMIN.value and not v.get("disabled"))
+            1
+            for k, v in ops.items()
+            if k != excluyendo
+            and v["role"] == Role.ADMIN.value
+            and not v.get("disabled")
+        )
 
     # -- escritura
-    def bootstrap(self, admin_id: str, password_hash: str, display_name: str = "") -> None:
+    def bootstrap(
+        self, admin_id: str, password_hash: str, display_name: str = ""
+    ) -> None:
         """Activa el modo multi-operador inscribiendo al operador actual como ADMIN
         con su hash existente (su contraseña no cambia)."""
         if self.exists():
             raise OperatorError("El modo multi-operador ya está activo.")
         self.check_id(admin_id)
-        self._save({admin_id: self._record(Role.ADMIN, password_hash, display_name or admin_id)})
+        self._save(
+            {
+                admin_id: self._record(
+                    Role.ADMIN, password_hash, display_name or admin_id
+                )
+            }
+        )
 
-    def _record(self, role: Role, password_hash: str, display_name: str) -> dict[str, Any]:
+    def _record(
+        self, role: Role, password_hash: str, display_name: str
+    ) -> dict[str, Any]:
         return {
-            "role": role.value, "hash": password_hash, "display_name": display_name,
+            "role": role.value,
+            "hash": password_hash,
+            "display_name": display_name,
             "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-            "disabled": False, "fallos": 0, "bloqueado_hasta": 0.0,
+            "disabled": False,
+            "fallos": 0,
+            "bloqueado_hasta": 0.0,
         }
 
-    def add(self, operator_id: str, password: str, role: Role, display_name: str = "") -> None:
+    def add(
+        self, operator_id: str, password: str, role: Role, display_name: str = ""
+    ) -> None:
         self.check_id(operator_id)
         self.check_password(password)
         ops = self._load()
         if operator_id in ops:
             raise OperatorError(f"El operador '{operator_id}' ya existe.")
-        ops[operator_id] = self._record(role, self._hash(password), display_name or operator_id)
+        ops[operator_id] = self._record(
+            role, self._hash(password), display_name or operator_id
+        )
         self._save(ops)
 
-    def _require(self, ops: dict[str, dict[str, Any]], operator_id: str) -> dict[str, Any]:
+    def _require(
+        self, ops: dict[str, dict[str, Any]], operator_id: str
+    ) -> dict[str, Any]:
         if operator_id not in ops:
             raise OperatorError(f"El operador '{operator_id}' no existe.")
         return ops[operator_id]
@@ -248,8 +314,12 @@ class OperatorStore:
     def set_role(self, operator_id: str, role: Role) -> None:
         ops = self._load()
         rec = self._require(ops, operator_id)
-        if rec["role"] == Role.ADMIN.value and role is not Role.ADMIN \
-                and not rec.get("disabled") and self._admins_activos(ops, operator_id) == 0:
+        if (
+            rec["role"] == Role.ADMIN.value
+            and role is not Role.ADMIN
+            and not rec.get("disabled")
+            and self._admins_activos(ops, operator_id) == 0
+        ):
             raise OperatorError("No se puede quitar el último administrador activo.")
         rec["role"] = role.value
         self._save(ops)
@@ -257,17 +327,26 @@ class OperatorStore:
     def set_disabled(self, operator_id: str, disabled: bool) -> None:
         ops = self._load()
         rec = self._require(ops, operator_id)
-        if disabled and rec["role"] == Role.ADMIN.value and not rec.get("disabled") \
-                and self._admins_activos(ops, operator_id) == 0:
-            raise OperatorError("No se puede desactivar al último administrador activo.")
+        if (
+            disabled
+            and rec["role"] == Role.ADMIN.value
+            and not rec.get("disabled")
+            and self._admins_activos(ops, operator_id) == 0
+        ):
+            raise OperatorError(
+                "No se puede desactivar al último administrador activo."
+            )
         rec["disabled"] = disabled
         self._save(ops)
 
     def remove(self, operator_id: str) -> None:
         ops = self._load()
         rec = self._require(ops, operator_id)
-        if rec["role"] == Role.ADMIN.value and not rec.get("disabled") \
-                and self._admins_activos(ops, operator_id) == 0:
+        if (
+            rec["role"] == Role.ADMIN.value
+            and not rec.get("disabled")
+            and self._admins_activos(ops, operator_id) == 0
+        ):
             raise OperatorError("No se puede eliminar al último administrador activo.")
         del ops[operator_id]
         self._save(ops)
@@ -338,7 +417,12 @@ def identificar(
         return Principal(legacy_id, Role.ADMIN, legacy=True)
 
     if not interactive:
-        nombre = (env if env is not None else os.environ).get(ENV_OPERATOR, "").strip().lower()
+        nombre = (
+            (env if env is not None else os.environ)
+            .get(ENV_OPERATOR, "")
+            .strip()
+            .lower()
+        )
         return store.get(nombre) or ANONIMO
 
     for _ in range(max_intentos):

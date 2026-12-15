@@ -105,9 +105,7 @@ class TestCustodyEntrySchema:
 
 
 class TestArtifactManifestSchema:
-    def test_real_output_validates(
-        self, alice: KeyManager, tmp_path: Path
-    ) -> None:
+    def test_real_output_validates(self, alice: KeyManager, tmp_path: Path) -> None:
         d = tmp_path / "art-1"
         d.mkdir()
         data_path = d / "data.bin"
@@ -163,9 +161,7 @@ class TestPackageManifestSchema:
         log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
 
         out = tmp_path / "pkg.sae"
-        pkg_manifest = pack(
-            out, alice, "op-1", [d], custody_path, timestamp=ts_gps
-        )
+        pkg_manifest = pack(out, alice, "op-1", [d], custody_path, timestamp=ts_gps)
         validate(pkg_manifest, "package-manifest")
 
 

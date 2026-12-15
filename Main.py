@@ -56,32 +56,48 @@ try:
 except ImportError:
     COMANDOS_HELP: dict[str, Any] = {}
 
-    def mostrar_bootloader(c: Console, nombre: str, version: str,
-                           iface: str, estados_modulos: Any = None) -> None:
-        c.print(
-            Panel(f"[bold steel_blue1]{nombre} v{version}[/bold steel_blue1]"))
+    def mostrar_bootloader(
+        c: Console, nombre: str, version: str, iface: str, estados_modulos: Any = None
+    ) -> None:
+        c.print(Panel(f"[bold steel_blue1]{nombre} v{version}[/bold steel_blue1]"))
 
-    def mostrar_banner(c: Console, nombre: str, version: str,
-                       iface: str, proyecto: str | None = None) -> None:
-        c.print(
-            Rule(f"[bold steel_blue1]{nombre} v{version}[/bold steel_blue1]"))
+    def mostrar_banner(
+        c: Console, nombre: str, version: str, iface: str, proyecto: str | None = None
+    ) -> None:
+        c.print(Rule(f"[bold steel_blue1]{nombre} v{version}[/bold steel_blue1]"))
 
-    def mostrar_ayuda(c: Console, version: str, cmds: dict[str, Any] | None = None, filtro: str | None = None) -> None:
+    def mostrar_ayuda(
+        c: Console,
+        version: str,
+        cmds: dict[str, Any] | None = None,
+        filtro: str | None = None,
+    ) -> None:
         c.print(Panel("[dim]Sin ayuda.[/dim]", title="AYUDA"))
+
 
 try:
     from core.auth import GestorAuth
 except ImportError:
+
     class GestorAuth:
-        def __init__(self, *a: Any, **kw: Any) -> None: pass
-        def solicitar_acceso(self) -> bool: return True
+        def __init__(self, *a: Any, **kw: Any) -> None:
+            pass
+
+        def solicitar_acceso(self) -> bool:
+            return True
+
 
 ManejadorComando = Callable[[list[str]], None]
 
 _WORK_DIRS: tuple[str, ...] = (
-    "data/logs", "data/evidence", "data/evidence/rf",
-    "data/evidence/rf/iq", "data/evidence/mobile",
-    "core/data/logs", "core/data/security", "plugins",
+    "data/logs",
+    "data/evidence",
+    "data/evidence/rf",
+    "data/evidence/rf/iq",
+    "data/evidence/mobile",
+    "core/data/logs",
+    "core/data/security",
+    "plugins",
 )
 
 _ENV_REQUIREMENTS: tuple[str, ...] = ()
@@ -121,12 +137,10 @@ def _validate_bootstrap() -> None:
         try:
             dir_stat = resolved.stat()
         except OSError as exc:
-            raise BootstrapError(
-                f"[FATAL] Permisos ilegibles en: {resolved}"
-            ) from exc
+            raise BootstrapError(f"[FATAL] Permisos ilegibles en: {resolved}") from exc
 
-        is_owner = (effective_uid == dir_stat.st_uid)
-        is_group = (effective_gid == dir_stat.st_gid)
+        is_owner = effective_uid == dir_stat.st_uid
+        is_group = effective_gid == dir_stat.st_gid
 
         write_ok = (
             (is_owner and owner_writable)
@@ -136,9 +150,7 @@ def _validate_bootstrap() -> None:
         )
 
         if not write_ok:
-            raise BootstrapError(
-                f"[FATAL] Sin permisos de escritura en: {resolved}"
-            )
+            raise BootstrapError(f"[FATAL] Sin permisos de escritura en: {resolved}")
 
     try:
         statvfs = os.statvfs(".")
@@ -167,14 +179,18 @@ class _ShutdownCoordinator:
 
     def __init__(self, callback_timeout: float | None = None) -> None:
         self._shutdown_event: threading.Event = threading.Event()
-        self._registered_workers: list[tuple[int,
-                                             str, Callable[[], None]]] = []
+        self._registered_workers: list[tuple[int, str, Callable[[], None]]] = []
         self._lock: threading.Lock = threading.Lock()
         self._triggered: bool = False
-        self._callback_timeout: float = callback_timeout or self.CALLBACK_TIMEOUT_SECONDS
+        self._callback_timeout: float = (
+            callback_timeout or self.CALLBACK_TIMEOUT_SECONDS
+        )
 
     def register_worker_shutdown(
-        self, callback: Callable[[], None], nombre: str | None = None, prioridad: int = 0,
+        self,
+        callback: Callable[[], None],
+        nombre: str | None = None,
+        prioridad: int = 0,
     ) -> None:
         etiqueta = nombre or getattr(callback, "__name__", "callback")
         with self._lock:
@@ -186,8 +202,7 @@ class _ShutdownCoordinator:
                 return []
             self._triggered = True
             self._shutdown_event.set()
-            workers = sorted(self._registered_workers,
-                             key=lambda entrada: -entrada[0])
+            workers = sorted(self._registered_workers, key=lambda entrada: -entrada[0])
 
         fallos: list[tuple[str, BaseException]] = []
         for _prioridad, nombre, callback in workers:
@@ -245,27 +260,29 @@ class ApexSentinel:
 
         if is_system_locked(self.workspace):
             self.console.print(
-                "[bold red]SISTEMA BLOQUEADO POR COMPROMISO DE INTEGRIDAD[/bold red]")
+                "[bold red]SISTEMA BLOQUEADO POR COMPROMISO DE INTEGRIDAD[/bold red]"
+            )
             self.console.print(
-                "Usa el comando `sentinel unlock --workspace . --operator-id op-mariano` en tu terminal para restaurar el acceso.")
+                "Usa el comando `sentinel unlock --workspace . --operator-id op-mariano` en tu terminal para restaurar el acceso."
+            )
             sys.exit(1)
 
         if self.baseline_path.exists():
             start_integrity_monitor(
-                self.workspace, self.operator_id, self.baseline_path)
+                self.workspace, self.operator_id, self.baseline_path
+            )
         else:
             self.console.print(
-                "[yellow]Advertencia: No hay baseline.json. El monitor de integridad no está activo.[/yellow]")
+                "[yellow]Advertencia: No hay baseline.json. El monitor de integridad no está activo.[/yellow]"
+            )
 
         self._coordinator: _ShutdownCoordinator = _ShutdownCoordinator()
         self._registrar_apagado_nucleo()
         self._registrar_senales()
 
         self.config = self._cargar_config()
-        self.nombre: str = self.config.get(
-            "sistema", {}).get("nombre", self.NOMBRE)
-        self.version: str = self.config.get(
-            "sistema", {}).get("version", self.VERSION)
+        self.nombre: str = self.config.get("sistema", {}).get("nombre", self.NOMBRE)
+        self.version: str = self.config.get("sistema", {}).get("version", self.VERSION)
         self.auth = GestorAuth(self.config, self.console, self.log)
 
         VendorResolver._USER_AGENT = f"ApexSentinel/{self.version}"
@@ -274,8 +291,7 @@ class ApexSentinel:
         self._registry.cargar_todos()
 
         self._cmd = CommandHandler(self)
-        self._command_map: dict[str,
-                                ManejadorComando] = self._build_command_map()
+        self._command_map: dict[str, ManejadorComando] = self._build_command_map()
         self._shell = TacticalShell(self)
 
         if self.config.get("sistema", {}).get("primer_arranque", False):
@@ -304,8 +320,7 @@ class ApexSentinel:
             try:
                 SDRBroker.get().start()
             except Exception as exc:
-                self.log.warning(
-                    f"SDRBroker no arranco: {exc}", "ApexSentinel")
+                self.log.warning(f"SDRBroker no arranco: {exc}", "ApexSentinel")
 
         self._initialized = True
 
@@ -315,7 +330,10 @@ class ApexSentinel:
         return self
 
     def __exit__(
-        self, exc_type: type[BaseException] | None, exc_val: BaseException | None, exc_tb: TracebackType | None,
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
     ) -> bool:
         self._apagar()
         return False
@@ -337,7 +355,8 @@ class ApexSentinel:
 
     def _apagar(self) -> None:
         senales_a_bloquear = {
-            s for s in (getattr(signal, "SIGINT", None), getattr(signal, "SIGTERM", None))
+            s
+            for s in (getattr(signal, "SIGINT", None), getattr(signal, "SIGTERM", None))
             if s is not None
         }
         puede_enmascarar = (
@@ -347,7 +366,8 @@ class ApexSentinel:
         mascara_previa = None
         if puede_enmascarar:
             mascara_previa = signal.pthread_sigmask(
-                signal.SIG_BLOCK, senales_a_bloquear)
+                signal.SIG_BLOCK, senales_a_bloquear
+            )
 
         try:
             fallos = self._coordinator.trigger()
@@ -360,28 +380,33 @@ class ApexSentinel:
     def _registrar_fallo_apagado(self, nombre: str, error: BaseException) -> None:
         with contextlib.suppress(Exception):
             self.log.error(
-                f"Fallo en apagado de '{nombre}': {error}", "ShutdownCoordinator")
+                f"Fallo en apagado de '{nombre}': {error}", "ShutdownCoordinator"
+            )
 
     def registrar_apagado(
-        self, callback: Callable[[], None], nombre: str | None = None, prioridad: int = 0,
+        self,
+        callback: Callable[[], None],
+        nombre: str | None = None,
+        prioridad: int = 0,
     ) -> None:
         self._coordinator.register_worker_shutdown(callback, nombre, prioridad)
 
     def _registrar_apagado_nucleo(self) -> None:
-        self.registrar_apagado(self._detener_tareas_activas,
-                               "ColaTareas", prioridad=100)
-        self.registrar_apagado(self._cleanup_power,
-                               "PowerManager", prioridad=90)
-        self.registrar_apagado(self._cleanup_sdr_broker,
-                               "SDRBroker", prioridad=85)
-        self.registrar_apagado(self._cerrar_modulos_hardware,
-                               "ModulosHardware", prioridad=80)
-        self.registrar_apagado(self._cerrar_proyecto_activo,
-                               "GestorProyectos", prioridad=60)
         self.registrar_apagado(
-            self._registrar_cierre_sesion, "LogSistema", prioridad=0)
+            self._detener_tareas_activas, "ColaTareas", prioridad=100
+        )
+        self.registrar_apagado(self._cleanup_power, "PowerManager", prioridad=90)
+        self.registrar_apagado(self._cleanup_sdr_broker, "SDRBroker", prioridad=85)
         self.registrar_apagado(
-            self._cleanup_async_runtime, "AsyncRuntime", prioridad=95)
+            self._cerrar_modulos_hardware, "ModulosHardware", prioridad=80
+        )
+        self.registrar_apagado(
+            self._cerrar_proyecto_activo, "GestorProyectos", prioridad=60
+        )
+        self.registrar_apagado(self._registrar_cierre_sesion, "LogSistema", prioridad=0)
+        self.registrar_apagado(
+            self._cleanup_async_runtime, "AsyncRuntime", prioridad=95
+        )
 
     def _cleanup_power(self) -> None:
         power = getattr(self, "power", None)
@@ -397,8 +422,7 @@ class ApexSentinel:
             SDRBroker.get().stop()
         except Exception as exc:
             with contextlib.suppress(Exception):
-                self.log.warning(
-                    f"SDRBroker cleanup: {exc}", "ApexSentinel")
+                self.log.warning(f"SDRBroker cleanup: {exc}", "ApexSentinel")
 
     def _cleanup_async_runtime(self) -> None:
         try:
@@ -416,10 +440,10 @@ class ApexSentinel:
 
     def _cerrar_modulos_hardware(self) -> None:
         closeable_attrs: tuple[tuple[str, str], ...] = (
-            ("radar",   "stop_sniffing"),
-            ("rf",      "cerrar"),
+            ("radar", "stop_sniffing"),
+            ("rf", "cerrar"),
             ("wifitri", "cerrar"),
-            ("adsb",    "cerrar"),
+            ("adsb", "cerrar"),
         )
         for attr_name, method_name in closeable_attrs:
             module_instance = getattr(self, attr_name, None)
@@ -446,7 +470,12 @@ class ApexSentinel:
                 cerrador()
 
     def ejecutar_subproceso(
-        self, comando: list[str], timeout: float, cwd: str | Path | None = None, env: dict[str, str] | None = None, capturar_salida: bool = True,
+        self,
+        comando: list[str],
+        timeout: float,
+        cwd: str | Path | None = None,
+        env: dict[str, str] | None = None,
+        capturar_salida: bool = True,
     ) -> subprocess.CompletedProcess[str]:
         if self._coordinator.is_shutdown:
             raise SubprocesoRechazadoError(
@@ -468,15 +497,16 @@ class ApexSentinel:
             )
         except subprocess.TimeoutExpired:
             self.log.error(
-                f"Timeout ({timeout}s) ejecutando: {comando!r}", "Subproceso")
+                f"Timeout ({timeout}s) ejecutando: {comando!r}", "Subproceso"
+            )
             raise
         except FileNotFoundError:
-            self.log.error(
-                f"Binario no encontrado: {comando[0]!r}", "Subproceso")
+            self.log.error(f"Binario no encontrado: {comando[0]!r}", "Subproceso")
             raise
         except OSError as error_sistema:
             self.log.error(
-                f"Error de sistema ejecutando {comando!r}: {error_sistema}", "Subproceso"
+                f"Error de sistema ejecutando {comando!r}: {error_sistema}",
+                "Subproceso",
             )
             raise
 
@@ -500,11 +530,9 @@ class ApexSentinel:
     def _guardar_config(self) -> None:
         try:
             with self._CONFIG_FILE.open("w", encoding="utf-8") as config_file:
-                json.dump(self.config, config_file,
-                          ensure_ascii=False, indent=2)
+                json.dump(self.config, config_file, ensure_ascii=False, indent=2)
         except OSError as write_error:
-            self.log.warning(
-                f"No se pudo guardar config.json: {write_error}", "Config")
+            self.log.warning(f"No se pudo guardar config.json: {write_error}", "Config")
 
     def _iface(self) -> str:
         return getattr(getattr(self, "bt", None), "iface", "wlan0mon")
@@ -520,9 +548,13 @@ class ApexSentinel:
 
     def _limpiar(self) -> None:
         comando = ["cmd", "/c", "cls"] if os.name == "nt" else ["clear"]
-        with contextlib.suppress(subprocess.TimeoutExpired, FileNotFoundError, OSError, SubprocesoRechazadoError):
-            self.ejecutar_subproceso(
-                comando, timeout=3.0, capturar_salida=False)
+        with contextlib.suppress(
+            subprocess.TimeoutExpired,
+            FileNotFoundError,
+            OSError,
+            SubprocesoRechazadoError,
+        ):
+            self.ejecutar_subproceso(comando, timeout=3.0, capturar_salida=False)
 
     def obtener_fabricante(self, mac: str) -> str:
         return VendorResolver.resolve(mac)
@@ -532,7 +564,11 @@ class ApexSentinel:
 
     def mostrar_dashboard_exito(self, ip: str, servicio: str, credencial: str) -> None:
         mostrar_dashboard_exito(
-            self.console, self.log, ip, servicio, credencial,
+            self.console,
+            self.log,
+            ip,
+            servicio,
+            credencial,
             gp=getattr(self, "gp", None),
         )
 
@@ -542,11 +578,15 @@ class ApexSentinel:
         def _banner(args: list[str]) -> None:
             proyecto_nombre = (
                 self.gp.proyecto_actual.nombre
-                if getattr(self, "gp", None) and getattr(self.gp, "proyecto_actual", None)
+                if getattr(self, "gp", None)
+                and getattr(self.gp, "proyecto_actual", None)
                 else None
             )
             mostrar_banner(
-                self.console, self.nombre, self.version, self._iface(),
+                self.console,
+                self.nombre,
+                self.version,
+                self._iface(),
                 proyecto=proyecto_nombre,
             )
 
@@ -591,20 +631,27 @@ class ApexSentinel:
 
         return {
             "help": lambda args: mostrar_ayuda(
-                self.console, self.version, COMANDOS_HELP,
-                " ".join(args) if args else None),
+                self.console,
+                self.version,
+                COMANDOS_HELP,
+                " ".join(args) if args else None,
+            ),
             "?": lambda args: mostrar_ayuda(
-                self.console, self.version, COMANDOS_HELP,
-                " ".join(args) if args else None),
+                self.console,
+                self.version,
+                COMANDOS_HELP,
+                " ".join(args) if args else None,
+            ),
             "status": lambda args: c.status(),
-            "soc":         _soc,
+            "soc": _soc,
             "operador": lambda args: c.operador(args),
             "operadores": lambda args: c.operador(args),
             "whoami": lambda args: c.operador(["yo"]),
             "hora": lambda args: self.console.print(
-                f"[steel_blue1]Hora:[/steel_blue1] {time.strftime('%H:%M:%S')}"),
-            "clear":       _banner,
-            "cls":         _banner,
+                f"[steel_blue1]Hora:[/steel_blue1] {time.strftime('%H:%M:%S')}"
+            ),
+            "clear": _banner,
+            "cls": _banner,
             "logs": lambda args: self.log.mostrar_historial(),
             "files": lambda args: c.files(),
             "scan": lambda args: c.scan(),
@@ -620,8 +667,9 @@ class ApexSentinel:
             "wifi": lambda args: c.wifi(),
             "eviltwin": lambda args: c.eviltwin(),
             "btjumper": lambda args: (
-                self.bt.iniciar_jumper() if self._modulo_ok("bt") else None),
-            "btmapa":      _btmapa,
+                self.bt.iniciar_jumper() if self._modulo_ok("bt") else None
+            ),
+            "btmapa": _btmapa,
             "rfscan": lambda args: c.rfscan(),
             "rfmenu": lambda args: c.rfmenu(),
             "rfbarrido": lambda args: c.rfbarrido(),
@@ -635,7 +683,8 @@ class ApexSentinel:
             "adsb": lambda args: c.adsb(),
             "noaa": lambda args: c.noaa(),
             "wifitri": lambda args: (
-                self.wifitri.menu() if self._modulo_ok("wifitri") else None),
+                self.wifitri.menu() if self._modulo_ok("wifitri") else None
+            ),
             "spectrum": lambda args: c.spectrum(),
             "sa": lambda args: c.spectrum(),
             "mobile": lambda args: c.mobile(),
@@ -654,17 +703,19 @@ class ApexSentinel:
             "jobs": lambda args: c.jobs(args),
             "plugin": lambda args: c.plugins(args),
             "plugins": lambda args: c.plugins(args),
-
             "power": lambda args: (
-                self.power.status() if self._modulo_ok("power") else None),
+                self.power.status() if self._modulo_ok("power") else None
+            ),
             "temp": lambda args: (
-                self.power.mostrar_temperatura() if self._modulo_ok("power") else None),
+                self.power.mostrar_temperatura() if self._modulo_ok("power") else None
+            ),
             "bat": lambda args: (
-                self.power.mostrar_bateria() if self._modulo_ok("power") else None),
+                self.power.mostrar_bateria() if self._modulo_ok("power") else None
+            ),
             "throttle": lambda args: (
-                self.power.toggle_throttle(args) if self._modulo_ok("power") else None),
-
-            "locate":      _locate,
+                self.power.toggle_throttle(args) if self._modulo_ok("power") else None
+            ),
+            "locate": _locate,
             "recover": lambda args: c.recover(args),
         }
 
@@ -686,7 +737,9 @@ class ApexSentinel:
                 interactive=sys.stdin.isatty(),
                 legacy_id=self.operator_id,
                 ask_id=lambda: Prompt.ask("[?] Operador"),
-                ask_password=lambda: Prompt.ask("[?] Contraseña del operador", password=True),
+                ask_password=lambda: Prompt.ask(
+                    "[?] Contraseña del operador", password=True
+                ),
                 say=lambda m: self.console.print(f"[red][!] {m}[/red]"),
             )
         except OperatorError as e:
@@ -699,16 +752,20 @@ class ApexSentinel:
         self.operator_id = principal.operator_id
         self.log.info(
             f"Sesión de {principal.operator_id} (rol: {principal.role.value}"
-            f"{', modo legado' if principal.legacy else ''}).", "RBAC")
+            f"{', modo legado' if principal.legacy else ''}).",
+            "RBAC",
+        )
         return True
 
     def _despachar(self, entrada: str) -> bool:
 
         if is_system_locked(self.workspace):
             self.console.print(
-                "[bold red]⚠️ SISTEMA BLOQUEADO POR COMPROMISO DE INTEGRIDAD ⚠️[/bold red]")
+                "[bold red]⚠️ SISTEMA BLOQUEADO POR COMPROMISO DE INTEGRIDAD ⚠️[/bold red]"
+            )
             self.console.print(
-                "No se pueden ejecutar comandos. Ve a la terminal y usa `sentinel unlock`.")
+                "No se pueden ejecutar comandos. Ve a la terminal y usa `sentinel unlock`."
+            )
             return True
 
         partes = entrada.strip().lower().split()
@@ -722,15 +779,16 @@ class ApexSentinel:
             if not self.requiere(permiso, " ".join(partes)):
                 return True
             self.log.audit(
-                f"{self.operator_id} ejecuta '{' '.join(partes)}' ({permiso.value})", "RBAC")
+                f"{self.operator_id} ejecuta '{' '.join(partes)}' ({permiso.value})",
+                "RBAC",
+            )
 
         handler = self._command_map.get(cmd)
         if handler is not None:
             try:
                 handler(args)
             except Exception as dispatch_error:
-                self.console.print(
-                    f"[red][!] Error en '{cmd}': {dispatch_error}[/red]")
+                self.console.print(f"[red][!] Error en '{cmd}': {dispatch_error}[/red]")
                 self.log.error(str(dispatch_error), f"cmd:{cmd}")
             return True
 
@@ -743,10 +801,8 @@ class ApexSentinel:
 
     def ejecutar(self) -> None:
         if not self.auth.solicitar_acceso():
-            self.console.print(
-                "[red][!] Acceso denegado. Sistema bloqueado.[/red]")
-            self.log.warning(
-                "Sistema bloqueado por intentos fallidos.", "GestorAuth")
+            self.console.print("[red][!] Acceso denegado. Sistema bloqueado.[/red]")
+            self.log.warning("Sistema bloqueado por intentos fallidos.", "GestorAuth")
             return
 
         if not self._identificar_operador():
@@ -774,8 +830,7 @@ class ApexSentinel:
                 if rf_module.hw_disponible
                 else f"[orange3]{rf_module.hw_nombre}[/orange3]"
             )
-            self.console.print(
-                f"\n[dim][RF] Hardware: {rf_hardware_tag}[/dim]")
+            self.console.print(f"\n[dim][RF] Hardware: {rf_hardware_tag}[/dim]")
 
         gp_module = getattr(self, "gp", None)
         if gp_module is not None and not gp_module.proyecto_activo:
@@ -792,10 +847,8 @@ class ApexSentinel:
                     continue
 
                 if entrada.lower() == "exit":
-                    self.console.print(
-                        "[grey58][!] Desconectando Sentinel...[/grey58]")
-                    self.log.info(
-                        "Sesión cerrada por el operador.", "ApexSentinel")
+                    self.console.print("[grey58][!] Desconectando Sentinel...[/grey58]")
+                    self.log.info("Sesión cerrada por el operador.", "ApexSentinel")
                     time.sleep(0.5)
                     break
 
@@ -809,14 +862,14 @@ class ApexSentinel:
             except EOFError:
                 break
             except KeyboardInterrupt:
-            
+
                 self.console.print(
                     "\n[orange3][!] Ctrl+C recibido. Iniciando apagado "
-                    "coordinado.[/orange3]")
+                    "coordinado.[/orange3]"
+                )
                 break
             except Exception as loop_error:
-                self.console.print(
-                    f"[red][!] Error inesperado: {loop_error}[/red]")
+                self.console.print(f"[red][!] Error inesperado: {loop_error}[/red]")
                 self.log.error(str(loop_error), "Bucle principal")
 
 

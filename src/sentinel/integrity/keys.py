@@ -54,6 +54,8 @@ class InvalidSignatureBundleError(SentinelKeyError):
 
 class RotationError(SentinelKeyError):
     """Rotation cannot be completed (e.g. target operator_id already exists)."""
+
+
 @dataclass(frozen=True)
 class SignatureBundle:
 
@@ -85,18 +87,19 @@ class SignatureBundle:
                 f"unsupported algorithm: {algorithm!r} (only 'ed25519')"
             )
         if not isinstance(value, str) or not isinstance(fingerprint, str):
-            raise InvalidSignatureBundleError(
-                "value and fingerprint must be strings")
+            raise InvalidSignatureBundleError("value and fingerprint must be strings")
         try:
             raw = base64.b64decode(value, validate=True)
         except (ValueError, base64.binascii.Error) as e:
-            raise InvalidSignatureBundleError(
-                f"value is not valid base64: {e}") from e
+            raise InvalidSignatureBundleError(f"value is not valid base64: {e}") from e
         if len(raw) != _SIGNATURE_LEN:
             raise InvalidSignatureBundleError(
                 f"signature must be {_SIGNATURE_LEN} bytes, got {len(raw)}"
             )
-        if not fingerprint.startswith(_FP_PREFIX) or len(fingerprint) != len(_FP_PREFIX) + 64:
+        if (
+            not fingerprint.startswith(_FP_PREFIX)
+            or len(fingerprint) != len(_FP_PREFIX) + 64
+        ):
             raise InvalidSignatureBundleError(
                 f"invalid fingerprint format: {fingerprint!r}"
             )
@@ -261,8 +264,7 @@ class KeyManager:
             encryption_algorithm=serialization.NoEncryption(),
         )
         if len(priv_raw) != _PRIVKEY_RAW_LEN or len(pub_raw) != _PUBKEY_RAW_LEN:
-            raise SentinelKeyError(
-                "unexpected key length from cryptography backend")
+            raise SentinelKeyError("unexpected key length from cryptography backend")
 
         try:
             keyring.set_password(
@@ -293,8 +295,7 @@ class KeyManager:
         rotated_from: str | None = None,
     ) -> KeyManager:
         try:
-            stored = keyring.get_password(
-                service, _keyring_username(operator_id))
+            stored = keyring.get_password(service, _keyring_username(operator_id))
         except keyring.errors.KeyringError as e:
             raise KeyringUnavailableError(f"keyring read failed: {e}") from e
         if stored is None:
@@ -399,9 +400,7 @@ class KeyManager:
     def sign(self, data: bytes) -> SignatureBundle:
 
         if not isinstance(data, (bytes, bytearray, memoryview)):
-            raise TypeError(
-                f"sign() requires bytes-like, got {type(data).__name__}"
-            )
+            raise TypeError(f"sign() requires bytes-like, got {type(data).__name__}")
         raw_sig = self._private_key.sign(bytes(data))
         return SignatureBundle(
             algorithm="ed25519",
