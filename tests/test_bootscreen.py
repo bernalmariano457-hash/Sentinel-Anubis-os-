@@ -24,7 +24,6 @@ _NUCLEO_NO_REGISTRADO = {"SOCManager", "TacticalSOC", "AsyncRuntime", "ForensicB
 
 
 class TestConsistenciaNombresModulos:
-
     def test_grupos_modulos_solo_referencia_nombres_conocidos(self) -> None:
         conocidos = _nombres_reales() | _NUCLEO_NO_REGISTRADO
         for grupo, nombres in _GRUPOS_MODULOS.items():
@@ -59,7 +58,6 @@ class TestConsistenciaNombresModulos:
 
 
 class TestRenderNoFalla:
-
     def test_mostrar_bootloader_con_estados_reales(self) -> None:
         console = Console(width=100, record=True)
         estados = {n: True for n in _nombres_reales()}
@@ -93,7 +91,6 @@ class TestRenderNoFalla:
 
 
 class TestArteAnubis:
-
     def test_todas_las_filas_tienen_el_mismo_ancho(self) -> None:
         anchos = {len(fila) for fila in ANUBIS_ART.splitlines()}
         assert len(anchos) == 1

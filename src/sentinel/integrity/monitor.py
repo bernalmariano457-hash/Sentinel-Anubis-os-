@@ -15,7 +15,6 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class IntegrityEvent:
-
     timestamp: Timestamp
     report: BaselineReport
     baseline_valid: bool

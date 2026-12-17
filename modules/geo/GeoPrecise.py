@@ -77,7 +77,6 @@ class ResultadoGeo:
 
 
 class GeoPrecise:
-
     def __init__(self, sentinel: ApexSentinel) -> None:
         self._s = sentinel
         self.console: Console = getattr(sentinel, "console", Console())
@@ -94,8 +93,7 @@ class GeoPrecise:
 
         if len(puntos) < _MIN_REDES:
             self._aviso(
-                f"Se necesitan ≥ {_MIN_REDES} redes para triangular "
-                f"(recibidas: {len(puntos)})."
+                f"Se necesitan ≥ {_MIN_REDES} redes para triangular (recibidas: {len(puntos)})."
             )
             return None
 

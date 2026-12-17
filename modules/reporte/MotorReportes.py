@@ -25,7 +25,6 @@ SEVERIDAD_EMOJI: dict[str, str] = {
 
 
 class MotorReportes:
-
     def __init__(self, gestor_proyectos):
         self.gp = gestor_proyectos
         self.console: Console = (
@@ -243,10 +242,7 @@ class MotorReportes:
         seccion += "|---|------|-------------|----------|\n"
 
         for i, e in enumerate(p.evidencias, 1):
-            seccion += (
-                f"| {i} | `{e['tipo']}` | {e['descripcion']} "
-                f"| {e['timestamp'][:19]} |\n"
-            )
+            seccion += f"| {i} | `{e['tipo']}` | {e['descripcion']} | {e['timestamp'][:19]} |\n"
 
         seccion += "\n---\n\n"
 

@@ -223,7 +223,6 @@ class LogSistema:
         try:
             self._cola.put_nowait(entrada)
         except queue.Full:
-
             import sys
 
             print(

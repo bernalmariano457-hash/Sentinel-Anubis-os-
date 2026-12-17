@@ -5,7 +5,6 @@ from core.validators import Validador
 
 
 class OsintCommands(_DomainBase):
-
     def locate(self) -> None:
         s = self.s
         if not self._modulo_ok("locator"):

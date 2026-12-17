@@ -27,7 +27,6 @@ class SentinelSchemaError(SentinelError):
 
 
 class SchemaValidationError(SentinelSchemaError):
-
     def __init__(self, schema_name: str, errors: list[ValidationError]) -> None:
         self.schema_name = schema_name
         self.errors = errors

@@ -59,7 +59,6 @@ def _ts(
 
 
 class _FakeNtpResponse:
-
     def __init__(
         self,
         offset: float = 0.0,
@@ -74,7 +73,6 @@ class _FakeNtpResponse:
 
 
 class _FakeNtpClient:
-
     def __init__(self, responses: dict[str, Any]) -> None:
         self._responses = responses
         self.calls: list[str] = []

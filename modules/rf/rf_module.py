@@ -40,7 +40,6 @@ class _RichStripper:
 
 
 class _ConsolePresenter:
-
     def __init__(self, console: Console) -> None:
         self._console = console
 
@@ -64,7 +63,6 @@ class _ConsolePresenter:
 
 
 class _FallbackPresenter(_ConsolePresenter):
-
     def emit(self, markup: str = "") -> None:
         print(_RichStripper.strip(markup))
 
@@ -80,7 +78,6 @@ def _build_presenter(sentinel: object) -> _ConsolePresenter:
 
 
 class _SentinelLogger:
-
     def __init__(self, sentinel_log: object) -> None:
         self._log = sentinel_log
 
@@ -117,7 +114,6 @@ def _populate_mock_signals(scanner: RFScanner) -> None:
 
 
 class _TacticalBandTableBuilder:
-
     _COLUMNS: tuple[tuple, ...] = (
         ("Nombre", {"min_width": 18}),
         ("Tipo", {"min_width": 10}),
@@ -152,7 +148,6 @@ class _TacticalBandTableBuilder:
 
 
 class _SignalDbTableBuilder:
-
     _COLUMNS: tuple[tuple, ...] = (
         ("Timestamp", {"style": "dim", "min_width": 19}),
         ("Frecuencia", {"style": "cyan", "min_width": 14}),
@@ -202,7 +197,6 @@ def _parse_int_input(raw: str, default: int | None = None) -> int | None:
 
 
 class _MenuDispatcher:
-
     def __init__(self, module: RFModuleIntegrado) -> None:
         self._module = module
         self._presenter = module._presenter
@@ -397,7 +391,6 @@ _MENU_CONTENT: str = (
 
 
 class RFModuleIntegrado:
-
     def __init__(self, sentinel: object, config_path: str | None = None) -> None:
         self._presenter: _ConsolePresenter = _build_presenter(sentinel)
         self._sentinel_logger: _SentinelLogger = _SentinelLogger(

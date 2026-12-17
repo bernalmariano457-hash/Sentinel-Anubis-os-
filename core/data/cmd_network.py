@@ -14,7 +14,6 @@ from core.validators import Validador
 
 
 class NetworkCommands(_DomainBase):
-
     def scan(self):
         s = self.s
         if s._ARP is None:

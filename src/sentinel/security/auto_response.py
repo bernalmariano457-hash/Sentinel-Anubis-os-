@@ -17,7 +17,6 @@ class AutoResponseError(Exception):
 
 @dataclass
 class AutoResponder:
-
     lockdown: Lockdown
     on_lock_callback: Callable[[IntegrityEvent], None] | None = None
 

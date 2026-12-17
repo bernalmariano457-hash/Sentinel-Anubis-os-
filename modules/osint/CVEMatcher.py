@@ -147,7 +147,6 @@ def _parse_nvd_response(data: dict) -> list[CVERecord]:
 
 
 class CVEMatcher:
-
     def __init__(self, sentinel):
         self.sentinel = sentinel
         self.console: Console = sentinel.console

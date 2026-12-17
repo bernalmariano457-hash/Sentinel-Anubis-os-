@@ -10,7 +10,6 @@ from rich.text import Text
 
 
 class ForensicReader:
-
     def __init__(self, main_app):
         self.main_app = main_app
         self.console: Console = main_app.console

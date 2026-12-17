@@ -58,7 +58,6 @@ class RotationError(SentinelKeyError):
 
 @dataclass(frozen=True)
 class SignatureBundle:
-
     algorithm: str
     value: str
     pubkey_fingerprint: str
@@ -108,7 +107,6 @@ class SignatureBundle:
 
 @dataclass(frozen=True)
 class OperatorIdentity:
-
     operator_id: str
     display_name: str
     pubkey_b64: str
@@ -223,7 +221,6 @@ def _warn_if_insecure_backend() -> None:
 
 @dataclass(kw_only=True)
 class KeyManager:
-
     identity: OperatorIdentity
     service: str = DEFAULT_SERVICE
     _private_key: Ed25519PrivateKey = field(repr=False, compare=False)
@@ -365,8 +362,7 @@ class KeyManager:
             raise KeyringUnavailableError(f"keyring read failed: {e}") from e
         if existing is not None:
             raise RotationError(
-                f"operator_id {operator_id!r} already exists in keyring "
-                f"service {service!r}"
+                f"operator_id {operator_id!r} already exists in keyring service {service!r}"
             )
 
         priv_raw = private_key.private_bytes(

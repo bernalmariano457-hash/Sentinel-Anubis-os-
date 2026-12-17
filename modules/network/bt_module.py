@@ -57,7 +57,6 @@ _BRIDGE_BUF: int = 4096
 
 @dataclass
 class DispositivoBLE:
-
     nombre: str
     address: str
     rssi: int
@@ -104,7 +103,6 @@ class DispositivoBLE:
 
 
 class BluetoothModule:
-
     SCAN_TIMEOUT: float = _SCAN_TIMEOUT
     BRIDGE_TIMEOUT: float = _BRIDGE_TIMEOUT
     BRIDGE_BUF: int = _BRIDGE_BUF
@@ -258,8 +256,7 @@ class BluetoothModule:
     def iniciar_jumper(self) -> None:
         if not BLEAK_OK:
             self.console.print(
-                "[red][!] bleak no disponible. "
-                "pip install bleak --break-system-packages[/red]"
+                "[red][!] bleak no disponible. pip install bleak --break-system-packages[/red]"
             )
             return
 

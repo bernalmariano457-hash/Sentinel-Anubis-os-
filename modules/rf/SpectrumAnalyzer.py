@@ -151,7 +151,6 @@ class _DetectedSignal:
 
 
 class FrameBuffer:
-
     def __init__(self, max_frames: int = 64) -> None:
         self._frames: list[np.ndarray] = []
         self._peak: np.ndarray | None = None
@@ -180,7 +179,6 @@ class FrameBuffer:
 
 
 class _WaterfallBuffer:
-
     def __init__(self, h: int = 8) -> None:
         self._h: int = h
         self._rows: deque[np.ndarray] = deque(maxlen=h)
@@ -215,7 +213,6 @@ class _WaterfallBuffer:
 
 
 class _SignalDetector:
-
     @staticmethod
     def detect(
         psd_db: np.ndarray,
@@ -258,7 +255,6 @@ class _SignalDetector:
 
 
 class _KeyReader(threading.Thread):
-
     def __init__(self) -> None:
         super().__init__(daemon=True, name="sa-keyreader")
         self._q: queue.Queue[str] = queue.Queue()
@@ -377,8 +373,7 @@ class _SDRAdapter:
 
     def swap_backend(self, backend: Any) -> None:
         raise NotImplementedError(
-            "Los backends alternos (tcp, file) requieren abrir el broker "
-            "con un SDRConfig distinto."
+            "Los backends alternos (tcp, file) requieren abrir el broker con un SDRConfig distinto."
         )
 
 
@@ -395,7 +390,6 @@ class _SpectrumFrame:
 
 
 class _DoubleBuffer:
-
     def __init__(self) -> None:
         self._slots: list[_SpectrumFrame | None] = [None, None]
         self._front: int = 0
@@ -527,7 +521,6 @@ def _render_spectrum_matrix(
 
 
 class _Renderer:
-
     def __init__(self, cfg: SAConfig, info: PlatformInfo) -> None:
         self._cfg = cfg
         self._info = info
@@ -628,7 +621,7 @@ class _Renderer:
                 max(m1.freq_mhz, m2.freq_mhz),
             )
             mbar.append(
-                f"   ΔF {df:.1f} kHz  ΔP {dp:.1f} dB  " f"CH {ch_p:.1f} dBm",
+                f"   ΔF {df:.1f} kHz  ΔP {dp:.1f} dB  CH {ch_p:.1f} dBm",
                 style="dim white",
             )
         body.append_text(mbar)
@@ -638,7 +631,7 @@ class _Renderer:
             sig_line = Text("  ")
             for i, s in enumerate(frame.detected[:5]):
                 sig_line.append(
-                    f"S{i+1} {s.freq_mhz:.3f}MHz {s.power_dbm:.1f}dBm "
+                    f"S{i + 1} {s.freq_mhz:.3f}MHz {s.power_dbm:.1f}dBm "
                     f"SNR{s.snr_db:.0f}dB {s.bw_khz:.1f}kHz  ",
                     style="yellow" if i == 0 else "dim yellow",
                 )
@@ -842,7 +835,6 @@ def _write_recording_csv(path: Path, payload: _RecordingPayload) -> None:
 
 
 class SpectrumAnalyzer:
-
     def __init__(self, sentinel: ApexSentinel) -> None:
         self._s = sentinel
         self._console: Console = sentinel.console
@@ -1051,8 +1043,7 @@ class SpectrumAnalyzer:
         pidx = int(np.argmax(frame.powers_dbm))
         self._tune(float(frame.freqs_mhz[pidx]))
         self._log.info(
-            f"Auto-tune → {self._cfg.center_mhz:.3f} MHz  "
-            f"{frame.powers_dbm[pidx]:.1f} dBm",
+            f"Auto-tune → {self._cfg.center_mhz:.3f} MHz  {frame.powers_dbm[pidx]:.1f} dBm",
             "SA",
         )
 

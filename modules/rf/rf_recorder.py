@@ -329,8 +329,7 @@ class IQPlaybackEngine:
 
         resolved_rate = self._resolve_sample_rate(path, sample_rate)
         self._console.print(
-            f"[cyan][RF] Playing [bold]{path.name}[/bold] "
-            f"mode=[bold]{mode.upper()}[/bold][/cyan]"
+            f"[cyan][RF] Playing [bold]{path.name}[/bold] mode=[bold]{mode.upper()}[/bold][/cyan]"
         )
 
         samples = self._load_iq_file(path)

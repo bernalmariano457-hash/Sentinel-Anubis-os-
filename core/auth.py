@@ -179,7 +179,6 @@ class _CredentialStore:
 
 
 class GestorAuth:
-
     def __init__(self, config: dict, console: Console, log_sistema):
         self.config = config
         self.console = console
@@ -305,9 +304,9 @@ class GestorAuth:
         hash_almacenado = self._creds.leer()
 
         self.console.print(
-            f"\n[bold white]{'─'*44}[/bold white]\n"
+            f"\n[bold white]{'─' * 44}[/bold white]\n"
             f"[bold green]    APEX SENTINEL — ANUBIS OS · LOGIN[/bold green]\n"
-            f"[bold white]{'─'*44}[/bold white]\n"
+            f"[bold white]{'─' * 44}[/bold white]\n"
         )
 
         restantes = self._lockout.intentos_restantes()

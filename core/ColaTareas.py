@@ -29,7 +29,6 @@ class EstadoTarea(Enum):
 
 
 class Tarea:
-
     def __init__(
         self,
         nombre: str,
@@ -74,7 +73,6 @@ class Tarea:
 
 
 class ColaTareas:
-
     MAX_HISTORIAL: int = 30
     MAX_CONCURRENTES: int = 3
 
@@ -168,8 +166,7 @@ class ColaTareas:
             return None
         if tarea.estado == EstadoTarea.COMPLETADA:
             self._log(
-                f"[green][✔] Job #{job_id} ({tarea.nombre}):[/green]\n"
-                f"    {tarea.resultado}"
+                f"[green][✔] Job #{job_id} ({tarea.nombre}):[/green]\n    {tarea.resultado}"
             )
             return tarea.resultado
         if tarea.estado == EstadoTarea.ERROR:
@@ -262,8 +259,7 @@ class ColaTareas:
                 tarea.estado = EstadoTarea.COMPLETADA
 
                 self._log_bg(
-                    f"[✔ job #{tarea.id}] {tarea.nombre} → completada "
-                    f"({tarea.duracion()})"
+                    f"[✔ job #{tarea.id}] {tarea.nombre} → completada ({tarea.duracion()})"
                 )
 
             except Exception as exc:

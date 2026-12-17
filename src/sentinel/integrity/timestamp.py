@@ -58,7 +58,6 @@ class InvalidTimestampError(TimestampError):
 
 
 class TimeSource(StrEnum):
-
     GPS = "gps"
     NTP = "ntp"
     SYSTEM = "system"
@@ -66,7 +65,6 @@ class TimeSource(StrEnum):
 
 @dataclass(frozen=True)
 class Timestamp:
-
     iso_utc: str
     source: TimeSource
     uncertainty_ms: int
@@ -107,7 +105,6 @@ class Timestamp:
 
 @dataclass(frozen=True)
 class Duration:
-
     elapsed_ns: int
 
     def __post_init__(self) -> None:
@@ -128,7 +125,6 @@ class Duration:
 
 @runtime_checkable
 class TimeProvider(Protocol):
-
     @property
     def name(self) -> str: ...
 
@@ -173,7 +169,6 @@ def _iso_from_datetime(dt: datetime) -> str:
 
 
 class SystemClock:
-
     def __init__(
         self,
         default_uncertainty_ms: int = SYSTEM_DEFAULT_UNCERTAINTY_MS,
@@ -205,7 +200,6 @@ class SystemClock:
 
 
 class NtpClock:
-
     def __init__(
         self,
         servers: Sequence[str] | None = None,
@@ -274,7 +268,6 @@ class NtpClock:
         detail = f"ntp:{best['server']} stratum {best['stratum']}"
 
         if warning is not None:
-
             return Timestamp(
                 iso_utc=_iso_from_datetime(now),
                 source=TimeSource.NTP,
@@ -292,12 +285,10 @@ class NtpClock:
 
 @runtime_checkable
 class GpsImplementation(Protocol):
-
     def now(self) -> Timestamp: ...
 
 
 class GpsClock:
-
     def __init__(self, implementation: GpsImplementation | None = None) -> None:
         self._impl = implementation
 
@@ -308,20 +299,17 @@ class GpsClock:
     def now(self) -> Timestamp:
         if self._impl is None:
             raise GpsUnavailable(
-                "GPS provider not configured (Fase 1 stub); "
-                "see docs/forensics/methods/gps.md"
+                "GPS provider not configured (Fase 1 stub); see docs/forensics/methods/gps.md"
             )
         ts = self._impl.now()
         if ts.source != TimeSource.GPS:
             raise TimeProviderError(
-                f"GpsImplementation returned source {ts.source.value!r}, "
-                "expected 'gps'"
+                f"GpsImplementation returned source {ts.source.value!r}, expected 'gps'"
             )
         return ts
 
 
 class TimeResolver:
-
     def __init__(self, providers: Sequence[TimeProvider] | None = None) -> None:
         if providers is None:
             providers = (GpsClock(), NtpClock(), SystemClock())
@@ -363,7 +351,6 @@ class TimeResolver:
 
 
 class MonotonicClock:
-
     def __init__(self) -> None:
         self._start_ns: int | None = None
 
@@ -384,12 +371,10 @@ def _monotonic_ns() -> int:
 
 @runtime_checkable
 class TimestampAuthority(Protocol):
-
     def timestamp(self, digest_hex: str) -> str | None: ...
 
 
 class NullTSA:
-
     def timestamp(self, digest_hex: str) -> str | None:
         return None
 

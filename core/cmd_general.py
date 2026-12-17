@@ -10,7 +10,6 @@ from core._base import _DomainBase
 
 
 class GeneralCommands(_DomainBase):
-
     def status(self) -> None:
         from rich.panel import Panel
 

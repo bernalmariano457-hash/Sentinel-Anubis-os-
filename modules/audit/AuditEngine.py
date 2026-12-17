@@ -31,7 +31,6 @@ class AuditResult:
 
 
 class AuditEngine:
-
     TIMEOUT_NMAP: int = 300
     TIMEOUT_SQLMAP: int = 600
     TIMEOUT_DEFAULT: int = 60
@@ -163,8 +162,7 @@ class AuditEngine:
 
         except ImportError:
             self.console.print(
-                "[red][!] pymetasploit3 no instalado. "
-                "Ejecuta: pip install pymetasploit3[/red]"
+                "[red][!] pymetasploit3 no instalado. Ejecuta: pip install pymetasploit3[/red]"
             )
         except OSError as e:
             self.console.print(

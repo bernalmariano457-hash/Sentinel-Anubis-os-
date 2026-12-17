@@ -8,7 +8,6 @@ from core.validators import Validador
 
 
 class RFCommands(_DomainBase):
-
     def rfscan(self):
         if not self._modulo_ok("rf"):
             return

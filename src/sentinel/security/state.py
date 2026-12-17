@@ -18,7 +18,6 @@ STATE_FILENAME: Final = ".sentinel-state.json"
 
 
 class LockState(StrEnum):
-
     NORMAL = "normal"
     LOCKED = "locked"
     UNLOCKED = "unlocked"
@@ -30,7 +29,6 @@ class StateError(SentinelError):
 
 @dataclass(frozen=True)
 class StateRecord:
-
     schema_version: str
     state: LockState
     changed_at: str

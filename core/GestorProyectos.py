@@ -84,7 +84,6 @@ class Proyecto:
 
 
 class GestorProyectos:
-
     TIPOS: ClassVar[list[str]] = list(_TIPOS)
 
     def __init__(self, sentinel=None) -> None:

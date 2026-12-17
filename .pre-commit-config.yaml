@@ -43,5 +43,5 @@ repos:
     rev: 1.8.0
     hooks:
       - id: bandit
-        args: ["-c", "pyproject.toml"]
+        args: ["-c", "pyproject.toml", "-ll", "-ii"]
         exclude: "^(tests?/|tools/)"

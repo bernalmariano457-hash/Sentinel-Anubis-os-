@@ -10,7 +10,6 @@ from core.kernel_firewall import FirewallError, KernelFirewall, PoliticaBloqueo
 
 
 class NftFalso:
-
     def __init__(self) -> None:
         self.sets: dict[str, dict[str, int]] = {
             "bloqueadas_v4": {},

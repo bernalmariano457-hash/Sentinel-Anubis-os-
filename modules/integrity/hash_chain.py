@@ -84,7 +84,6 @@ class VerificationResult:
 
 
 class HashChainLogger:
-
     def __init__(
         self, chain_file_path: str | os.PathLike[str], *, hash_algorithm: str = "sha256"
     ) -> None:

@@ -40,8 +40,7 @@ def main() -> int:
 
     for ruta_relativa, motivo in ARCHIVOS_PROHIBIDOS.items():
         if (ROOT / ruta_relativa).exists():
-            errores.append(
-                f"archivo prohibido presente: {ruta_relativa} ({motivo})")
+            errores.append(f"archivo prohibido presente: {ruta_relativa} ({motivo})")
 
     for archivo in _archivos_rastreados_por_git():
         if archivo.name == "no_regressions.py":

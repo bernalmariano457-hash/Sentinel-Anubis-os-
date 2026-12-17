@@ -60,7 +60,6 @@ class SAEUnpackError(SAEError):
 
 @dataclass(frozen=True)
 class SAEArtifactResult:
-
     artifact_id: str
     valid: bool
     file_count: int
@@ -70,7 +69,6 @@ class SAEArtifactResult:
 
 @dataclass(frozen=True)
 class SAEIssue:
-
     code: str
     message: str
     location: str | None = None
@@ -78,7 +76,6 @@ class SAEIssue:
 
 @dataclass(frozen=True)
 class SAEVerificationReport:
-
     valid: bool
     package_id: str | None
     artifacts: tuple[SAEArtifactResult, ...]
@@ -165,8 +162,7 @@ def _read_artifact_manifest(directory: Path) -> dict[str, Any]:
         raise SAEPackError(f"artifact manifest {p} is not a dict")
     if data.get("schema_version") != ARTIFACT_SCHEMA_VERSION:
         raise SAEPackError(
-            f"artifact {p} has unsupported schema_version "
-            f"{data.get('schema_version')!r}"
+            f"artifact {p} has unsupported schema_version {data.get('schema_version')!r}"
         )
     for required in ("artifact_id", "type", "file"):
         if required not in data:
@@ -266,8 +262,7 @@ def pack(
     chain_report = custody_log.verify_chain()
     if not chain_report.valid:
         raise SAEPackError(
-            f"refusing to package corrupt custody log: "
-            f"{len(chain_report.issues)} issue(s)"
+            f"refusing to package corrupt custody log: {len(chain_report.issues)} issue(s)"
         )
     custody_bytes = custody_path.read_bytes()
     custody_count = chain_report.valid_entries
@@ -386,8 +381,7 @@ def verify(
             issues.append(
                 SAEIssue(
                     code="schema_version",
-                    message=f"unsupported schema_version "
-                    f"{manifest.get('schema_version')!r}",
+                    message=f"unsupported schema_version {manifest.get('schema_version')!r}",
                 )
             )
             return _finalize(issues, artifact_results, False, package_id, operators)
@@ -472,8 +466,7 @@ def verify(
                     SAEIssue(
                         code="custody_hash_mismatch",
                         message=(
-                            f"custody.log hash {actual[:16]}... != "
-                            f"{expected_custody_hash[:16]}..."
+                            f"custody.log hash {actual[:16]}... != {expected_custody_hash[:16]}..."
                         ),
                     )
                 )
@@ -489,8 +482,7 @@ def verify(
                     SAEIssue(
                         code="custody_count_mismatch",
                         message=(
-                            f"custody.log has {actual_lines} lines, "
-                            f"manifest says {expected_count}"
+                            f"custody.log has {actual_lines} lines, manifest says {expected_count}"
                         ),
                     )
                 )
@@ -831,8 +823,7 @@ def unpack(
             total += info.file_size
             if total > max_total_bytes:
                 raise SAEUnpackError(
-                    f"uncompressed total exceeds {max_total_bytes} bytes "
-                    f"(zip bomb protection)"
+                    f"uncompressed total exceeds {max_total_bytes} bytes (zip bomb protection)"
                 )
             if info.compress_size > 0:
                 ratio = info.file_size / info.compress_size

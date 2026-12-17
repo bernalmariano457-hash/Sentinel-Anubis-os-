@@ -68,7 +68,6 @@ GainValue = float | str
 
 
 class SDRBackend(ABC):
-
     hw_name: str = "Unknown"
 
     @abstractmethod
@@ -105,7 +104,6 @@ class SDRBackend(ABC):
 
 
 class _RTLSDRBackend(SDRBackend):
-
     def __init__(
         self,
         freq_hz: float,
@@ -129,8 +127,7 @@ class _RTLSDRBackend(SDRBackend):
         self._sdr = sdr
         self._sample_rate = sample_rate
         self.hw_name = (
-            f"RTL-SDR idx={device_index} "
-            f"sr={sample_rate / 1e6:.3f} MHz gain={gain} dB"
+            f"RTL-SDR idx={device_index} sr={sample_rate / 1e6:.3f} MHz gain={gain} dB"
         )
         _register_backend(self)
         log.info("RTL-SDR opened: %s", self.hw_name)
@@ -156,7 +153,6 @@ class _RTLSDRBackend(SDRBackend):
 
 
 class _TCPBackend(SDRBackend):
-
     def __init__(
         self,
         host: str,
@@ -270,7 +266,6 @@ class _TCPBackend(SDRBackend):
 
 
 class _FileBackend(SDRBackend):
-
     def __init__(self, path: str, loop: bool = True) -> None:
         resolved = Path(path).resolve()
         if not resolved.exists():
@@ -318,7 +313,6 @@ _DEFAULT_DEMO_SIGNALS: tuple[_MockSignalSpec, ...] = (
 
 
 class _MockBackend(SDRBackend):
-
     def __init__(
         self,
         sample_rate: int = 2_048_000,

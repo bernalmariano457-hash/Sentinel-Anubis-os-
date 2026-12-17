@@ -417,8 +417,7 @@ class TerminalRenderer:
                 )
             self.console.print(line)
         self.console.print(
-            f"[dim]  Canal {label}: {img.shape[1]}×{img.shape[0]} px "
-            f"→ {w}×{h} terminal[/dim]"
+            f"[dim]  Canal {label}: {img.shape[1]}×{img.shape[0]} px → {w}×{h} terminal[/dim]"
         )
 
 
@@ -636,7 +635,7 @@ class NOAADecoder:
         opts = list(NOAA_SATELLITES.items())
         for i, (name, hz) in enumerate(opts, 1):
             self.console.print(
-                f"  [cyan][{i}][/cyan] {name}  [dim]{hz/1e6:.3f} MHz[/dim]"
+                f"  [cyan][{i}][/cyan] {name}  [dim]{hz / 1e6:.3f} MHz[/dim]"
             )
         self.console.print(
             "  [cyan][4][/cyan] Frecuencia manual\n"
@@ -694,7 +693,7 @@ class NOAADecoder:
         on_evidence: Callable[[str, dict | None, None]] | None = None,
     ) -> Path | None:
         self.console.print(
-            f"\n[bold green][NOAA] {sat_name}  {freq_hz/1e6:.3f} MHz  {duration}s[/bold green]\n"
+            f"\n[bold green][NOAA] {sat_name}  {freq_hz / 1e6:.3f} MHz  {duration}s[/bold green]\n"
             "[dim]  Pipeline: IQ → AFC → WFM → resample → PLL sync → AM demod → píxeles[/dim]\n"
             "[dim]  Ctrl+C detiene la captura y procesa el buffer acumulado[/dim]\n"
         )
@@ -757,8 +756,8 @@ class NOAADecoder:
         audio = _resample_2stage(audio_raw, actual_rate, APT_AUDIO_RATE)
 
         self.console.print(
-            f"[dim]  Buffer: {len(audio_raw)/actual_rate:.1f}s "
-            f"→ {len(audio)/APT_AUDIO_RATE:.1f}s @ {APT_AUDIO_RATE} Hz[/dim]"
+            f"[dim]  Buffer: {len(audio_raw) / actual_rate:.1f}s "
+            f"→ {len(audio) / APT_AUDIO_RATE:.1f}s @ {APT_AUDIO_RATE} Hz[/dim]"
         )
 
         if _APT3_OK:
@@ -959,7 +958,7 @@ class NOAADecoder:
         if "error" in passes[0]:
             self.console.print(f"[yellow][!] {passes[0]['error']}[/yellow]")
             for name, hz in NOAA_SATELLITES.items():
-                self.console.print(f"  {name}  [cyan]{hz/1e6:.3f} MHz[/cyan]")
+                self.console.print(f"  {name}  [cyan]{hz / 1e6:.3f} MHz[/cyan]")
             return
 
         tbl = Table(title="Próximos Pases NOAA", box=box.ROUNDED)

@@ -7,7 +7,6 @@ from fpdf import FPDF
 
 
 class ReportGenerator:
-
     def __init__(self, operador: str = "Sentinel"):
         self.operador = operador
 

@@ -10,7 +10,6 @@ logger = logging.getLogger("apex_sentinel_runtime")
 
 
 class AsyncRuntime:
-
     def __init__(self, nombre: str = "AsyncRuntime") -> None:
         self._nombre = nombre
         self._loop: asyncio.AbstractEventLoop | None = None

@@ -92,15 +92,13 @@ class SigmaRuleModel(BaseModel):
         bloques = [k for k in v if k != "condition"]
         if not bloques:
             raise ValueError(
-                "`detection` necesita al menos un bloque de selección "
-                "además de `condition`."
+                "`detection` necesita al menos un bloque de selección además de `condition`."
             )
         for nombre in bloques:
             bloque = v[nombre]
             if not isinstance(bloque, (dict, list)):
                 raise ValueError(
-                    f"El bloque de detección '{nombre}' debe ser un mapeo "
-                    "o una lista de mapeos."
+                    f"El bloque de detección '{nombre}' debe ser un mapeo o una lista de mapeos."
                 )
         return v
 
@@ -213,8 +211,7 @@ def _verificar_identificadores(nodo: _CondAST, bloques: dict[str, Any]) -> None:
     if isinstance(nodo, _Ident):
         if nodo.nombre not in bloques:
             raise SigmaConditionError(
-                f"La condición referencia el bloque '{nodo.nombre}', que no "
-                "existe en `detection`."
+                f"La condición referencia el bloque '{nodo.nombre}', que no existe en `detection`."
             )
     elif isinstance(nodo, _Not):
         _verificar_identificadores(nodo.hijo, bloques)

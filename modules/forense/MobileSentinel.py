@@ -11,7 +11,6 @@ class MobileSentinel:
         self.evidence_path = "./data/evidence/mobile/"
 
     class DatabaseExtractor:
-
         def __init__(self, adb_path="adb"):
             self.adb = adb_path
 

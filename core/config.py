@@ -85,7 +85,6 @@ class LoggingConfig:
 
 
 class Config:
-
     SEARCH_PATHS: ClassVar[list[Path]] = [
         Path.home() / ".config" / "rfscanner" / "config.toml",
         Path("config.toml"),
@@ -218,6 +217,6 @@ class Config:
         return (
             f"Config(path={self._path}, "
             f"gain={self.hardware.gain}, "
-            f"sr={self.hardware.sample_rate/1e6:.3f}MHz, "
+            f"sr={self.hardware.sample_rate / 1e6:.3f}MHz, "
             f"fft={self.dsp.fft_size})"
         )

@@ -174,8 +174,7 @@ class SweepModule:
     ) -> ResultadoSweep | None:
         if not _SCAPY_OK:
             self.console.print(
-                "[red][!] Scapy no disponible.[/red]\n"
-                "[dim]    pip install scapy[/dim]"
+                "[red][!] Scapy no disponible.[/red]\n[dim]    pip install scapy[/dim]"
             )
             return None
 
@@ -209,8 +208,7 @@ class SweepModule:
         self._registrar(resultado)
 
         log.info(
-            f"Sweep {ip_rango}: {resultado.total} hosts, "
-            f"{amenazas} amenazas, {duracion:.1f}s"
+            f"Sweep {ip_rango}: {resultado.total} hosts, {amenazas} amenazas, {duracion:.1f}s"
         )
         return resultado
 
@@ -329,8 +327,7 @@ class SweepModule:
                 try:
                     reportes.registrar_evento(
                         "TSCM-ALERT",
-                        f"{d.nivel_riesgo}: {d.mac} ({d.fabricante}) "
-                        f"en {d.ip} — {d.descripcion}",
+                        f"{d.nivel_riesgo}: {d.mac} ({d.fabricante}) en {d.ip} — {d.descripcion}",
                     )
                 except Exception as e:
                     log.warning(f"Error registrando evento: {e}")

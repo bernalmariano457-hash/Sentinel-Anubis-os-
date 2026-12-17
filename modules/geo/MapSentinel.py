@@ -13,7 +13,6 @@ _DEPRECATION_MSG = (
 
 
 class MapSentinel:
-
     def __init__(
         self, sentinel=None, lat_inicial: float = 0.0, lon_inicial: float = 0.0
     ):

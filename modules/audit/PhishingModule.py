@@ -94,8 +94,7 @@ class PhishingModule:
             self._print("\n[yellow][!] Phishing detenido por el operador.[/yellow]")
         except FileNotFoundError:
             self._print(
-                "[red][!] bash no encontrado.[/red]\n"
-                "[dim]En Termux: pkg install bash[/dim]"
+                "[red][!] bash no encontrado.[/red]\n[dim]En Termux: pkg install bash[/dim]"
             )
             self._log_error("bash no encontrado")
         except subprocess.CalledProcessError as e:

@@ -16,7 +16,6 @@ _recovery_lock: threading.Lock = threading.Lock()
 
 
 class ForenseCommands:
-
     s: ApexSentinel
 
     def recover(self, args: list[str]) -> None:
@@ -74,8 +73,7 @@ class ForenseCommands:
 
         if cola is None:
             s.console.print(
-                f"[dim]Iniciando file carving sobre "
-                f"{_esc(str(ruta))} (modo síncrono)...[/dim]"
+                f"[dim]Iniciando file carving sobre {_esc(str(ruta))} (modo síncrono)...[/dim]"
             )
             try:
                 resultados = s.recovery.execute(ruta)
@@ -160,8 +158,7 @@ class ForenseCommands:
             return
         if not holder:
             self.s.console.print(
-                f"[yellow][~] Job #{job_id} aún en ejecución, "
-                f"espera a que finalice.[/yellow]"
+                f"[yellow][~] Job #{job_id} aún en ejecución, espera a que finalice.[/yellow]"
             )
             return
         self._recovery_mostrar_tabla(holder[0])

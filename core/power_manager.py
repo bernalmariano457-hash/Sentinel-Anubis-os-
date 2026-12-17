@@ -12,7 +12,6 @@ from rich.table import Table
 
 
 class PowerManager:
-
     TEMP_WARNING = 75.0
     TEMP_CRITICAL = 82.0
     TEMP_HISTERESIS = 5.0
@@ -222,8 +221,7 @@ class PowerManager:
             else ("yellow" if temp < self.TEMP_CRITICAL else "red")
         )
         self._console.print(
-            f"[steel_blue1]Temperatura:[/steel_blue1] "
-            f"[{color}]{temp:.1f} °C[/{color}]"
+            f"[steel_blue1]Temperatura:[/steel_blue1] [{color}]{temp:.1f} °C[/{color}]"
         )
 
     def mostrar_bateria(self) -> None:
@@ -236,7 +234,7 @@ class PowerManager:
         color = "green" if bat > 30 else ("yellow" if bat > 15 else "red")
         carga = " (cargando)" if self.is_charging() else ""
         self._console.print(
-            f"[steel_blue1]Batería:[/steel_blue1] " f"[{color}]{bat}%[/{color}]{carga}"
+            f"[steel_blue1]Batería:[/steel_blue1] [{color}]{bat}%[/{color}]{carga}"
         )
 
     def toggle_throttle(self, args: list[str]) -> None:

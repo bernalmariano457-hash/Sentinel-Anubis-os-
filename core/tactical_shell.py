@@ -50,6 +50,7 @@ apagado ordenado.
 
 from __future__ import annotations
 
+import contextlib
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -217,10 +218,8 @@ class TacticalShell:
             # para no romper si todavía no existe ese método.
             listar = getattr(plugins, "comandos_registrados", None)
             if callable(listar):
-                try:
+                with contextlib.suppress(Exception):
                     base |= set(listar())
-                except Exception:
-                    pass
         return frozenset(base)
 
     # ── atajos de teclado ────────────────────────────────────────────────
@@ -274,10 +273,8 @@ class TacticalShell:
                 nivel = None
             if nivel is not None:
                 cargando = ""
-                try:
+                with contextlib.suppress(Exception):
                     cargando = " ⚡" if power.is_charging() else ""
-                except Exception:
-                    pass
                 bateria_txt = f"BAT: {nivel}%{cargando}"
                 if nivel <= 15 and not cargando:
                     bateria_estilo = "class:bottom-toolbar.bateria-baja"

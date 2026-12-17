@@ -36,7 +36,6 @@ class LockdownActiveError(LockdownError):
 
 @dataclass
 class Lockdown:
-
     workspace: Path
     operator: KeyManager
 

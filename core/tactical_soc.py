@@ -240,7 +240,7 @@ class ResponsePlaybook:
                 bloqueada = True
                 if res.accion == "ya_bloqueada":
                     logger.info(
-                        "IP %s ya estaba bloqueada en el kernel; " "sin cambios.",
+                        "IP %s ya estaba bloqueada en el kernel; sin cambios.",
                         ip_origen,
                     )
             except FirewallError as e:

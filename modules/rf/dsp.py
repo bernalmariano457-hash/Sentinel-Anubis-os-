@@ -117,7 +117,6 @@ def _build_window(n: int, name: str) -> npt.NDArray[np.float32]:
 
 
 class DSPEngine:
-
     def __init__(self, cfg: DspConfig, sample_rate: int) -> None:
         self.cfg: DspConfig = cfg
         self.sample_rate: int = sample_rate

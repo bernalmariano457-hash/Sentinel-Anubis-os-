@@ -3,9 +3,10 @@
 ```python
 from core.PluginSystem import PluginBase
 
+
 class MiPlugin(PluginBase):
-    nombre   = "mi_plugin"
-    version  = "1.0"
+    nombre = "mi_plugin"
+    version = "1.0"
     comandos = {"micomando": "Descripción breve"}
 
     def ejecutar(self, comando: str, args: list[str]) -> None:

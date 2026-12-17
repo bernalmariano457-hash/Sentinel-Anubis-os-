@@ -9,7 +9,6 @@ logger = logging.getLogger(__name__)
 
 
 class DictionaryManager:
-
     def __init__(self, sentinel=None) -> None:
         if sentinel is not None and hasattr(sentinel, "console"):
             self._console = sentinel.console
@@ -85,8 +84,7 @@ class DictionaryManager:
 
         if self.LOCAL_FALLBACK.is_file():
             self._console.print(
-                "[bold red][!] Wordlists estándar no encontradas. "
-                "Usando local_pass.txt[/bold red]"
+                "[bold red][!] Wordlists estándar no encontradas. Usando local_pass.txt[/bold red]"
             )
             return self.LOCAL_FALLBACK
 

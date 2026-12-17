@@ -57,7 +57,6 @@ class BaselineStructureError(BaselineError):
 
 @dataclass(frozen=True)
 class BaselineEntry:
-
     path: str
     sha256: str
     size_bytes: int
@@ -84,7 +83,6 @@ class BaselineEntry:
 
 @dataclass(frozen=True)
 class BaselineIssue:
-
     code: str
     path: str
     expected_sha256: str | None
@@ -95,7 +93,6 @@ class BaselineIssue:
 
 @dataclass(frozen=True)
 class BaselineReport:
-
     root: str
     checked: int
     valid: int
@@ -121,7 +118,6 @@ class BaselineReport:
 
 @dataclass(frozen=True)
 class Baseline:
-
     schema_version: str
     created_at: str
     operator_id: str

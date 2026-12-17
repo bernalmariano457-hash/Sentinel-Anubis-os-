@@ -178,7 +178,6 @@ class TestBands:
 
 
 class TestDSP:
-
     def test_psd_shape(self, dsp_engine, sample_rate, fft_size):
         n_samples = fft_size * 4
         iq = np.random.randn(n_samples) + 1j * np.random.randn(n_samples)
@@ -472,7 +471,6 @@ class TestSigMF:
 
 
 class TestCapturePipeline:
-
     @pytest.mark.timeout(10)
     def test_pipeline_produces_samples(self, mock_sdr, dsp_engine):
         from modules.network.capture import CapturePipeline

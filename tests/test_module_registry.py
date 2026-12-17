@@ -49,7 +49,6 @@ def _fake_module(cls_name: str, cls: type | None = None) -> types.ModuleType:
 
 
 class TestModuleSpec:
-
     def test_display_name_hereda_cls_name_si_vacio(self):
         spec = _spec(cls_name="MiClase", display_name="")
         assert spec.display_name == "MiClase"
@@ -99,7 +98,6 @@ class TestModuleSpec:
 
 
 class TestImportar:
-
     def test_retorna_clase_cuando_modulo_existe(self, registry: ModuleRegistry):
         class MiClase:
             pass
@@ -140,7 +138,6 @@ class TestImportar:
 
 
 class TestCargarUno:
-
     def test_instancia_con_sentinel_cuando_needs_sentinel_true(
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
@@ -265,7 +262,6 @@ class TestCargarUno:
 
 
 class TestCargaDependencias:
-
     def test_recovery_retorna_false_si_modulo_no_disponible(
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
@@ -345,7 +341,6 @@ class TestCargaDependencias:
 
 
 class TestCargarExtras:
-
     def test_evil_twin_se_asigna_si_flask_disponible(
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
@@ -386,7 +381,6 @@ class TestCargarExtras:
 
 
 class TestEstadosYDisponible:
-
     def test_estados_vacio_antes_de_cargar(self, registry: ModuleRegistry):
         assert registry.estados() == {}
 
@@ -439,7 +433,6 @@ class TestEstadosYDisponible:
 
 
 class TestCargarTodos:
-
     def _mock_cargadores(self, registry: ModuleRegistry) -> None:
         registry._cargar_checker = MagicMock(return_value=True)
         registry._cargar_recovery = MagicMock(return_value=True)

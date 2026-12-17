@@ -5,7 +5,6 @@ from rich.panel import Panel
 
 
 class ExifAnalyzer:
-
     def __init__(self, main_app):
         self.main_app = main_app
 

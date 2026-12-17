@@ -17,8 +17,7 @@ class EjemploPlugin(PluginBase):
             self.console.print("[green]¡Hola desde el plugin de ejemplo![/green]")
         elif comando == "ejemplo":
             self.console.print(
-                f"[cyan]Plugin:[/cyan] {self.NOMBRE} v{self.VERSION}\n"
-                f"[cyan]Args:[/cyan]   {args}"
+                f"[cyan]Plugin:[/cyan] {self.NOMBRE} v{self.VERSION}\n[cyan]Args:[/cyan]   {args}"
             )
             if self.sentinel.gp.proyecto_activo:
                 self.sentinel.gp.registrar_evidencia(

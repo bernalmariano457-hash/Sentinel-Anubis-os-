@@ -47,7 +47,6 @@ _CRITICOS = {"nmap", "aircrack-ng", "tshark", "adb"}
 
 
 class SystemChecker:
-
     def __init__(self, console: Console | None = None) -> None:
 
         self._console = console or Console()

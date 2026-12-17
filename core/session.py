@@ -81,7 +81,7 @@ class Session:
             # Wireless
             "wifi": c.wifi,
             "eviltwin": c.eviltwin,
-            "btjumper": lambda: (s.bt.iniciar_jumper() if s._modulo_ok("bt") else None),
+            "btjumper": lambda: s.bt.iniciar_jumper() if s._modulo_ok("bt") else None,
             "rfscan": c.rfscan,
             "rfmenu": c.rfmenu,
             "rfbarrido": c.rfbarrido,

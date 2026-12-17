@@ -20,7 +20,6 @@ except ImportError:
 
 
 class _SentinelWorkspaceAdapter(_WorkspaceInterface):
-
     def __init__(self, sentinel: Any) -> None:
         self._sentinel = sentinel
 
@@ -120,7 +119,6 @@ MODULOS: list[ModuleSpec] = [
 
 
 class ModuleRegistry:
-
     def __init__(self, sentinel):
         self._sentinel = sentinel
         self._log = getattr(sentinel, "log", None)

@@ -53,7 +53,6 @@ class EjemploPlugin(PluginBase):
 
 
 class PluginBase:
-
     NOMBRE = "plugin_base"
     VERSION = "1.0"
     DESCRIPCION = "Plugin base sin descripción"
@@ -80,7 +79,6 @@ class PluginBase:
 
 
 class GestorPlugins:
-
     def __init__(self, sentinel: ApexSentinel) -> None:
         self.sentinel = sentinel
         # Usar el Console del sentinel — no crear uno global a nivel de módulo.
@@ -245,8 +243,7 @@ class GestorPlugins:
         try:
             resp = (
                 self._console.input(
-                    "[bold yellow]¿Confías en este plugin y lo ejecutas? (s/N): "
-                    "[/bold yellow]"
+                    "[bold yellow]¿Confías en este plugin y lo ejecutas? (s/N): [/bold yellow]"
                 )
                 .strip()
                 .lower()

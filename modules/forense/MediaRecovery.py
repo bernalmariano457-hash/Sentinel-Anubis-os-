@@ -30,7 +30,6 @@ ProgressCallback = Callable[[int, int | None], Awaitable[None]]
 
 
 class WorkspaceManagerInterface(ABC):
-
     @abstractmethod
     def get_active_project_path(self) -> Path | None:
         raise NotImplementedError
@@ -93,7 +92,6 @@ class _OpenCarveJob:
 
 
 class MediaRecoveryEngine(OrchestratorModuleInterface):
-
     needs_sentinel: bool = True
 
     CHUNK_SIZE: int = 4 * 1024 * 1024

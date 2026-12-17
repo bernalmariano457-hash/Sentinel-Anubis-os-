@@ -147,7 +147,6 @@ _COMBO_MOD = {
 
 
 class DuckyModule:
-
     DEFAULT_DELAY = 0.01
     RELEASE_DELAY = 0.005
 

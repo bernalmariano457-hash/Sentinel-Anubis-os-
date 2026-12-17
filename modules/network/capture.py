@@ -60,7 +60,7 @@ class CaptureThread(threading.Thread):
         }
 
     def run(self) -> None:
-        log.info(f"CaptureThread iniciado — {self._freq_hz/1e6:.4f} MHz")
+        log.info(f"CaptureThread iniciado — {self._freq_hz / 1e6:.4f} MHz")
         fail_count = 0
 
         while self._running.is_set():
@@ -87,8 +87,7 @@ class CaptureThread(threading.Thread):
                 self._reads_fail += 1
                 fail_count += 1
                 log.warning(
-                    f"Hardware desconectado: {e} "
-                    f"(intento {fail_count}/{self._reconnect_attempts})"
+                    f"Hardware desconectado: {e} (intento {fail_count}/{self._reconnect_attempts})"
                 )
 
                 if fail_count >= self._reconnect_attempts:
@@ -118,8 +117,7 @@ class CaptureThread(threading.Thread):
             self._queue.put_nowait(_STOP_SENTINEL)
 
         log.info(
-            f"CaptureThread detenido — "
-            f"{self._reads_ok} lecturas OK, {self._reads_fail} errores"
+            f"CaptureThread detenido — {self._reads_ok} lecturas OK, {self._reads_fail} errores"
         )
 
 

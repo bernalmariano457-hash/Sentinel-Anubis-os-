@@ -258,7 +258,6 @@ def _load_iq_from_file(path: Path) -> np.ndarray:
 
 
 class MockSDRManager:
-
     def __init__(
         self,
         sample_rate: int = 2_048_000,

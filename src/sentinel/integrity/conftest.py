@@ -6,7 +6,6 @@ import pytest
 
 
 class InMemoryKeyring(keyring.backend.KeyringBackend):
-
     priority = 1
 
     def __init__(self) -> None:

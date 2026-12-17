@@ -317,8 +317,7 @@ class RFDatabase:
         with self._pool.transaction() as db:
             if stored_version < 4:
                 db.execute(
-                    "CREATE INDEX IF NOT EXISTS idx_senales_freq_ts "
-                    "ON senales(freq_mhz, timestamp)"
+                    "CREATE INDEX IF NOT EXISTS idx_senales_freq_ts ON senales(freq_mhz, timestamp)"
                 )
             db.execute(
                 "UPDATE schema_version SET version = ? WHERE id = 1",

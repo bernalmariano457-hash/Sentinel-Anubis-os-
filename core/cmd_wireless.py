@@ -7,7 +7,6 @@ from core.validators import Validador
 
 
 class WirelessCommands(_DomainBase):
-
     def wifi(self) -> None:
         s = self.s
         if not self._modulo_ok("bt"):

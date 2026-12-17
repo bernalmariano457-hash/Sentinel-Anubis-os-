@@ -205,7 +205,7 @@ def _dist_canvas(ax, ay, bx, by) -> float:
 
 
 def _separar_angulos(
-    posiciones: dict[str, tuple[float, float, float]]
+    posiciones: dict[str, tuple[float, float, float]],
 ) -> dict[str, tuple[float, float, float]]:
     addrs = list(posiciones.keys())
     angulos = {a: posiciones[a][0] for a in addrs}
@@ -614,7 +614,6 @@ class BLEMapaRadar:
             refresh_per_second=4,
             screen=False,
         ) as live:
-
             while time.time() - t_inicio < duracion_seg:
                 ciclo += 1
                 nuevos_ciclo: list = []
@@ -722,8 +721,7 @@ class BLEMapaRadar:
             }
             gp.registrar_evidencia(
                 "bt_mapa_radar",
-                f"BLE Radar: {len(dispositivos)} dispositivos — "
-                f"{len(self._alertas)} alertas",
+                f"BLE Radar: {len(dispositivos)} dispositivos — {len(self._alertas)} alertas",
                 {
                     "timestamp": datetime.now().isoformat(),
                     "total": len(dispositivos),

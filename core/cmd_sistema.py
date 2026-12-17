@@ -24,7 +24,6 @@ _ROLES_ALIAS = {
 
 
 class SistemaCommands(_DomainBase):
-
     def proyecto(self, args: list) -> None:
         if not self._modulo_ok("gp"):
             return

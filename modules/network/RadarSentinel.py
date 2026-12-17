@@ -414,7 +414,6 @@ _SWEEP_PERIODO = 4.0
 
 
 class _BrailleCanvas:
-
     def __init__(self, cols: int, rows: int) -> None:
         self.cols, self.rows = cols, rows
         self.w, self.h = cols * 2, rows * 4
@@ -476,7 +475,6 @@ class _BrailleCanvas:
 
 
 class _RadarView:
-
     def __init__(self, owner: RenderRadar, activos: dict[str, Dispositivo]) -> None:
         self._o = owner
         self._activos = activos
@@ -506,7 +504,6 @@ class _RadarView:
 
 
 class RenderRadar:
-
     SIMBOLO: ClassVar[dict[str, str]] = {
         "CRITICO": "◉",
         "ALTO": "●",
@@ -690,7 +687,6 @@ class RenderRadar:
 
 
 class RenderMapa:
-
     SIMBOLO_TIPO: ClassVar[dict[str, str]] = {"active": "●", "warn": "◆", "danger": "◉"}
     COLOR_TIPO: ClassVar[dict[str, str]] = {
         "active": "green",
@@ -761,7 +757,6 @@ class RenderMapa:
 
 
 class RenderTablaDispositivos:
-
     def render(self, targets: dict[str, Dispositivo]) -> Panel:
         tabla = Table(
             box=box.SIMPLE_HEAD,
@@ -810,7 +805,6 @@ class RenderTablaDispositivos:
 
 
 class RenderTablaGeo:
-
     def render(self, geo_cache: dict[str, GeoIP]) -> Panel:
         tabla = Table(
             box=box.SIMPLE_HEAD,
@@ -846,7 +840,6 @@ class RenderTablaGeo:
 
 
 class RenderLog:
-
     def __init__(self, max_lineas: int = MAX_LOG_LINES):
         self._lineas: deque[Text] = deque(maxlen=max_lineas)
         self._lock = threading.Lock()

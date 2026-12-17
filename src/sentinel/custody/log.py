@@ -50,7 +50,6 @@ class CustodyIOError(CustodyError):
 
 
 class CustodyAction(StrEnum):
-
     CREATE = "create"
     VERIFY = "verify"
     PACK = "pack"
@@ -153,7 +152,6 @@ _ISSUE_CODES = frozenset(
 
 @dataclass(frozen=True)
 class ChainVerificationReport:
-
     total_lines: int
     valid_entries: int
     issues: tuple[ChainIssue, ...]
@@ -168,8 +166,7 @@ class ChainVerificationReport:
         if not self.valid:
             codes = ", ".join(sorted({i.code for i in self.issues}))
             raise CustodyChainError(
-                f"custody chain verification failed: {len(self.issues)} issue(s) "
-                f"[{codes}]"
+                f"custody chain verification failed: {len(self.issues)} issue(s) [{codes}]"
             )
 
     def summary(self) -> str:
@@ -183,7 +180,6 @@ class ChainVerificationReport:
 
 @dataclass
 class CustodyLog:
-
     path: Path
     lock_timeout_s: float = DEFAULT_LOCK_TIMEOUT_S
     _extra: dict[str, Any] = field(default_factory=dict, repr=False)
@@ -576,8 +572,7 @@ def _verify_signature(
     if bundle.pubkey_fingerprint != identity.pubkey_fingerprint:
         return (
             "fingerprint_mismatch",
-            f"signature fingerprint does not match operator "
-            f"{identity.pubkey_fingerprint[:16]}...",
+            f"signature fingerprint does not match operator {identity.pubkey_fingerprint[:16]}...",
         )
     try:
         verify_custody_entry(identity, payload, bundle)

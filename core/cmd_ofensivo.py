@@ -140,8 +140,7 @@ class OfensivoCommands(_DomainBase):
 
         payload_path = payloads[int(eleccion) - 1]
         if not Confirm.ask(
-            f"[yellow][!] Ejecutar [bold]{payload_path.name}[/bold] — "
-            f"¿objetivo correcto?[/yellow]"
+            f"[yellow][!] Ejecutar [bold]{payload_path.name}[/bold] — ¿objetivo correcto?[/yellow]"
         ):
             self.console.print("[dim]Cancelado.[/dim]")
             return

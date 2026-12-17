@@ -45,7 +45,6 @@ _COLOR_OPERADOR = "#FF3333"
 
 
 class GeomapSentinel:
-
     def __init__(self, sentinel: ApexSentinel) -> None:
         self._s = sentinel
         self._console = sentinel.console
@@ -57,8 +56,7 @@ class GeomapSentinel:
 
         if not _FOLIUM_OK:
             self._log.warning(
-                "folium no instalado — mapa visual desactivado. "
-                "Instala con: pip install folium",
+                "folium no instalado — mapa visual desactivado. Instala con: pip install folium",
                 "GeomapSentinel",
             )
 
@@ -149,11 +147,7 @@ class GeomapSentinel:
                 vendor,
                 _COLOR_CONOCIDO if vendor != "Desconocido" else _COLOR_DESCONOCIDO,
             )
-            popup_html = (
-                f"<b>MAC:</b> {mac}<br>"
-                f"<b>Vendor:</b> {vendor}<br>"
-                f"<b>RSSI:</b> {rssi} dBm"
-            )
+            popup_html = f"<b>MAC:</b> {mac}<br><b>Vendor:</b> {vendor}<br><b>RSSI:</b> {rssi} dBm"
             folium.CircleMarker(
                 location=[t_lat, t_lon],
                 radius=max(4, min(12, 90 + rssi)),  # más fuerte = más grande
@@ -225,5 +219,5 @@ class GeomapSentinel:
 
         self._console.print(tabla)
         self._console.print(
-            "[dim][!] Instala folium para mapa visual: " "pip install folium[/dim]"
+            "[dim][!] Instala folium para mapa visual: pip install folium[/dim]"
         )

@@ -34,7 +34,6 @@ _DESCRIPCION_POR_FUENTE: dict[str, str] = {
 
 @dataclass(frozen=True)
 class TimelineEvent:
-
     event_id: str
     timestamp: datetime
     source: str
@@ -85,7 +84,6 @@ class TimelineEvent:
 
 @dataclass(frozen=True)
 class TimesketchEvent:
-
     message: str
     datetime: str
     timestamp_desc: str
@@ -155,7 +153,6 @@ def evento_a_timesketch(evento: TimelineEvent) -> TimesketchEvent:
 
 
 class TimesketchExporter:
-
     def exportar(self, eventos: Iterable[TimelineEvent]) -> list[TimesketchEvent]:
         exportados: list[TimesketchEvent] = []
         errores = 0

@@ -1391,9 +1391,7 @@ class RFScanner:
                         task,
                         completed=elapsed,
                         description=(
-                            f"{freq_mhz:.3f} MHz  "
-                            f"{total_samples:,} samples  "
-                            f"{size_mb:.1f} MB"
+                            f"{freq_mhz:.3f} MHz  {total_samples:,} samples  {size_mb:.1f} MB"
                         ),
                     )
 

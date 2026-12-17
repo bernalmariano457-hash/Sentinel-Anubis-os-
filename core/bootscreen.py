@@ -265,7 +265,6 @@ class SnapshotSistema:
 
 
 class MonitorTelemetria:
-
     def __init__(self) -> None:
         self._cpu_previo: tuple[int, int] | None = None
 
@@ -610,7 +609,7 @@ def _cuadro_boot(
     estado_txt = f"[{color}]{simbolo} {etiqueta}[/{color}]"
     nombre_fmt = nombre_mod if compacto else f"{nombre_mod:<24}"
 
-    contenido = f"\n  {barra}\n\n" f"  [grey58]{nombre_fmt}[/grey58]  {estado_txt}\n"
+    contenido = f"\n  {barra}\n\n  [grey58]{nombre_fmt}[/grey58]  {estado_txt}\n"
     return Panel(
         contenido,
         title=_titulo_hud(compacto),

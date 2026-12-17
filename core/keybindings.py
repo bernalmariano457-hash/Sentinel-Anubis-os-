@@ -20,7 +20,6 @@ class BandPreset:
 
 @dataclass
 class KeyBindings:
-
     tune_right: list[str] = field(default_factory=lambda: ["RIGHT", "d"])
     tune_left: list[str] = field(default_factory=lambda: ["LEFT", "a"])
 

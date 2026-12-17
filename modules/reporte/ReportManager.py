@@ -7,7 +7,6 @@ from pathlib import Path
 
 
 class ReportManager:
-
     LIMITE_MB: float = 5.0
 
     def __init__(self, config=None):

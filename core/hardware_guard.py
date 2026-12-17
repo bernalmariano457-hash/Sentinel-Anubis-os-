@@ -8,7 +8,6 @@ logger = logging.getLogger(__name__)
 
 
 class HardwareGuard:
-
     MIN_DISK_FREE_MB = 100
     MAX_CPU_TEMP = 80
     MIN_BATTERY_PCT = 5

@@ -350,7 +350,6 @@ class TestEncryptedBackup:
 
 
 class TestKeyringErrors:
-
     def test_read_failure_surfaces_as_unavailable(self, monkeypatch) -> None:
         import keyring
 

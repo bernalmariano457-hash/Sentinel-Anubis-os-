@@ -47,7 +47,6 @@ _HEADERS_RELEVANTES: tuple[str, ...] = (
 
 
 class OSINTEngine:
-
     def __init__(self, sentinel: ApexSentinel) -> None:
         self._s = sentinel
         self._con = sentinel.console
@@ -58,7 +57,7 @@ class OSINTEngine:
 
     def analizar_ip(self, ip: str) -> dict[str, Any]:
         self._con.print(
-            f"\n[bold cyan]OSINT  →  IP:[/bold cyan] " f"[bold white]{ip}[/bold white]"
+            f"\n[bold cyan]OSINT  →  IP:[/bold cyan] [bold white]{ip}[/bold white]"
         )
         self._con.print(Rule(style="dim cyan"))
         datos: dict[str, Any] = {"objetivo": ip, "tipo": "ip"}
@@ -99,8 +98,7 @@ class OSINTEngine:
 
     def analizar_dominio(self, dominio: str) -> dict[str, Any]:
         self._con.print(
-            f"\n[bold cyan]OSINT  →  Dominio:[/bold cyan] "
-            f"[bold white]{dominio}[/bold white]"
+            f"\n[bold cyan]OSINT  →  Dominio:[/bold cyan] [bold white]{dominio}[/bold white]"
         )
         self._con.print(Rule(style="dim cyan"))
         datos: dict[str, Any] = {"objetivo": dominio, "tipo": "dominio"}
@@ -415,6 +413,4 @@ class OSINTEngine:
                 {"ruta": str(destino), "campos": list(datos.keys())},
             )
 
-        self._con.print(
-            f"\n[dim]Evidencia guardada → " f"[cyan]{destino}[/cyan][/dim]\n"
-        )
+        self._con.print(f"\n[dim]Evidencia guardada → [cyan]{destino}[/cyan][/dim]\n")

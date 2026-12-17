@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import json
 import string
 import tempfile
@@ -197,10 +198,8 @@ def test_register_evidence_nunca_lanza_excepcion_no_controlada(
                 details=details_dict,
             )
         except RuntimeError:
-
             return
         except FileNotFoundError:
-
             return
 
         assert isinstance(resultado, Path)
@@ -219,7 +218,7 @@ def test_register_evidence_artifact_type_vacio_o_raro(
         artefacto = Path(tmp) / "evidencia.bin"
         artefacto.write_bytes(b"x")
 
-        try:
+        with contextlib.suppress(RuntimeError, FileNotFoundError):
             register_evidence(
                 workspace=workspace,
                 operator_id="op-fuzz",
@@ -227,8 +226,6 @@ def test_register_evidence_artifact_type_vacio_o_raro(
                 artifact_type="",
                 details=details if isinstance(details, dict) else None,
             )
-        except (RuntimeError, FileNotFoundError):
-            pass
 
         permitido = (workspace / "data" / "evidence").resolve()
         custody_log = (workspace / "custody.log").resolve()
@@ -275,7 +272,6 @@ def test_read_artifact_manifest_json_valido_pero_mal_formado(
         try:
             texto = json.dumps(manifest, allow_nan=True)
         except (ValueError, TypeError):
-
             return
         (d / "manifest.json").write_text(texto, encoding="utf-8")
 
@@ -305,7 +301,6 @@ def test_unpack_rechaza_zip_slip(nombre_malicioso: str) -> None:
             try:
                 zf.writestr(nombre_malicioso, b"contenido-atacante")
             except (ValueError, UnicodeEncodeError):
-
                 return
 
         try:
@@ -333,7 +328,7 @@ def test_unpack_rechaza_bomba_de_compresion_por_ratio() -> None:
         with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             zf.writestr("artifacts/art-x/data.bin", carga_util)
 
-        with pytest.raises(SAEUnpackError, match="compression ratio|zip bomb"):
+        with pytest.raises(SAEUnpackError, match=r"compression ratio|zip bomb"):
             sae.unpack(zip_path, destino, max_total_bytes=10**12, max_ratio=100)
 
 
@@ -346,10 +341,9 @@ def test_unpack_rechaza_bomba_de_compresion_por_tamano_total() -> None:
 
         with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_STORED) as zf:
             for i in range(5):
-
                 zf.writestr(f"artifacts/art-{i}/data.bin", bytes(range(256)) * 20)
 
-        with pytest.raises(SAEUnpackError, match="exceeds|total|zip bomb"):
+        with pytest.raises(SAEUnpackError, match=r"exceeds|total|zip bomb"):
             sae.unpack(zip_path, destino, max_total_bytes=1000, max_ratio=10**9)
 
 
@@ -369,8 +363,7 @@ def test_unpack_rechaza_zip_corrupto(basura: bytes) -> None:
             pass
         except zipfile.BadZipFile:
             pytest.fail(
-                "zipfile.BadZipFile escapó de unpack() sin envolverse en "
-                "SAEUnpackError."
+                "zipfile.BadZipFile escapó de unpack() sin envolverse en SAEUnpackError."
             )
 
 

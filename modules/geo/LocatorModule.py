@@ -12,7 +12,6 @@ _DEPRECATION_MSG = (
 
 
 class LocatorModule:
-
     def __init__(self, sentinel):
         self._sentinel = sentinel
         warnings.warn(_DEPRECATION_MSG, DeprecationWarning, stacklevel=2)

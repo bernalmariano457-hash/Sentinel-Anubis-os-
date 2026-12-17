@@ -63,7 +63,6 @@ class _ActiveCapture:
 
 
 class NetworkSniffer:
-
     def __init__(
         self,
         *,

@@ -13,7 +13,6 @@ log = logging.getLogger("sentinel.rf.broker_backend")
 
 
 class BrokerBackend(SDRBackend):
-
     def __init__(
         self,
         freq_hz: float = 100_000_000.0,
@@ -50,9 +49,7 @@ class BrokerBackend(SDRBackend):
         self._sub = self._broker.subscribe("BrokerBackend", maxsize=6)
         self._iq_buffer: list[np.ndarray] = []
         self._iq_total = 0
-        self.hw_name = (
-            f"RTL-SDR(broker) sr={sample_rate/1e6:.3f} MHz " f"gain={gain} dB"
-        )
+        self.hw_name = f"RTL-SDR(broker) sr={sample_rate / 1e6:.3f} MHz gain={gain} dB"
         self._closed = False
         log.info("BrokerBackend attached: %s", self.hw_name)
 

@@ -238,8 +238,7 @@ class SOCManager:
         c = self._sentinel.console
         if not KernelFirewall.disponible():
             c.print(
-                "[orange3][!] nftables no está instalado "
-                "(sudo apt install nftables).[/orange3]"
+                "[orange3][!] nftables no está instalado (sudo apt install nftables).[/orange3]"
             )
             return
         fw = self._firewall()
@@ -277,8 +276,7 @@ class SOCManager:
             )
         c.print(tabla)
         c.print(
-            "[dim]Caducan solas. Quitar una: "
-            "[bold white]soc desbloquear <ip>[/bold white][/dim]"
+            "[dim]Caducan solas. Quitar una: [bold white]soc desbloquear <ip>[/bold white][/dim]"
         )
 
     def desbloquear(self, args: list[str]) -> None:
@@ -287,14 +285,12 @@ class SOCManager:
             return
         if not args:
             c.print(
-                "[orange3]Uso: soc desbloquear <ip>   |   "
-                "soc desbloquear --todo[/orange3]"
+                "[orange3]Uso: soc desbloquear <ip>   |   soc desbloquear --todo[/orange3]"
             )
             return
         if not KernelFirewall.disponible():
             c.print(
-                "[orange3][!] nftables no está instalado "
-                "(sudo apt install nftables).[/orange3]"
+                "[orange3][!] nftables no está instalado (sudo apt install nftables).[/orange3]"
             )
             return
         fw = self._firewall()
@@ -308,8 +304,7 @@ class SOCManager:
                 try:
                     resp = (
                         c.input(
-                            f"[bold orange3]¿Quitar los {n} bloqueos? (s/N): "
-                            f"[/bold orange3]"
+                            f"[bold orange3]¿Quitar los {n} bloqueos? (s/N): [/bold orange3]"
                         )
                         .strip()
                         .lower()

@@ -178,7 +178,6 @@ def _open_thread_local_connection(db_path: Path) -> sqlite3.Connection:
 
 
 class SignalDB:
-
     def __init__(self, cfg: StorageConfig) -> None:
         self._db_path: Path = cfg.db_path
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -419,7 +418,6 @@ def _build_sweep_csv_row(result: dict[str, Any]) -> dict[str, Any]:
 
 
 class CSVExporter:
-
     def __init__(self, cfg: StorageConfig) -> None:
         self._csv_path: Path = cfg.csv_path
         self._csv_path.mkdir(parents=True, exist_ok=True)
@@ -465,7 +463,6 @@ class CSVExporter:
 
 
 class SigMFWriter:
-
     def __init__(self, cfg: StorageConfig) -> None:
         self._iq_path: Path = cfg.iq_path
         self._iq_path.mkdir(parents=True, exist_ok=True)
@@ -483,7 +480,6 @@ class SigMFWriter:
 
 
 class SigMFRecording:
-
     def __init__(
         self,
         base_path: Path,

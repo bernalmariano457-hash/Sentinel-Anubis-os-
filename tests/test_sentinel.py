@@ -41,7 +41,6 @@ def tmp_dir(tmp_path):
 
 
 class TestValidador:
-
     def setup_method(self):
         from core.validators import Validador
 
@@ -128,7 +127,6 @@ class TestValidador:
 
 
 class TestGestorAuth:
-
     @pytest.fixture
     def auth(self, console, mock_log):
         from core.auth import GestorAuth
@@ -246,7 +244,6 @@ class TestGestorAuth:
 
 
 class TestLogSistema:
-
     @pytest.fixture
     def log(self, console, tmp_dir, monkeypatch):
         monkeypatch.chdir(tmp_dir)
@@ -311,7 +308,6 @@ class TestLogSistema:
 
 
 class TestColaTareas:
-
     @pytest.fixture
     def cola(self):
         from core.ColaTareas import ColaTareas
@@ -378,7 +374,6 @@ class TestColaTareas:
 
 
 class TestGestorProyectos:
-
     @pytest.fixture
     def gp(self, tmp_dir, monkeypatch):
         monkeypatch.chdir(tmp_dir)
@@ -483,7 +478,6 @@ class TestGestorProyectos:
 
 
 class TestPluginSystem:
-
     @pytest.fixture
     def sentinel_mock(self, console):
         s = MagicMock()
@@ -599,7 +593,6 @@ class PluginTest(PluginBase):
 
 
 class TestSecurityModule:
-
     @pytest.fixture
     def security(self, tmp_dir, monkeypatch):
         monkeypatch.chdir(tmp_dir)
@@ -797,7 +790,6 @@ def hardware_required(request):
 
 
 class TestRealHardware:
-
     def test_conectar_rtlsdr(self, hardware_required):
         from modules.rf.RFScanner import RFScanner
 

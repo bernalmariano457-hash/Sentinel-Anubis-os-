@@ -174,7 +174,6 @@ class SubprocesoRechazadoError(RuntimeError):
 
 
 class _ShutdownCoordinator:
-
     CALLBACK_TIMEOUT_SECONDS: float = 5.0
 
     def __init__(self, callback_timeout: float | None = None) -> None:
@@ -242,8 +241,7 @@ class _ShutdownCoordinator:
 
 
 class ApexSentinel:
-
-    VERSION = "2.4.0"
+    VERSION = "2.5.0"
     NOMBRE = "ApexSentinel"
 
     def __init__(self) -> None:
@@ -862,10 +860,8 @@ class ApexSentinel:
             except EOFError:
                 break
             except KeyboardInterrupt:
-
                 self.console.print(
-                    "\n[orange3][!] Ctrl+C recibido. Iniciando apagado "
-                    "coordinado.[/orange3]"
+                    "\n[orange3][!] Ctrl+C recibido. Iniciando apagado coordinado.[/orange3]"
                 )
                 break
             except Exception as loop_error:

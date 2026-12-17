@@ -59,7 +59,6 @@ class VaultAuthError(VaultError):
 
 @dataclass(frozen=True)
 class VaultMeta:
-
     schema_version: str
     salt_b64: str
     wrapped_dek_b64: str

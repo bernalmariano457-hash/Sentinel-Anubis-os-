@@ -37,7 +37,6 @@ def mock_log() -> MagicMock:
 
 
 class TestHashFunctions:
-
     def test_hash_bcrypt_devuelve_prefijo_correcto(self):
         from core.auth import _hash_bcrypt
 
@@ -74,7 +73,6 @@ class TestHashFunctions:
 
 
 class TestVerificar:
-
     def test_verifica_hash_bcrypt_correcto(self):
         from core.auth import _hash_bcrypt, _verificar
 
@@ -123,7 +121,6 @@ class TestVerificar:
 
 
 class TestEsLegacy:
-
     def test_sha256_plano_es_legacy(self):
         from core.auth import _es_legacy
 
@@ -144,7 +141,6 @@ class TestEsLegacy:
 
 
 class TestLockoutManager:
-
     @pytest.fixture(autouse=True)
     def _patch_paths(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         import core.auth as auth_mod
@@ -231,7 +227,6 @@ def _LockoutManager_new(auth_mod):
 
 
 class TestCredentialStore:
-
     @pytest.fixture(autouse=True)
     def _patch_paths(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         import core.auth as auth_mod
@@ -284,7 +279,6 @@ class TestCredentialStore:
 
 
 class TestGestorAuthCambiarPassword:
-
     @pytest.fixture(autouse=True)
     def _patch_paths(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         import core.auth as auth_mod
@@ -323,7 +317,6 @@ class TestGestorAuthCambiarPassword:
 
 
 class TestMigracionBcrypt:
-
     @pytest.fixture(autouse=True)
     def _patch_paths(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         import core.auth as auth_mod
@@ -360,7 +353,6 @@ class TestMigracionBcrypt:
 
 
 class TestSecurityModuleInit:
-
     @pytest.fixture(autouse=True)
     def _patch_paths(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         import core.Security as sec_mod
@@ -406,7 +398,6 @@ class TestSecurityModuleInit:
 
 
 class TestCifradoDatos:
-
     @pytest.fixture(autouse=True)
     def _patch_paths(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         import core.Security as sec_mod
@@ -444,7 +435,6 @@ class TestCifradoDatos:
 
 
 class TestCifradoArchivos:
-
     @pytest.fixture(autouse=True)
     def _patch_paths(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         import core.Security as sec_mod
@@ -496,7 +486,6 @@ class TestCifradoArchivos:
 
 
 class TestRotacionClave:
-
     @pytest.fixture(autouse=True)
     def _patch_paths(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         import core.Security as sec_mod
@@ -521,7 +510,6 @@ class TestRotacionClave:
         sm.rotar_clave()
 
         with pytest.raises(SecurityError):
-
             sm.descifrar_datos(token_antes)
 
     def test_rotacion_crea_backup(self, sm):
@@ -565,7 +553,6 @@ class TestRotacionClave:
 
 
 class TestVendorResolver:
-
     @pytest.fixture(autouse=True)
     def _limpiar_cache(self):
         from core.vendor_resolver import VendorResolver

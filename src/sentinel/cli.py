@@ -112,8 +112,7 @@ def print_report(report: SAEVerificationReport) -> None:
     status_text = "VALID" if report.valid else "INVALID"
     console.print(
         Panel(
-            f"[bold {status_color}]{status_text}[/bold {status_color}]\n"
-            f"{report.summary()}",
+            f"[bold {status_color}]{status_text}[/bold {status_color}]\n{report.summary()}",
             title=f".sae {report.package_id or '<unknown>'}",
         )
     )

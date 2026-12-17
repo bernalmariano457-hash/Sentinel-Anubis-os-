@@ -8,7 +8,6 @@ from core._base import _DomainBase
 
 
 class MobileCommands(_DomainBase):
-
     def mobile(self) -> None:
         s = self.s
         if not self._modulo_ok("mobile"):
