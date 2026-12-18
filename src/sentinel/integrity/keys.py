@@ -165,7 +165,6 @@ class OperatorIdentity:
         return Ed25519PublicKey.from_public_bytes(raw)
 
     def verify(self, data: bytes, signature: SignatureBundle) -> None:
-
         if signature.pubkey_fingerprint != self.pubkey_fingerprint:
             raise InvalidSignatureError(
                 f"signature fingerprint {signature.pubkey_fingerprint} "
@@ -224,7 +223,6 @@ class KeyManager:
         service: str = DEFAULT_SERVICE,
         rotated_from: str | None = None,
     ) -> KeyManager:
-
         if not display_name or not display_name.strip():
             raise ValueError("display_name must be non-empty")
 
@@ -381,7 +379,6 @@ class KeyManager:
         return cls(identity=identity, service=service, _private_key=private_key)
 
     def sign(self, data: bytes) -> SignatureBundle:
-
         if not isinstance(data, (bytes, bytearray, memoryview)):
             raise TypeError(f"sign() requires bytes-like, got {type(data).__name__}")
         raw_sig = self._private_key.sign(bytes(data))
@@ -392,7 +389,6 @@ class KeyManager:
         )
 
     def verify(self, data: bytes, signature: SignatureBundle) -> None:
-
         self.identity.verify(data, signature)
 
     def rotate(
@@ -400,7 +396,6 @@ class KeyManager:
         new_display_name: str | None = None,
         new_operator_id: str | None = None,
     ) -> KeyManager:
-
         return KeyManager.generate(
             display_name=new_display_name or self.identity.display_name,
             operator_id=new_operator_id,
@@ -409,7 +404,6 @@ class KeyManager:
         )
 
     def revoke(self) -> None:
-
         try:
             keyring.delete_password(self.service, _keyring_username(self.identity.operator_id))
         except keyring.errors.PasswordDeleteError as e:

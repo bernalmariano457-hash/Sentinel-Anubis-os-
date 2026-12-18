@@ -15,7 +15,6 @@ def _safe_register(
     artifact_type: str,
     details: dict[str, Any] | None = None,
 ) -> bool:
-
     try:
         path = Path(artifact_path)
         if not path.exists():
@@ -55,7 +54,6 @@ def firmar_archivos_radar(
     num_dispositivos: int,
     num_geoips: int = 0,
 ) -> tuple[bool, bool]:
-
     ok_json = _safe_register(
         sentinel,
         json_path,
@@ -85,7 +83,6 @@ def firmar_reporte_osint(
     tipo: str,
     campos: list[str] | None = None,
 ) -> bool:
-
     return _safe_register(
         sentinel,
         json_path,
@@ -106,7 +103,6 @@ def firmar_resultados_cve(
     critical_count: int = 0,
     high_count: int = 0,
 ) -> bool:
-
     return _safe_register(
         sentinel,
         temp_json_path,
@@ -126,7 +122,6 @@ def firmar_portscan(
     target_ip: str,
     open_ports: int,
 ) -> bool:
-
     return _safe_register(
         sentinel,
         temp_json_path,
@@ -145,7 +140,6 @@ def firmar_archivos_geo(
     num_points: int,
     has_gps: bool,
 ) -> tuple[bool, bool]:
-
     ok_kml = _safe_register(
         sentinel,
         kml_path,

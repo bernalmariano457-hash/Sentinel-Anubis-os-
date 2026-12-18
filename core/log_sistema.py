@@ -68,7 +68,6 @@ class LogSistema:
         base_dir: Path | None = None,
         session_id: str | None = None,
     ) -> None:
-
         self._base = (base_dir or Path(__file__).resolve().parent / "data").resolve()
         self._log_dir = self._base / "logs"
         self._log_dir.mkdir(parents=True, exist_ok=True)
@@ -279,7 +278,6 @@ class LogSistema:
         nivel: str | None = None,
         modulo: str | None = None,
     ) -> None:
-
         with self._lock:
             entradas = list(self._entradas)
 
@@ -387,7 +385,6 @@ class LogSistema:
                 self._entradas = self._entradas[-max_entradas:]
 
     def cerrar(self) -> None:
-
         if self._stop_event.is_set():
             return  # ya cerrado
         self._stop_event.set()

@@ -365,7 +365,6 @@ class _SDRAdapter:
         return frame.psd_dbm
 
     def close(self) -> None:
-
         try:
             self._sub.close()
         except Exception as exc:

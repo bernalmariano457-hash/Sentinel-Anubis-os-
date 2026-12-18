@@ -376,16 +376,15 @@ class TestSecurityModuleInit:
         assert sm._fernet is not None
 
     def test_reutiliza_clave_existente(self, mock_sentinel):
-
         from core.Security import SecurityModule
 
         sm1 = SecurityModule(mock_sentinel)
         token = sm1.cifrar_datos(b"dato de prueba")
 
         sm2 = SecurityModule(mock_sentinel)
-        assert sm2.descifrar_datos(token) == b"dato de prueba", (
-            "Debe cargar la misma clave del disco"
-        )
+        assert (
+            sm2.descifrar_datos(token) == b"dato de prueba"
+        ), "Debe cargar la misma clave del disco"
 
     def test_estado_refleja_clave_cargada(self, mock_sentinel):
         from core.Security import SecurityModule
@@ -599,7 +598,6 @@ class TestVendorResolver:
         assert VendorResolver.is_valid_mac("no-es-una-mac") is False
 
     def test_api_remota_falla_graciosamente(self):
-
         from core.vendor_resolver import VendorResolver
 
         with patch("requests.get", side_effect=Exception("timeout")):

@@ -3,6 +3,7 @@ set -e
 
 GREEN='\033[0;32m'
 CYAN='\033[0;36m'
+# shellcheck disable=SC2034
 RED='\033[0;31m'
 NC='\033[0m' 
 

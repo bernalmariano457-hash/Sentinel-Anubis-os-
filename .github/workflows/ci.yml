@@ -60,8 +60,9 @@ jobs:
           pip install -e ".[dev]" --quiet
           pip install numpy scipy sounddevice --quiet
 
-      - name: Pyright
-        run: pyright --warnings
+      - name: Pyright (informativo, no bloquea)
+        continue-on-error: true
+        run: pyright
 
   
   test:

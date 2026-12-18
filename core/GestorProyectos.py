@@ -279,7 +279,6 @@ class GestorProyectos:
         datos: dict | None = None,
         archivo: str = "",
     ) -> None:
-
         if not self.proyecto_activo:
             return
 

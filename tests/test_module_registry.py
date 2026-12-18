@@ -334,7 +334,6 @@ class TestCargarExtras:
     def test_evil_twin_se_asigna_si_flask_disponible(
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
-
         def iniciar_servidor(**kw: Any) -> None:
             pass
 
@@ -413,7 +412,6 @@ class TestEstadosYDisponible:
     def test_disponible_false_cuando_attr_establecido_explicitamente_a_none(
         self, registry: ModuleRegistry, sentinel: MagicMock
     ):
-
         sentinel.modulo_cargado_con_error = None
         assert registry.disponible("modulo_cargado_con_error") is False
 

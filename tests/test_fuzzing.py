@@ -60,7 +60,6 @@ NULL_AND_CONTROL_PAYLOADS = [
 
 @st.composite
 def malicious_strings(draw: st.DrawFn) -> str:
-
     return draw(
         st.one_of(
             st.sampled_from(PATH_TRAVERSAL_PAYLOADS),
@@ -86,7 +85,6 @@ def json_scalar() -> st.SearchStrategy[Any]:
 
 
 def json_value() -> st.SearchStrategy[Any]:
-
     return st.recursive(
         json_scalar(),
         lambda children: st.one_of(
@@ -98,7 +96,6 @@ def json_value() -> st.SearchStrategy[Any]:
 
 
 def malformed_manifest_dict() -> st.SearchStrategy[dict[str, Any]]:
-
     llaves_posibles = {
         "schema_version": st.one_of(st.just("1.0"), json_scalar(), json_value()),
         "artifact_id": st.one_of(malicious_strings(), json_scalar(), json_value()),
@@ -209,7 +206,6 @@ def test_register_evidence_nunca_lanza_excepcion_no_controlada(
 def test_register_evidence_artifact_type_vacio_o_raro(
     operador_fuzz: KeyManager, details: Any
 ) -> None:
-
     with tempfile.TemporaryDirectory() as tmp:
         workspace = Path(tmp) / "ws"
         workspace.mkdir()
@@ -264,7 +260,6 @@ def test_read_artifact_manifest_bytes_arbitrarios(contenido: bytes | str) -> Non
 def test_read_artifact_manifest_json_valido_pero_mal_formado(
     manifest: dict[str, Any],
 ) -> None:
-
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         try:
@@ -289,7 +284,6 @@ def test_read_artifact_manifest_json_valido_pero_mal_formado(
 @FUZZ_SETTINGS_IO
 @given(nombre_malicioso=malicious_zip_member_name())
 def test_unpack_rechaza_zip_slip(nombre_malicioso: str) -> None:
-
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         zip_path = base / "paquete.sae"
@@ -310,13 +304,12 @@ def test_unpack_rechaza_zip_slip(nombre_malicioso: str) -> None:
 
         for ruta in base.rglob("*"):
             if ruta.is_file() and ruta != zip_path:
-                assert str(ruta.resolve()).startswith(str(destino.resolve())), (
-                    f"¡Zip Slip real! Se escribió fuera del destino: {ruta}"
-                )
+                assert str(ruta.resolve()).startswith(
+                    str(destino.resolve())
+                ), f"¡Zip Slip real! Se escribió fuera del destino: {ruta}"
 
 
 def test_unpack_rechaza_bomba_de_compresion_por_ratio() -> None:
-
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         zip_path = base / "bomba.sae"
@@ -331,7 +324,6 @@ def test_unpack_rechaza_bomba_de_compresion_por_ratio() -> None:
 
 
 def test_unpack_rechaza_bomba_de_compresion_por_tamano_total() -> None:
-
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         zip_path = base / "bomba_total.sae"
@@ -348,7 +340,6 @@ def test_unpack_rechaza_bomba_de_compresion_por_tamano_total() -> None:
 @FUZZ_SETTINGS_IO
 @given(basura=st.binary(min_size=0, max_size=2000))
 def test_unpack_rechaza_zip_corrupto(basura: bytes) -> None:
-
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         falso_zip = base / "corrupto.sae"
@@ -376,7 +367,6 @@ def _construir_sae_con_manifiesto(
 @FUZZ_SETTINGS
 @given(manifest_dict=malformed_manifest_dict())
 def test_verify_manifest_json_valido_pero_arbitrario(manifest_dict: dict[str, Any]) -> None:
-
     with tempfile.TemporaryDirectory() as tmp:
         zip_path = Path(tmp) / "paquete.sae"
         try:
@@ -400,7 +390,6 @@ def test_verify_manifest_json_valido_pero_arbitrario(manifest_dict: dict[str, An
 @FUZZ_SETTINGS
 @given(basura=st.one_of(st.binary(max_size=2000), st.text(max_size=2000)))
 def test_verify_manifest_no_es_json(basura: bytes | str) -> None:
-
     with tempfile.TemporaryDirectory() as tmp:
         zip_path = Path(tmp) / "paquete.sae"
         datos = (
@@ -420,7 +409,6 @@ def test_verify_manifest_no_es_json(basura: bytes | str) -> None:
 @FUZZ_SETTINGS
 @given(entradas=st.lists(json_value(), max_size=6))
 def test_verify_lista_de_artefactos_arbitraria(entradas: list[Any]) -> None:
-
     manifest_dict = {
         "schema_version": sae.PACKAGE_SCHEMA_VERSION,
         "package_id": "pkg-fuzz",

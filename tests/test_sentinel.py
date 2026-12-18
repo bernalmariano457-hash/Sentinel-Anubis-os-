@@ -194,7 +194,6 @@ class TestGestorAuth:
 
     @staticmethod
     def _aislar_archivos_credenciales(tmp_path: Path, monkeypatch) -> None:
-
         monkeypatch.setattr("core.auth._CREDS_FILE", tmp_path / ".credentials")
         monkeypatch.setattr("core.auth._LOCKOUT_FILE", tmp_path / ".lockout")
         monkeypatch.setenv("SENTINEL_AUTH_MODE", "interactive")
@@ -719,7 +718,6 @@ class TestRFModuleIntegrado:
         assert isinstance(rf, RFModuleIntegrado)
 
     def test_identificar_banda_fm(self, rf):
-
         from modules.rf.bands import identify_band
 
         banda = identify_band(100.0)
@@ -733,7 +731,6 @@ class TestRFModuleIntegrado:
         assert banda is None
 
     def test_enriquecer_picos(self, rf):
-
         from modules.rf.bands import identify_band
 
         picos = [
@@ -755,11 +752,9 @@ class TestRFModuleIntegrado:
         rf.cerrar()
 
     def test_escanear_sin_hardware_no_lanza(self, rf):
-
         rf.escanear_frecuencia(433.92, duracion=1)
 
     def test_barrido_sin_hardware_no_lanza(self, rf):
-
         rf.barrido_espectro(100.0, 100.4, 0.2)
 
     def test_db_consultar_sin_db_no_lanza(self, rf):

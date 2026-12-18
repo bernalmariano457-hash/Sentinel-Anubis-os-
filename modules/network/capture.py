@@ -141,7 +141,6 @@ class CapturePipeline:
         n_muestras: int = 524_288,
         gain_db: float | None = None,
     ) -> None:
-
         if self._running:
             log.warning("Pipeline ya en ejecución")
             return

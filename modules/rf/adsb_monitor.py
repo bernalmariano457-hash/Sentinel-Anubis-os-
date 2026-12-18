@@ -569,7 +569,6 @@ class AircraftMonitor:
             self._pipeline = None
 
     def _start_demo(self) -> None:
-
         self._log_info("Iniciando modo demo (datos simulados)")
         registry = FlightStateRegistry(self._rx_lat, self._rx_lon)
         pipeline = ADSBMonitorPipeline(registry, console=self._console)
@@ -617,7 +616,6 @@ class AircraftMonitor:
         )
 
     def cerrar(self) -> None:
-
         if self._pipeline is not None:
             try:
                 self._pipeline.stop()

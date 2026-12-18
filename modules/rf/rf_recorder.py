@@ -420,7 +420,6 @@ class RFRecorder:
         IQ_DIR.mkdir(parents=True, exist_ok=True)
 
     def record(self, cfg: RecordingConfig) -> Path | None:
-
         if not HardwareGuard.check_disk_space(IQ_DIR):
             self._console.print(
                 "[bold red][!] ABORTADO: Disco lleno (menos de 100MB libres).[/bold red]"

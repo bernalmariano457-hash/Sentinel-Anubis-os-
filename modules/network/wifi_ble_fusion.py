@@ -63,14 +63,12 @@ def rssi_a_distancia(
     min_dist_m: float = _MIN_DIST_M,
     max_dist_m: float = _MAX_DIST_M,
 ) -> float:
-
     if rssi >= tx_dbm:
         return min_dist_m
     return min(10 ** ((tx_dbm - rssi) / (10.0 * n)), max_dist_m)
 
 
 def peso_por_distancia(dist_m: float) -> float:
-
     return 1.0 / max(dist_m**2, 0.01)
 
 
@@ -155,7 +153,6 @@ class EstimacionPosicion:
 
 
 def _residual_rms(pos: tuple[float, float], referencias: list[tuple[float, float, float]]) -> float:
-
     x_est, y_est = pos
     num, den = 0.0, 0.0
     for xi, yi, di in referencias:
@@ -167,7 +164,6 @@ def _residual_rms(pos: tuple[float, float], referencias: list[tuple[float, float
 
 
 def _trilaterar(referencias: list[tuple[float, float, float]]) -> tuple[float, float, float] | None:
-
     if len(referencias) < 2:
         return None
 

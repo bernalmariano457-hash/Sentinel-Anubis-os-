@@ -28,7 +28,6 @@ def is_system_locked(workspace: Path) -> bool:
 
 
 def start_integrity_monitor(workspace: Path, operator_id: str, baseline_path: Path) -> None:
-
     def _monitor_loop() -> None:
         try:
             km = KeyManager.load(operator_id, operator_id)

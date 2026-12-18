@@ -695,7 +695,6 @@ def _screen(
 
 
 def setup_wizard(cfg: Config, scanner: WiFiScanner, console: Console) -> None:
-
     def ask(prompt: str, default: str) -> str:
         val = console.input(f"  [bright_cyan]{prompt}[/] [[bright_black]{default}[/]]: ").strip()
         return val if val else default

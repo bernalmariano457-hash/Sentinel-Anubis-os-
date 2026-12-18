@@ -13,7 +13,6 @@ _SHA256_HEX_LEN: Final[int] = 64
 
 
 def hash_stream(stream: BinaryIO, chunk_size: int = DEFAULT_CHUNK_SIZE) -> str:
-
     if chunk_size <= 0:
         raise ValueError(f"chunk_size must be positive, got {chunk_size}")
 
@@ -27,7 +26,6 @@ def hash_stream(stream: BinaryIO, chunk_size: int = DEFAULT_CHUNK_SIZE) -> str:
 
 
 def hash_file(path: Path | str, chunk_size: int = DEFAULT_CHUNK_SIZE) -> str:
-
     with open(path, "rb") as f:
         return hash_stream(f, chunk_size)
 
@@ -40,7 +38,6 @@ class HashWriter:
         self._hasher = hashlib.sha256()
 
     def write(self, data: bytes) -> int:
-
         if not isinstance(data, (bytes, bytearray, memoryview)):
             raise TypeError(f"HashWriter.write() requires bytes-like, got {type(data).__name__}")
         self._hasher.update(data)
@@ -85,7 +82,6 @@ class HashingFile:
 
 
 def canonical_json(obj: Any) -> bytes:
-
     return json.dumps(
         obj,
         sort_keys=True,
@@ -96,7 +92,6 @@ def canonical_json(obj: Any) -> bytes:
 
 
 def sha256_canonical(obj: Any) -> str:
-
     return hashlib.sha256(canonical_json(obj)).hexdigest()
 
 
@@ -105,7 +100,6 @@ def verify_file_hash(
     expected: str,
     chunk_size: int = DEFAULT_CHUNK_SIZE,
 ) -> bool:
-
     expected_norm = expected.strip().lower()
     if len(expected_norm) != _SHA256_HEX_LEN:
         raise ValueError(f"expected must be {_SHA256_HEX_LEN} hex chars, got {len(expected_norm)}")

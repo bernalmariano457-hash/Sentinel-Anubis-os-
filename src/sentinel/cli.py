@@ -339,7 +339,6 @@ def baseline_group() -> None:
 @click.option("--workspace", type=click.Path(file_okay=False, path_type=Path), required=True)
 @click.option("--operator-id", required=True, help="Operator signing the baseline.")
 def baseline_create(workspace: Path, operator_id: str) -> None:
-
     try:
         km = KeyManager.load(operator_id, operator_id)
         ts = SystemClock().now()

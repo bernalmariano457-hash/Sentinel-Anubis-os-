@@ -40,7 +40,6 @@ def test_archivo_prohibido_presente_falla(repo: Path, capsys: pytest.CaptureFixt
 
 
 def test_no_hace_falta_que_este_rastreado_por_git(repo: Path) -> None:
-
     (repo / "get-pip.py").write_text("x", encoding="utf-8")
     assert nr.main() == 1
 
@@ -87,5 +86,4 @@ def test_archivo_no_rastreado_por_git_no_se_escanea_por_contenido(repo: Path) ->
 
 
 def test_main_real_contra_el_repo_del_proyecto() -> None:
-
     assert nr.main() == 0

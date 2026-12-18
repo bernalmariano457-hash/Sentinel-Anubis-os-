@@ -211,7 +211,6 @@ class GeoLocalizador:
 
     @staticmethod
     def es_publica(ip: str) -> bool:
-
         try:
             addr = ipaddress.ip_address(ip)
             return not (
@@ -226,7 +225,6 @@ class GeoLocalizador:
             return False
 
     def obtener(self, ip: str) -> GeoIP | None:
-
         with self._lock:
             cached = self._cache.get(ip)
             if cached and not cached.expirado:

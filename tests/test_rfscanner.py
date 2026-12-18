@@ -84,7 +84,6 @@ class TestConfig:
         hw.validate()  # No debe lanzar
 
     def test_hardware_validation_invalid_gain(self):
-
         from modules.rf.rf_config import HardwareConfig
 
         hw = HardwareConfig(gain_db=200.0)
@@ -99,7 +98,6 @@ class TestConfig:
             hw.validate()
 
     def test_dsp_validation_bad_window(self):
-
         from modules.rf.rf_config import DspConfig
 
         dsp = DspConfig(window="rectangular_invalida")
@@ -169,7 +167,6 @@ class TestBands:
         assert any("FM" in n for n in nombres)
 
     def test_tactical_bands_not_empty(self):
-
         from modules.rf.bands import tactical_bands
 
         tac = tactical_bands()

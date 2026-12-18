@@ -44,7 +44,6 @@ class SchemaLoadError(SentinelSchemaError):
 
 @cache
 def load_schema(name: str) -> dict[str, Any]:
-
     if name not in _SCHEMA_FILES:
         raise SchemaNotFoundError(f"unknown schema {name!r}; registered: {sorted(_SCHEMA_FILES)}")
     path = _SCHEMAS_DIR / _SCHEMA_FILES[name]
@@ -74,7 +73,6 @@ def _get_validator(name: str) -> Draft202012Validator:
 
 
 def validate(instance: Any, schema_name: str) -> None:
-
     validator = _get_validator(schema_name)
     errors = sorted(validator.iter_errors(instance), key=lambda e: list(e.path))
     if errors:
@@ -82,7 +80,6 @@ def validate(instance: Any, schema_name: str) -> None:
 
 
 def is_valid(instance: Any, schema_name: str) -> bool:
-
     try:
         validate(instance, schema_name)
     except SchemaValidationError:

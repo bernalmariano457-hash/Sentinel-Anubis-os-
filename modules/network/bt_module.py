@@ -194,7 +194,6 @@ class BluetoothModule:
         )
 
     def _potencia_tx(self, nivel: int) -> None:
-
         nivel = max(0, min(7, nivel))
         result = self._btmgmt_cmd(["phy"])
         if result.returncode != 0:

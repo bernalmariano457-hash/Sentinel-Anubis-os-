@@ -246,7 +246,6 @@ class TestSystemClock:
             SystemClock(default_uncertainty_ms=-1)
 
     def test_flags_suspicious_year(self, monkeypatch: pytest.MonkeyPatch) -> None:
-
         import sentinel.integrity.timestamp as ts_mod
 
         real_datetime = ts_mod.datetime

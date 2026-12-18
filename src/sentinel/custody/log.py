@@ -70,7 +70,6 @@ def build_entry(
     details: dict[str, Any] | None = None,
     entry_id: str | None = None,
 ) -> dict[str, Any]:
-
     if seq < 0:
         raise ValueError(f"seq must be >= 0, got {seq}")
     if not isinstance(prev_hash, str):
@@ -103,7 +102,6 @@ def finalize_entry(
     operator: KeyManager,
     payload: dict[str, Any],
 ) -> dict[str, Any]:
-
     if "entry_hash" in payload or "signature" in payload:
         raise ValueError(
             "payload must not contain entry_hash or signature; "
@@ -193,7 +191,6 @@ class CustodyLog:
         return self.path.exists()
 
     def _open_for_append(self) -> Any:
-
         self.path.parent.mkdir(parents=True, exist_ok=True)
         return open(self.path, "a+", encoding="utf-8", newline="\n")
 
@@ -247,7 +244,6 @@ class CustodyLog:
         return hash_val
 
     def read_all(self) -> list[dict[str, Any]]:
-
         if not self.exists():
             return []
         with self._open_for_read() as fh:
@@ -266,7 +262,6 @@ class CustodyLog:
         package_id: str | None = None,
         details: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-
         if timestamp is None:
             from sentinel.integrity.timestamp import SystemClock
 
@@ -318,7 +313,6 @@ class CustodyLog:
         self,
         operators: dict[str, OperatorIdentity] | None = None,
     ) -> ChainVerificationReport:
-
         if not self.exists():
             return ChainVerificationReport(
                 total_lines=0,
@@ -457,7 +451,6 @@ class CustodyLog:
         )
 
     def iter_entries(self) -> Iterator[dict[str, Any]]:
-
         if not self.exists():
             return
         try:

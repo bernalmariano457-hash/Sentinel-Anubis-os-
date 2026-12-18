@@ -207,7 +207,6 @@ class ModuleRegistry:
             return False
 
     def _cargar_extras(self) -> None:
-
         try:
             from modules.network.EvilTwinServer import iniciar_servidor
 

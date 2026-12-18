@@ -36,7 +36,6 @@ class AsyncRuntime:
         return self._errores.get(nombre)
 
     def iniciar(self) -> None:
-
         with self._lock:
             if self._thread is not None and self._thread.is_alive():
                 return
@@ -61,7 +60,6 @@ class AsyncRuntime:
             loop.close()
 
     def ejecutar_ahora(self, coro: Coroutine[Any, Any, Any], timeout: float = 15.0) -> Any:
-
         if self._loop is None:
             raise RuntimeError(f"{self._nombre}: el loop todavía no está listo.")
         futuro = asyncio.run_coroutine_threadsafe(coro, self._loop)
@@ -72,7 +70,6 @@ class AsyncRuntime:
         nombre: str,
         coro_factory: Callable[[], Coroutine[Any, Any, Any]],
     ) -> None:
-
         if self._loop is None:
             raise RuntimeError(f"{self._nombre}: el loop todavía no está listo.")
         if self.tarea_activa(nombre):

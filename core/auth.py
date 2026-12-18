@@ -193,7 +193,6 @@ class GestorAuth:
         return self._creds.leer()
 
     def _modo_auth(self) -> str:
-
         modo = os.getenv("SENTINEL_AUTH_MODE", "").strip().lower()
         if modo in ("interactive", "systemd", "disabled"):
             return modo

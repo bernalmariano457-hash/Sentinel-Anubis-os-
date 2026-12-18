@@ -209,7 +209,6 @@ class SyncPLL:
         return env_out, ph_out
 
     def find_line_starts(self, audio: np.ndarray) -> list[int]:
-
         if _SCIPY_OK:
             env = _am_envelope(audio, self.audio_rate)
         else:

@@ -136,7 +136,6 @@ def utc_now_iso() -> str:
 
 
 def _validate_iso_utc(s: str) -> datetime:
-
     if not isinstance(s, str) or not s:
         raise InvalidTimestampError(f"timestamp must be a non-empty string, got {s!r}")
     try:
@@ -318,7 +317,6 @@ class TimeResolver:
         return tuple(p.name for p in self._providers)
 
     def now(self, *, require_source: TimeSource | None = None) -> Timestamp:
-
         last_error: Exception | None = None
         for provider in self._providers:
             try:

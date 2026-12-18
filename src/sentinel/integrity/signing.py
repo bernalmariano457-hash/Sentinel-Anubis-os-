@@ -41,7 +41,6 @@ def sign_bytes(
     data: bytes,
     domain: bytes = DOMAIN_BYTES,
 ) -> SignatureBundle:
-
     if not isinstance(domain, bytes) or not domain:
         raise TypeError("domain must be a non-empty bytes object")
     if not isinstance(data, (bytes, bytearray, memoryview)):
@@ -55,7 +54,6 @@ def verify_bytes(
     bundle: SignatureBundle,
     domain: bytes = DOMAIN_BYTES,
 ) -> None:
-
     if not isinstance(domain, bytes) or not domain:
         raise TypeError("domain must be a non-empty bytes object")
     if not isinstance(data, (bytes, bytearray, memoryview)):
@@ -64,7 +62,6 @@ def verify_bytes(
 
 
 def sign_file(km: KeyManager, path: Path | str) -> SignatureBundle:
-
     digest = hash_file(path)
     return km.sign(DOMAIN_FILE + digest.encode("ascii"))
 
@@ -74,7 +71,6 @@ def verify_file(
     path: Path | str,
     bundle: SignatureBundle,
 ) -> None:
-
     digest = hash_file(path)
     identity.verify(DOMAIN_FILE + digest.encode("ascii"), bundle)
 
@@ -84,7 +80,6 @@ def sign_entity(
     entity: dict[str, Any],
     domain: bytes,
 ) -> SignatureBundle:
-
     if not isinstance(entity, dict):
         raise TypeError(f"entity must be a dict, got {type(entity).__name__}")
     return km.sign(domain + canonical_json(entity))
@@ -96,7 +91,6 @@ def verify_entity(
     bundle: SignatureBundle,
     domain: bytes,
 ) -> None:
-
     if not isinstance(entity, dict):
         raise TypeError(f"entity must be a dict, got {type(entity).__name__}")
     identity.verify(domain + canonical_json(entity), bundle)
@@ -110,7 +104,6 @@ def sign_artifact_manifest(
     km: KeyManager,
     manifest: dict[str, Any],
 ) -> SignatureBundle:
-
     _require_fields(manifest, ("schema_version", "artifact_id"))
     return km.sign(DOMAIN_MANIFEST_ARTIFACT + canonical_json(_strip(manifest, _MANIFEST_EXCLUDED)))
 
@@ -131,7 +124,6 @@ def sign_package_manifest(
     km: KeyManager,
     manifest: dict[str, Any],
 ) -> SignatureBundle:
-
     _require_fields(manifest, ("schema_version", "package_id"))
     return km.sign(DOMAIN_MANIFEST_PACKAGE + canonical_json(_strip(manifest, _MANIFEST_EXCLUDED)))
 
@@ -141,7 +133,6 @@ def verify_package_manifest(
     manifest: dict[str, Any],
     bundle: SignatureBundle,
 ) -> None:
-
     _require_fields(manifest, ("schema_version", "package_id"))
     identity.verify(
         DOMAIN_MANIFEST_PACKAGE + canonical_json(_strip(manifest, _MANIFEST_EXCLUDED)),
@@ -153,7 +144,6 @@ def sign_custody_entry(
     km: KeyManager,
     entry: dict[str, Any],
 ) -> SignatureBundle:
-
     _require_fields(entry, ("schema_version", "entry_id", "seq"))
     return km.sign(DOMAIN_CUSTODY_ENTRY + canonical_json(_strip(entry, _CUSTODY_EXCLUDED)))
 
@@ -163,7 +153,6 @@ def verify_custody_entry(
     entry: dict[str, Any],
     bundle: SignatureBundle,
 ) -> None:
-
     _require_fields(entry, ("schema_version", "entry_id", "seq"))
     identity.verify(
         DOMAIN_CUSTODY_ENTRY + canonical_json(_strip(entry, _CUSTODY_EXCLUDED)),
@@ -172,7 +161,6 @@ def verify_custody_entry(
 
 
 def write_signature(path: Path | str, bundle: SignatureBundle) -> None:
-
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(
@@ -182,7 +170,6 @@ def write_signature(path: Path | str, bundle: SignatureBundle) -> None:
 
 
 def read_signature(path: Path | str) -> SignatureBundle:
-
     p = Path(path)
     try:
         raw = p.read_text(encoding="utf-8")
@@ -203,7 +190,6 @@ def sign_file_with_sidecar(
     path: Path | str,
     sig_path: Path | str | None = None,
 ) -> Path:
-
     bundle = sign_file(km, path)
     target = Path(sig_path) if sig_path is not None else Path(str(path) + ".sig")
     write_signature(target, bundle)
@@ -215,7 +201,6 @@ def verify_file_with_sidecar(
     path: Path | str,
     sig_path: Path | str | None = None,
 ) -> None:
-
     bundle = read_signature(Path(sig_path) if sig_path is not None else Path(str(path) + ".sig"))
     verify_file(identity, path, bundle)
 

@@ -17,7 +17,6 @@ class PowerManager:
     TEMP_HISTERESIS = 5.0
 
     def __init__(self, sentinel: Any) -> None:
-
         self._sentinel = sentinel
         self._log = getattr(sentinel, "log", None)
         self._console = getattr(sentinel, "console", None)

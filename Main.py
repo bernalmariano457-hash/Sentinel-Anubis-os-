@@ -721,7 +721,6 @@ class ApexSentinel:
         return True
 
     def _despachar(self, entrada: str) -> bool:
-
         if is_system_locked(self.workspace):
             self.console.print(
                 "[bold red]⚠️ SISTEMA BLOQUEADO POR COMPROMISO DE INTEGRIDAD ⚠️[/bold red]"

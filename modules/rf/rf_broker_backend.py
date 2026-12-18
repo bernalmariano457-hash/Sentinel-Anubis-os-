@@ -68,7 +68,6 @@ class BrokerBackend(SDRBackend):
         self._broker.set_gain("auto" if str(gain).lower() == "auto" else float(gain))
 
     def read_raw(self, n_samples: int) -> np.ndarray | None:
-
         if self._closed:
             return None
 
@@ -96,7 +95,6 @@ class BrokerBackend(SDRBackend):
         return out
 
     def close(self) -> None:
-
         if self._closed:
             return
         self._closed = True

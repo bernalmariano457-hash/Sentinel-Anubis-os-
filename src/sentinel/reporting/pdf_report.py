@@ -10,7 +10,6 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 
 def generate_pdf_report(json_report_path: Path | str, output_pdf_path: Path | str) -> Path:
-
     json_path = Path(json_report_path)
     pdf_path = Path(output_pdf_path)
 

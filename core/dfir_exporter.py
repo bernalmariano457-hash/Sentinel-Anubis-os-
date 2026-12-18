@@ -48,7 +48,6 @@ class TimelineEvent:
 
     @classmethod
     def desde_esquema(cls, datos: dict[str, Any]) -> TimelineEvent:
-
         try:
             marca = datos["timestamp"]
             ts = (
@@ -116,7 +115,6 @@ def _a_microsegundos_epoch(momento: datetime) -> int:
 
 
 def evento_a_timesketch(evento: TimelineEvent) -> TimesketchEvent:
-
     if not evento.description or not evento.description.strip():
         raise TimelineValidationError(
             f"El evento {evento.event_id} no tiene `description`; "
@@ -171,7 +169,6 @@ class TimesketchExporter:
         return exportados
 
     def exportar_a_jsonl(self, eventos: Iterable[TimelineEvent], ruta: str | Path) -> int:
-
         destino = Path(ruta)
         exportados = self.exportar(eventos)
         try:

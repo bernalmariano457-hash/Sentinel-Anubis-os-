@@ -200,7 +200,6 @@ def pack(
     report_path: Path | str | None = None,
     compress: bool = False,
 ) -> dict[str, Any]:
-
     if not artifact_dirs:
         raise SAEPackError("at least one artifact is required")
     if not operation_id:
@@ -317,7 +316,6 @@ def verify(
     operators: dict[str, OperatorIdentity] | None = None,
     verify_custody_chain: bool = True,
 ) -> SAEVerificationReport:
-
     path = Path(package_path)
     if not path.is_file():
         raise SAEVerifyError(f"package not found: {path}")
@@ -758,7 +756,6 @@ def unpack(
     max_total_bytes: int = DEFAULT_MAX_TOTAL_BYTES,
     max_ratio: int = DEFAULT_MAX_ZIP_RATIO,
 ) -> Path:
-
     src = Path(package_path)
     if not src.is_file():
         raise SAEUnpackError(f"package not found: {src}")

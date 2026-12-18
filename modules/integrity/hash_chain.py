@@ -173,7 +173,6 @@ class HashChainLogger:
         *,
         metadata: dict[str, Any] | None = None,
     ) -> ChainBlock:
-
         path = Path(file_path)
         with self._lock:
             file_hash = self.compute_file_hash(path, algorithm=self._hash_algorithm)
@@ -227,7 +226,6 @@ class HashChainLogger:
             ) from exc
 
     def verify_chain(self, *, check_evidence_files: bool = True) -> VerificationResult:
-
         failures: list[dict[str, Any]] = []
         first_failure_index: int | None = None
 

@@ -226,12 +226,10 @@ class NetworkSniffer:
             logger.exception("Error procesando un paquete capturado.")
 
     def _rotation_watchdog_loop(self) -> None:
-
         while not self._stop_event.wait(timeout=1.0):
             self._rotate_if_needed()
 
     def start(self) -> None:
-
         if self._running:
             logger.warning("NetworkSniffer ya se encuentra en ejecución.")
             return

@@ -67,7 +67,6 @@ class Lockdown:
         reason: str = "manual",
         details: dict[str, Any] | None = None,
     ) -> StateRecord:
-
         if not vault.is_setup(self.workspace):
             raise LockdownError("vault is not set up")
         if self.is_locked():

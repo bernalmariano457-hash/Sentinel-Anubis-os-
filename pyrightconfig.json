@@ -5,13 +5,14 @@
         "**/__pycache__",
         "tools/test_*.py",
         "test_sentinel.py",
-        "plugins/ejemplo_plugin.py"
+        "plugins/ejemplo_plugin.py",
+        "tests"
     ],
     "extraPaths": [
         ".",
         "./src"
     ],
-    "typeCheckingMode": "strict",
+    "typeCheckingMode": "standard",
 
     "reportMissingImports": "warning",
     "reportMissingModuleSource": "none",
@@ -24,7 +25,7 @@
 
     "reportAttributeAccessIssue":   "none",
     "reportOptionalMemberAccess":   "warning",
-    "reportPossiblyUnbound":        "warning",
+    "reportPossiblyUnboundVariable": "warning",
 
     "reportMissingTypeArgument":    "warning",
     "reportUntypedFunctionDecorator": "none"

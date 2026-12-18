@@ -44,7 +44,6 @@ class Session:
         )
 
     def _construir_tabla(self) -> dict[str, Any]:
-
         s = self._s
         c = s._cmd
 
