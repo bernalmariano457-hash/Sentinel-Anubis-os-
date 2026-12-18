@@ -24,9 +24,7 @@ class MobileCommands(_DomainBase):
             try:
                 s._run(["adb", "shell", "screencap", "-p", "/sdcard/s.png"], timeout=15)
                 s._run(["adb", "pull", "/sdcard/s.png", f"{path}/s.png"], timeout=15)
-                self.console.print(
-                    f"[green][+] Captura guardada en {path}/s.png[/green]"
-                )
+                self.console.print(f"[green][+] Captura guardada en {path}/s.png[/green]")
                 s.log.success(f"Screenshot guardado en {path}/s.png", "MobileSentinel")
             except subprocess.TimeoutExpired:
                 self.console.print("[red][!] ADB timeout. Verifica conexión.[/red]")
@@ -55,9 +53,7 @@ class MobileCommands(_DomainBase):
                 return
             extractor = s._db_extractor_cls()
             s.animar_barra(
-                "EXTRAYENDO DB Y LLAVE..."
-                if opt == "1"
-                else "EXTRAYENDO HISTORIAL CHROME..."
+                "EXTRAYENDO DB Y LLAVE..." if opt == "1" else "EXTRAYENDO HISTORIAL CHROME..."
             )
             if opt == "1":
                 extractor.extraer_whatsapp(path)
@@ -163,22 +159,16 @@ class MobileCommands(_DomainBase):
             keywords = kw_raw.split()
             mensajes, _ = s.reader.leer_whatsapp_mensajes(db)
             encontrados = s.reader.buscar_palabras_clave(mensajes, keywords)
-            self.console.print(
-                f"[yellow]{len(encontrados)} mensajes con: {keywords}[/yellow]"
-            )
+            self.console.print(f"[yellow]{len(encontrados)} mensajes con: {keywords}[/yellow]")
             for m in encontrados:
-                self.console.print(
-                    f"  [{m.fecha_iso}] [bold]{m.contacto}[/bold]: {m.texto}"
-                )
+                self.console.print(f"  [{m.fecha_iso}] [bold]{m.contacto}[/bold]: {m.texto}")
         elif opcion == "9":
             db = _db("whatsapp_decrypted.db")
             out_html = Path(ruta_base) / "reporte_forense.html"
             mensajes, resumen = s.reader.leer_whatsapp_mensajes(db)
             llamadas = s.reader.leer_llamadas_android(db)
             eliminados = s.reader.leer_mensajes_eliminados(db)
-            frecuencia = (
-                s.reader.analizar_frecuencia_contactos(mensajes) if mensajes else None
-            )
+            frecuencia = s.reader.analizar_frecuencia_contactos(mensajes) if mensajes else None
             timeline = s.reader.analizar_timeline_horas(mensajes) if mensajes else None
             s.reader.exportar_html(
                 out_html,

@@ -65,9 +65,7 @@ class ChainBlock:
                 metadata=dict(data.get("metadata") or {}),
             )
         except (KeyError, TypeError, ValueError) as exc:
-            raise ChainTamperedError(
-                f"Bloque con estructura inválida o corrupta: {exc}"
-            ) from exc
+            raise ChainTamperedError(f"Bloque con estructura inválida o corrupta: {exc}") from exc
 
 
 @dataclass
@@ -109,18 +107,14 @@ class HashChainLogger:
         try:
             with self._chain_file.open("w", encoding="utf-8") as fh:
                 json.dump([], fh)
-            logger.info(
-                "Archivo de cadena de auditoría inicializado en '%s'.", self._chain_file
-            )
+            logger.info("Archivo de cadena de auditoría inicializado en '%s'.", self._chain_file)
         except OSError as exc:
             raise ChainFileError(
                 f"No fue posible inicializar el archivo de cadena '{self._chain_file}': {exc}"
             ) from exc
 
     @staticmethod
-    def compute_file_hash(
-        file_path: str | os.PathLike[str], *, algorithm: str = "sha256"
-    ) -> str:
+    def compute_file_hash(file_path: str | os.PathLike[str], *, algorithm: str = "sha256") -> str:
         path = Path(file_path)
         if not path.is_file():
             raise FileNotFoundError(f"El archivo de evidencia no existe: '{path}'.")
@@ -138,9 +132,7 @@ class HashChainLogger:
             ) from exc
         return hasher.hexdigest()
 
-    def _compute_block_hash(
-        self, previous_hash: str, file_hash: str, timestamp: str
-    ) -> str:
+    def _compute_block_hash(self, previous_hash: str, file_hash: str, timestamp: str) -> str:
         payload = f"{previous_hash}{file_hash}{timestamp}".encode()
         return hashlib.new(self._hash_algorithm, payload).hexdigest()
 
@@ -187,9 +179,7 @@ class HashChainLogger:
             file_hash = self.compute_file_hash(path, algorithm=self._hash_algorithm)
             file_size = path.stat().st_size
             last_block = self.get_last_block()
-            previous_hash = (
-                last_block.block_hash if last_block is not None else GENESIS_HASH
-            )
+            previous_hash = last_block.block_hash if last_block is not None else GENESIS_HASH
             next_index = (last_block.index + 1) if last_block is not None else 0
             timestamp = datetime.now(UTC).isoformat()
             block_hash = self._compute_block_hash(previous_hash, file_hash, timestamp)
@@ -306,9 +296,7 @@ class HashChainLogger:
                             if status == BlockStatus.VALID:
                                 status = BlockStatus.EVIDENCE_TAMPERED
                     except ChainFileError as exc:
-                        reasons.append(
-                            f"No fue posible leer el archivo de evidencia: {exc}"
-                        )
+                        reasons.append(f"No fue posible leer el archivo de evidencia: {exc}")
                         if status == BlockStatus.VALID:
                             status = BlockStatus.EVIDENCE_MISSING
 

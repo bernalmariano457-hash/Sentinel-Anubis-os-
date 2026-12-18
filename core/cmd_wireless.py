@@ -14,9 +14,7 @@ class WirelessCommands(_DomainBase):
         self.console.print("\n[1] Beacon Spam  [2] Deauth Attack")
         opt = self.console.input("[bold cyan] > [/bold cyan]").strip()
         if opt == "1":
-            prefijo = self.console.input(
-                "[bold cyan]Prefijo SSID: [/bold cyan]"
-            ).strip()
+            prefijo = self.console.input("[bold cyan]Prefijo SSID: [/bold cyan]").strip()
             s.bt.beacon_spam(prefijo)
         elif opt == "2":
             mac_vic = Validador.pedir(
@@ -25,9 +23,7 @@ class WirelessCommands(_DomainBase):
                 Validador.es_mac,
                 "MAC inválida. Ej: AA:BB:CC:DD:EE:FF",
             )
-            mac_ap = Validador.pedir(
-                self.console, "MAC AP", Validador.es_mac, "MAC inválida."
-            )
+            mac_ap = Validador.pedir(self.console, "MAC AP", Validador.es_mac, "MAC inválida.")
             if mac_vic and mac_ap:
                 s.bt.deauth(mac_vic, mac_ap)
 

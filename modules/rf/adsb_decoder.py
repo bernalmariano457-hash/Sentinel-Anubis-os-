@@ -20,9 +20,7 @@ SHORT_FRAME_BITS: Final[int] = 56
 LONG_FRAME_BITS: Final[int] = 112
 LONG_FRAME_DF_MASK: Final[int] = 0x10
 
-SUPPORTED_DOWNLINK_FORMATS: Final[frozenset[int]] = frozenset(
-    {0, 4, 5, 11, 16, 17, 18, 20, 21}
-)
+SUPPORTED_DOWNLINK_FORMATS: Final[frozenset[int]] = frozenset({0, 4, 5, 11, 16, 17, 18, 20, 21})
 EXTENDED_SQUITTER_DOWNLINK_FORMATS: Final[frozenset[int]] = frozenset({17, 18})
 
 CPR_MAX_AGE_S: Final[float] = 10.0
@@ -52,9 +50,7 @@ ICAO_COUNTRY_BANDS: Final[tuple[tuple[int, int, str], ...]] = (
     (0xE00000, 0xE3FFFF, "AR"),
 )
 
-AIS_CHARSET: Final[str] = (
-    "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_ !\"#$%&'()*+,-./0123456789:;<=>?"
-)
+AIS_CHARSET: Final[str] = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_ !\"#$%&'()*+,-./0123456789:;<=>?"
 
 _CRC24_POLY: Final[int] = 0xFFF409
 
@@ -175,11 +171,7 @@ def decode_ac13_altitude_ft(ac13_field: int) -> float | None:
     if ac13_field & 0x0040:
         return None
     if ac13_field & 0x0010:
-        n = (
-            ((ac13_field & 0x1F80) >> 2)
-            | ((ac13_field & 0x0020) >> 1)
-            | (ac13_field & 0x000F)
-        )
+        n = ((ac13_field & 0x1F80) >> 2) | ((ac13_field & 0x0020) >> 1) | (ac13_field & 0x000F)
         return float(n * 25 - 1000)
     return None
 
@@ -251,9 +243,7 @@ def decode_velocity(raw_frame: bytes, subtype: int) -> VelocityInfo:
         if airspeed_raw:
             info.groundspeed_kt = float((airspeed_raw - 1) * unit_scale)
         if raw_frame[5] & 0x04:
-            info.track_deg = (
-                (((raw_frame[5] & 0x03) << 8) | raw_frame[6]) * 45.0 / 128.0
-            )
+            info.track_deg = (((raw_frame[5] & 0x03) << 8) | raw_frame[6]) * 45.0 / 128.0
     return info
 
 
@@ -412,9 +402,7 @@ def _cluster_peak_positions(
 def _demodulate_symbols(
     payload_amplitude: np.ndarray, n_bits: int, samples_per_us: int
 ) -> np.ndarray:
-    symbols = payload_amplitude[: n_bits * samples_per_us].reshape(
-        n_bits, samples_per_us
-    )
+    symbols = payload_amplitude[: n_bits * samples_per_us].reshape(n_bits, samples_per_us)
     half = samples_per_us // 2
     early = symbols[:, :half].mean(axis=1)
     late = symbols[:, half:].mean(axis=1)
@@ -471,11 +459,7 @@ def demodulate_iq_to_mode_s_frames(
             i += 1
             continue
 
-        frame_bits = (
-            LONG_FRAME_BITS
-            if downlink_format & LONG_FRAME_DF_MASK
-            else SHORT_FRAME_BITS
-        )
+        frame_bits = LONG_FRAME_BITS if downlink_format & LONG_FRAME_DF_MASK else SHORT_FRAME_BITS
         frame_needed = frame_bits * samples_per_us
         if header_offset + frame_needed > amplitude.size:
             break
@@ -488,8 +472,7 @@ def demodulate_iq_to_mode_s_frames(
         raw_frame = np.packbits(bit_sequence).tobytes()
 
         if (
-            downlink_format in EXTENDED_SQUITTER_DOWNLINK_FORMATS
-            or downlink_format == 11
+            downlink_format in EXTENDED_SQUITTER_DOWNLINK_FORMATS or downlink_format == 11
         ) and not is_crc_valid(raw_frame):
             i += 1
             continue
@@ -517,9 +500,9 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 def bearing_deg(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     dlambda = radians(lon2 - lon1)
     y = sin(dlambda) * cos(radians(lat2))
-    x = cos(radians(lat1)) * sin(radians(lat2)) - sin(radians(lat1)) * cos(
-        radians(lat2)
-    ) * cos(dlambda)
+    x = cos(radians(lat1)) * sin(radians(lat2)) - sin(radians(lat1)) * cos(radians(lat2)) * cos(
+        dlambda
+    )
     return (degrees(atan2(y, x)) + 360.0) % 360.0
 
 
@@ -654,11 +637,7 @@ class AircraftState:
     _EMA_ALPHA: float = field(default=0.25, init=False, repr=False)
 
     def _apply_ema(self, prev: float | None, sample: float) -> float:
-        return (
-            sample
-            if prev is None
-            else self._EMA_ALPHA * sample + (1.0 - self._EMA_ALPHA) * prev
-        )
+        return sample if prev is None else self._EMA_ALPHA * sample + (1.0 - self._EMA_ALPHA) * prev
 
     def update_velocity_ema(
         self,
@@ -691,10 +670,7 @@ class AircraftState:
         else:
             self._cpr_odd, peer_frame = frame, self._cpr_even
 
-        if (
-            peer_frame is None
-            or abs(frame.timestamp_s - peer_frame.timestamp_s) > CPR_MAX_AGE_S
-        ):
+        if peer_frame is None or abs(frame.timestamp_s - peer_frame.timestamp_s) > CPR_MAX_AGE_S:
             return False
 
         resolved_alt = frame.altitude_ft or peer_frame.altitude_ft
@@ -761,9 +737,7 @@ class FlightStateRegistry:
         self._known_icao[icao] = timestamp_s
         if len(self._known_icao) > KNOWN_ICAO_PRUNE_THRESHOLD:
             cutoff = timestamp_s - KNOWN_ICAO_TTL_S
-            for stale_icao in [
-                k for k, seen in self._known_icao.items() if seen < cutoff
-            ]:
+            for stale_icao in [k for k, seen in self._known_icao.items() if seen < cutoff]:
                 del self._known_icao[stale_icao]
 
     def _known_icao_set(self, timestamp_s: float) -> set[IcaoHex]:
@@ -804,16 +778,12 @@ class FlightStateRegistry:
             or frame.track_deg is not None
             or frame.vertical_rate_fpm is not None
         ):
-            ac.update_velocity_ema(
-                frame.groundspeed_kt, frame.track_deg, frame.vertical_rate_fpm
-            )
+            ac.update_velocity_ema(frame.groundspeed_kt, frame.track_deg, frame.vertical_rate_fpm)
         if frame.tcas_ra_active:
             ac.mark_tcas_ra(ts)
         return frame.icao
 
-    def ingest_hex_frame(
-        self, hex_str: str, timestamp_s: float | None = None
-    ) -> IcaoHex | None:
+    def ingest_hex_frame(self, hex_str: str, timestamp_s: float | None = None) -> IcaoHex | None:
         try:
             raw_frame = bytes.fromhex(hex_str.strip())
         except ValueError:

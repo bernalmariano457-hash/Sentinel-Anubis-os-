@@ -238,8 +238,7 @@ def trilaterate(aps: list[AccessPoint]) -> TriangulationResult:
         x, y = ref.pos_x, ref.pos_y
 
     residuals = [
-        abs(math.sqrt((x - ap.pos_x) ** 2 + (y - ap.pos_y) ** 2) - ap.distance_m)
-        for ap in known
+        abs(math.sqrt((x - ap.pos_x) ** 2 + (y - ap.pos_y) ** 2) - ap.distance_m) for ap in known
     ]
     mean_res = sum(residuals) / len(residuals)
     confidence = max(0.0, min(100.0, 100.0 - mean_res * 6.0))
@@ -379,9 +378,7 @@ class WiFiScanner:
 
     def _wlan_iface(self) -> str:
         try:
-            out = subprocess.check_output(
-                ["iw", "dev"], stderr=subprocess.DEVNULL
-            ).decode()
+            out = subprocess.check_output(["iw", "dev"], stderr=subprocess.DEVNULL).decode()
             m = re.search(r"Interface\s+(\w+)", out)
             return m.group(1) if m else "wlan0"
         except Exception:
@@ -593,9 +590,7 @@ def _ap_table(aps: list[AccessPoint]) -> Table:
             bars = "▁▂▃▄▅▆▇█"
             spark = "".join(bars[int((v - mn) / rng * 7)] for v in ap.history[-8:])
 
-        pos_tag = (
-            f"[bright_black]({ap.pos_x:.0f},{ap.pos_y:.0f})[/]" if ap.pos_x >= 0 else ""
-        )
+        pos_tag = f"[bright_black]({ap.pos_x:.0f},{ap.pos_y:.0f})[/]" if ap.pos_x >= 0 else ""
         t.add_row(
             f"[{ap.color}]{ap.icon}[/]",
             ap.ssid[:18],
@@ -614,27 +609,23 @@ def _tri_panel(result: TriangulationResult) -> Panel:
     body = Text()
     if result.method == "insufficient_data":
         body.append("\n  ⚠  Sin anclas configuradas\n", "yellow")
-        body.append(
-            "  Ejecuta  --setup  para asignar posiciones a los APs\n\n", "bright_black"
-        )
+        body.append("  Ejecuta  --setup  para asignar posiciones a los APs\n\n", "bright_black")
     elif result.method in ("wls", "weighted_midpoint"):
         c_style = (
             "bright_green"
             if result.confidence >= 70
-            else "yellow" if result.confidence >= 40 else "bright_red"
+            else "yellow"
+            if result.confidence >= 40
+            else "bright_red"
         )
         body.append("\n  Posición estimada\n\n", c_style)
         body.append(f"   X  {result.x:7.2f} m\n", "bold bright_white")
         body.append(f"   Y  {result.y:7.2f} m\n\n", "bold bright_white")
-        body.append(
-            f"   Confianza   [{c_style}]{result.confidence:.0f} %[/]\n", "white"
-        )
+        body.append(f"   Confianza   [{c_style}]{result.confidence:.0f} %[/]\n", "white")
         body.append(f"   Error       ±{result.error_radius:.2f} m\n", "white")
         body.append(f"   APs usados  {result.aps_used}\n", "white")
         body.append(f"   Método      {result.method}\n", "bright_black")
-    return Panel(
-        body, title="[bold]Trilateración[/]", border_style="bright_cyan", padding=(0, 1)
-    )
+    return Panel(body, title="[bold]Trilateración[/]", border_style="bright_cyan", padding=(0, 1))
 
 
 def _legend(aps: list[AccessPoint]) -> Text:
@@ -706,9 +697,7 @@ def _screen(
 def setup_wizard(cfg: Config, scanner: WiFiScanner, console: Console) -> None:
 
     def ask(prompt: str, default: str) -> str:
-        val = console.input(
-            f"  [bright_cyan]{prompt}[/] [[bright_black]{default}[/]]: "
-        ).strip()
+        val = console.input(f"  [bright_cyan]{prompt}[/] [[bright_black]{default}[/]]: ").strip()
         return val if val else default
 
     console.print(Rule("[bold bright_cyan]Asistente de configuración[/]"))
@@ -728,9 +717,7 @@ def setup_wizard(cfg: Config, scanner: WiFiScanner, console: Console) -> None:
 
     if not aps:
         console.print("  [red]No se detectaron redes Wi-Fi.[/]")
-        console.print(
-            "  [bright_black]Verifica que la interfaz esté activa y los permisos.[/]"
-        )
+        console.print("  [bright_black]Verifica que la interfaz esté activa y los permisos.[/]")
         return
 
     console.print(f"  [bright_green]{len(aps)} redes detectadas[/]\n")
@@ -774,9 +761,7 @@ def _detect_iface() -> str:
     os_name = platform.system()
     if os_name == "Linux":
         try:
-            out = subprocess.check_output(
-                ["iw", "dev"], stderr=subprocess.DEVNULL
-            ).decode()
+            out = subprocess.check_output(["iw", "dev"], stderr=subprocess.DEVNULL).decode()
             m = re.search(r"Interface\s+(\w+)", out)
             return m.group(1) if m else "wlan0"
         except Exception:

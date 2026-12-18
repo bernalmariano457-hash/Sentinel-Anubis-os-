@@ -95,9 +95,7 @@ def _acceso(principal: Principal | None) -> tuple[ControlAcceso, Console, list[s
         ("nada", [], None),
     ],
 )
-def test_politica_de_comandos(
-    cmd: str, args: list[str], esperado: Permission | None
-) -> None:
+def test_politica_de_comandos(cmd: str, args: list[str], esperado: Permission | None) -> None:
     assert required_permission(cmd, args) is esperado
 
 
@@ -274,16 +272,12 @@ def test_modo_legado_no_cambia_nada(store: OperatorStore) -> None:
 
 def test_login_interactivo(store: OperatorStore) -> None:
     store.add("alice", "clave-larga-1", Role.OPERATOR)
-    assert (
-        _ident(store, interactive=True, ids=[" Alice "], pws=["clave-larga-1"]) == OPER
-    )
+    assert _ident(store, interactive=True, ids=[" Alice "], pws=["clave-larga-1"]) == OPER
 
 
 def test_login_reintenta_y_luego_niega(store: OperatorStore) -> None:
     store.add("alice", "clave-larga-1", Role.OPERATOR)
-    ok = _ident(
-        store, interactive=True, ids=["alice", "alice"], pws=["x", "clave-larga-1"]
-    )
+    ok = _ident(store, interactive=True, ids=["alice", "alice"], pws=["x", "clave-larga-1"])
     assert ok == OPER
     assert _ident(store, interactive=True, ids=["alice"] * 3, pws=["x"] * 3) is None
 
@@ -293,10 +287,7 @@ def test_login_con_operador_bloqueado(store: OperatorStore) -> None:
     for _ in range(MAX_FALLOS):
         store.authenticate("alice", "mala-mala-mala")
     # Ni siquiera con la clave correcta entra mientras dure el bloqueo.
-    assert (
-        _ident(store, interactive=True, ids=["alice"] * 3, pws=["clave-larga-1"] * 3)
-        is None
-    )
+    assert _ident(store, interactive=True, ids=["alice"] * 3, pws=["clave-larga-1"] * 3) is None
 
 
 def test_no_interactivo_usa_la_variable_de_entorno(store: OperatorStore) -> None:
@@ -318,9 +309,7 @@ def test_no_interactivo_con_operador_desactivado_es_observador(
     store.bootstrap("root", _hash("m"))
     store.add("alice", "clave-larga-1", Role.OPERATOR)
     store.set_disabled("alice", True)
-    assert (
-        _ident(store, interactive=False, env={roles.ENV_OPERATOR: "alice"}) == ANONIMO
-    )
+    assert _ident(store, interactive=False, env={roles.ENV_OPERATOR: "alice"}) == ANONIMO
 
 
 def _soc(principal: Principal | None):
@@ -451,12 +440,8 @@ def cmd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     from core.auth import _hash
 
     ruta = tmp_path / "operators.json"
-    monkeypatch.setattr(
-        cs, "OperatorStore", lambda: OperatorStore(ruta, _hash_fast, _verify_fast)
-    )
-    monkeypatch.setattr(
-        cs.SistemaCommands, "_generar_llave", lambda self, op: llaves.append(op)
-    )
+    monkeypatch.setattr(cs, "OperatorStore", lambda: OperatorStore(ruta, _hash_fast, _verify_fast))
+    monkeypatch.setattr(cs.SistemaCommands, "_generar_llave", lambda self, op: llaves.append(op))
     llaves: list[str] = []
     master_hash = _hash(MASTER)
 
@@ -475,9 +460,7 @@ def cmd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             auth=types.SimpleNamespace(hash_almacenado=lambda: master_hash),
         )
         it = iter(claves)
-        monkeypatch.setattr(
-            cs.SistemaCommands, "_pedir_clave", staticmethod(lambda m: next(it))
-        )
+        monkeypatch.setattr(cs.SistemaCommands, "_pedir_clave", staticmethod(lambda m: next(it)))
         return cs.SistemaCommands(sent), consola, ruta, bitacora
 
     return montar, llaves
@@ -499,13 +482,9 @@ def test_primer_alta_activa_multioperador_y_conserva_al_admin(cmd) -> None:
     from core.auth import _verificar
 
     montar, llaves = cmd
-    c, _, ruta, bitacora = montar(
-        LEGACY_ADMIN, [MASTER, "clave-alice-1", "clave-alice-1"]
-    )
+    c, _, ruta, bitacora = montar(LEGACY_ADMIN, [MASTER, "clave-alice-1", "clave-alice-1"])
     c.operador(["add", "alice", "operador"])
-    ops = {
-        o["operator_id"]: o["role"] for o in OperatorStore(ruta, _hash, _verify).list()
-    }
+    ops = {o["operator_id"]: o["role"] for o in OperatorStore(ruta, _hash, _verify).list()}
     assert ops == {"op-mariano": "admin", "alice": "operador"}
     assert llaves == ["alice"]
     assert any("alice" in m for m in bitacora)
@@ -524,9 +503,7 @@ def test_alta_con_clave_maestra_incorrecta_no_crea_nada(cmd) -> None:
 
 def test_alta_con_claves_que_no_coinciden(cmd) -> None:
     montar, _ = cmd
-    c, consola, ruta, _ = montar(
-        LEGACY_ADMIN, [MASTER, "clave-alice-1", "otra-distinta-9"]
-    )
+    c, consola, ruta, _ = montar(LEGACY_ADMIN, [MASTER, "clave-alice-1", "otra-distinta-9"])
     c.operador(["add", "alice", "operador"])
     assert not ruta.exists()
     assert "No coinciden" in consola.export_text()
@@ -543,9 +520,7 @@ def test_alta_con_claves_que_no_coinciden(cmd) -> None:
     ],
 )
 @pytest.mark.parametrize("principal", [OPER, VIEW])
-def test_no_admin_no_gestiona_operadores(
-    cmd, principal: Principal, sub: list[str]
-) -> None:
+def test_no_admin_no_gestiona_operadores(cmd, principal: Principal, sub: list[str]) -> None:
     montar, _ = cmd
     # si pidiera claves, next() fallaría
     c, consola, ruta, _ = montar(principal, [])

@@ -146,9 +146,7 @@ def _validate_iso_utc(s: str) -> datetime:
     if dt.tzinfo is None:
         raise InvalidTimestampError(f"timestamp {s!r} is not timezone-aware")
     if dt.utcoffset() != timedelta(0):
-        raise InvalidTimestampError(
-            f"timestamp {s!r} has non-UTC offset {dt.utcoffset()}"
-        )
+        raise InvalidTimestampError(f"timestamp {s!r} has non-UTC offset {dt.utcoffset()}")
     return dt
 
 
@@ -257,9 +255,7 @@ class NtpClock:
             )
 
         if not results:
-            raise NtpUnavailable(
-                f"all NTP servers failed: {[f'{s}: {e}' for s, e in errors]}"
-            )
+            raise NtpUnavailable(f"all NTP servers failed: {[f'{s}: {e}' for s, e in errors]}")
 
         best = min(results, key=lambda r: r["uncertainty_ms"])
         now = datetime.now(UTC) + timedelta(milliseconds=best["offset_ms"])

@@ -76,9 +76,7 @@ def _verificar(password: str, almacenado: str) -> bool:
 
 
 def _es_legacy(almacenado: str) -> bool:
-    return almacenado.startswith("sha256s:") or (
-        len(almacenado) == 64 and ":" not in almacenado
-    )
+    return almacenado.startswith("sha256s:") or (len(almacenado) == 64 and ":" not in almacenado)
 
 
 class _LockoutManager:
@@ -232,9 +230,7 @@ class GestorAuth:
 
             confirmar = Prompt.ask("[?] Confirme su contraseña", password=True)
             if nueva != confirmar:
-                self.console.print(
-                    "[red][!] Las claves no coinciden. Intente de nuevo.[/red]"
-                )
+                self.console.print("[red][!] Las claves no coinciden. Intente de nuevo.[/red]")
                 continue
 
             h = _hash(nueva)
@@ -242,9 +238,7 @@ class GestorAuth:
             self._creds._limpiar_config_json()
 
             modo = "bcrypt" if _BCRYPT else "SHA-256 con sal"
-            self.console.print(
-                f"[green][+] Acceso configurado correctamente ({modo}).[/green]"
-            )
+            self.console.print(f"[green][+] Acceso configurado correctamente ({modo}).[/green]")
             self.log.success("Contraseña maestra configurada.", "GestorAuth")
             time.sleep(0.8)
             return h
@@ -333,9 +327,7 @@ class GestorAuth:
                 self.console.print(
                     f"[bold red][!] Sistema bloqueado por {mins} minuto(s).[/bold red]"
                 )
-                self.log.warning(
-                    "Sistema bloqueado por exceso de intentos.", "GestorAuth"
-                )
+                self.log.warning("Sistema bloqueado por exceso de intentos.", "GestorAuth")
                 return False
 
             self.console.print(

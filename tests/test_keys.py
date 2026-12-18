@@ -187,9 +187,7 @@ class TestLoad:
     def test_load_roundtrip(self, memory_keyring) -> None:
         original = KeyManager.generate("Alice", operator_id="op-load")
         loaded = KeyManager.load("op-load", "Alice")
-        assert (
-            loaded.identity.pubkey_fingerprint == original.identity.pubkey_fingerprint
-        )
+        assert loaded.identity.pubkey_fingerprint == original.identity.pubkey_fingerprint
         sig = original.sign(b"hello")
         loaded.verify(b"hello", sig)
 
@@ -318,9 +316,7 @@ class TestEncryptedBackup:
             display_name="Alice",
             created_at=original.identity.created_at,
         )
-        assert (
-            restored.identity.pubkey_fingerprint == original.identity.pubkey_fingerprint
-        )
+        assert restored.identity.pubkey_fingerprint == original.identity.pubkey_fingerprint
         assert restored.identity.created_at == original.identity.created_at
 
         sig = restored.sign(b"payload")

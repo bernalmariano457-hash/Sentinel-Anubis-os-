@@ -47,9 +47,7 @@ class LogVisual:
     def audit(self, mensaje: str, modulo: str = "Auditoría") -> None:
         self._registrar("AUDIT", mensaje, modulo)
 
-    def mostrar_historial(
-        self, ultimas: int = 50, filtro_nivel: str | None = None
-    ) -> None:
+    def mostrar_historial(self, ultimas: int = 50, filtro_nivel: str | None = None) -> None:
         entradas = self._entradas[-ultimas:]
         if filtro_nivel:
             entradas = [e for e in entradas if e["nivel"] == filtro_nivel.upper()]
@@ -89,9 +87,5 @@ class LogVisual:
             )
         getattr(
             log,
-            (
-                nivel.lower()
-                if nivel.lower() in ("info", "warning", "error", "debug")
-                else "info"
-            ),
+            (nivel.lower() if nivel.lower() in ("info", "warning", "error", "debug") else "info"),
         )(f"[{modulo}] {mensaje}")

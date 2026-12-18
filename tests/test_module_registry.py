@@ -112,26 +112,18 @@ class TestImportar:
             resultado = registry._importar("paquete.inexistente", "Clase")
         assert resultado is None
 
-    def test_retorna_none_cuando_clase_no_existe_en_modulo(
-        self, registry: ModuleRegistry
-    ):
+    def test_retorna_none_cuando_clase_no_existe_en_modulo(self, registry: ModuleRegistry):
         mod = _fake_module("OtraClase")
         with patch("importlib.import_module", return_value=mod):
             resultado = registry._importar("paquete.modulo", "ClaseQueNoExiste")
         assert resultado is None
 
-    def test_retorna_none_cuando_import_lanza_excepcion_generica(
-        self, registry: ModuleRegistry
-    ):
-        with patch(
-            "importlib.import_module", side_effect=Exception("error inesperado")
-        ):
+    def test_retorna_none_cuando_import_lanza_excepcion_generica(self, registry: ModuleRegistry):
+        with patch("importlib.import_module", side_effect=Exception("error inesperado")):
             resultado = registry._importar("paquete.roto", "Clase")
         assert resultado is None
 
-    def test_retorna_none_cuando_import_lanza_import_error(
-        self, registry: ModuleRegistry
-    ):
+    def test_retorna_none_cuando_import_lanza_import_error(self, registry: ModuleRegistry):
         with patch("importlib.import_module", side_effect=ImportError("dep faltante")):
             resultado = registry._importar("paquete.sin_dep", "Clase")
         assert resultado is None
@@ -157,9 +149,7 @@ class TestCargarUno:
         assert len(instancias) == 1
         assert instancias[0] is sentinel
 
-    def test_instancia_sin_sentinel_cuando_needs_sentinel_false(
-        self, registry: ModuleRegistry
-    ):
+    def test_instancia_sin_sentinel_cuando_needs_sentinel_false(self, registry: ModuleRegistry):
         llamadas: list[int] = []
 
         class MiClase:
@@ -384,9 +374,7 @@ class TestEstadosYDisponible:
     def test_estados_vacio_antes_de_cargar(self, registry: ModuleRegistry):
         assert registry.estados() == {}
 
-    def test_estados_refleja_carga_exitosa(
-        self, registry: ModuleRegistry, sentinel: MagicMock
-    ):
+    def test_estados_refleja_carga_exitosa(self, registry: ModuleRegistry, sentinel: MagicMock):
         class MiClase:
             def __init__(self, s: Any) -> None:
                 pass
@@ -401,9 +389,7 @@ class TestEstadosYDisponible:
         estados = registry.estados()
         assert estados.get("TestDisplay") is True
 
-    def test_estados_refleja_carga_fallida(
-        self, registry: ModuleRegistry, sentinel: MagicMock
-    ):
+    def test_estados_refleja_carga_fallida(self, registry: ModuleRegistry, sentinel: MagicMock):
         spec = _spec(attr="fallido", cls_name="Clase", display_name="Fallido")
         with patch("importlib.import_module", side_effect=ImportError):
             registry._cargar_uno(spec)
@@ -447,9 +433,7 @@ class TestCargarTodos:
         assert isinstance(resultado, dict)
         assert len(resultado) > 0
 
-    def test_contiene_checker_recovery_motor_rep_plugins(
-        self, registry: ModuleRegistry
-    ):
+    def test_contiene_checker_recovery_motor_rep_plugins(self, registry: ModuleRegistry):
         self._mock_cargadores(registry)
         with patch.object(registry, "_cargar_uno", return_value=True):
             resultado = registry.cargar_todos()
@@ -464,12 +448,8 @@ class TestCargarTodos:
 
     def test_cargar_todos_llama_checker_primero(self, registry: ModuleRegistry):
         orden: list[str] = []
-        registry._cargar_checker = MagicMock(
-            side_effect=lambda: orden.append("checker") or True
-        )
-        registry._cargar_recovery = MagicMock(
-            side_effect=lambda: orden.append("recovery") or True
-        )
+        registry._cargar_checker = MagicMock(side_effect=lambda: orden.append("checker") or True)
+        registry._cargar_recovery = MagicMock(side_effect=lambda: orden.append("recovery") or True)
         registry._cargar_motor_rep = MagicMock(
             side_effect=lambda: orden.append("motor_rep") or True
         )
@@ -496,17 +476,13 @@ class TestCargarTodos:
         resultados_carga: list[bool] = [False, True, True, True, False]
         contador = iter(resultados_carga)
 
-        with patch.object(
-            registry, "_cargar_uno", side_effect=lambda _: next(contador, True)
-        ):
+        with patch.object(registry, "_cargar_uno", side_effect=lambda _: next(contador, True)):
             resultado = registry.cargar_todos()
 
         assert isinstance(resultado, dict)
         assert len(resultado) > 0
 
-    def test_conteo_correcto_en_log(
-        self, registry: ModuleRegistry, sentinel: MagicMock
-    ):
+    def test_conteo_correcto_en_log(self, registry: ModuleRegistry, sentinel: MagicMock):
         self._mock_cargadores(registry)
         n_modulos = len(MODULOS)
 

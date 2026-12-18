@@ -170,9 +170,7 @@ class TimesketchExporter:
             )
         return exportados
 
-    def exportar_a_jsonl(
-        self, eventos: Iterable[TimelineEvent], ruta: str | Path
-    ) -> int:
+    def exportar_a_jsonl(self, eventos: Iterable[TimelineEvent], ruta: str | Path) -> int:
 
         destino = Path(ruta)
         exportados = self.exportar(eventos)

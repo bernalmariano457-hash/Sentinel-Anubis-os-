@@ -91,9 +91,7 @@ class CaptureThread(threading.Thread):
                 )
 
                 if fail_count >= self._reconnect_attempts:
-                    log.error(
-                        "Máximo de intentos de reconexión alcanzado. Deteniendo captura."
-                    )
+                    log.error("Máximo de intentos de reconexión alcanzado. Deteniendo captura.")
                     self._error = e
                     self._running.clear()
                     break

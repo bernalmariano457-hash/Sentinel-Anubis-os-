@@ -55,16 +55,12 @@ class SignatureDefinition:
     secondary_marker_bytes: bytes | None = None
     length_strategy: LengthStrategy = "footer"
     compiled_header: re.Pattern[bytes] = field(init=False, repr=False)
-    compiled_footer: re.Pattern[bytes] | None = field(
-        init=False, repr=False, default=None
-    )
+    compiled_footer: re.Pattern[bytes] | None = field(init=False, repr=False, default=None)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "compiled_header", re.compile(re.escape(self.header)))
         if self.footer is not None:
-            object.__setattr__(
-                self, "compiled_footer", re.compile(re.escape(self.footer))
-            )
+            object.__setattr__(self, "compiled_footer", re.compile(re.escape(self.footer)))
 
 
 @dataclass(frozen=True)
@@ -179,13 +175,9 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
             return results
 
         try:
-            fd, mm = await asyncio.to_thread(
-                self._open_mapped_source, source, estimated_size
-            )
+            fd, mm = await asyncio.to_thread(self._open_mapped_source, source, estimated_size)
         except (PermissionError, FileNotFoundError, OSError, ValueError) as error:
-            logger.error(
-                "No fue posible mapear la fuente %s en memoria: %s", source, error
-            )
+            logger.error("No fue posible mapear la fuente %s en memoria: %s", source, error)
             return results
 
         mv = memoryview(mm)
@@ -267,16 +259,12 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
         )
         return results
 
-    def _load_signatures(
-        self, config_path: Path | None
-    ) -> dict[str, SignatureDefinition]:
+    def _load_signatures(self, config_path: Path | None) -> dict[str, SignatureDefinition]:
         resolved_path = config_path or self._default_config_path
         try:
             raw_text = resolved_path.read_text(encoding="utf-8")
         except (PermissionError, FileNotFoundError, OSError) as error:
-            logger.error(
-                "No fue posible leer el archivo de firmas %s: %s", resolved_path, error
-            )
+            logger.error("No fue posible leer el archivo de firmas %s: %s", resolved_path, error)
             return {}
 
         try:
@@ -304,13 +292,9 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
                     name=entry["name"],
                     extension=entry["extension"],
                     header=bytes.fromhex(entry["header"]),
-                    footer=(
-                        bytes.fromhex(entry["footer"]) if entry.get("footer") else None
-                    ),
+                    footer=(bytes.fromhex(entry["footer"]) if entry.get("footer") else None),
                     max_size_bytes=int(entry.get("max_size_bytes", 100 * 1024 * 1024)),
-                    start_offset_adjustment=int(
-                        entry.get("start_offset_adjustment", 0)
-                    ),
+                    start_offset_adjustment=int(entry.get("start_offset_adjustment", 0)),
                     secondary_marker_offset=(
                         int(entry["secondary_marker_offset"])
                         if entry.get("secondary_marker_offset") is not None
@@ -350,22 +334,16 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
         try:
             file_descriptor = os.open(source, os.O_RDONLY)
         except (PermissionError, FileNotFoundError, OSError) as error:
-            logger.warning(
-                "No fue posible determinar el tamano de %s: %s", source, error
-            )
+            logger.warning("No fue posible determinar el tamano de %s: %s", source, error)
             return None
         try:
             mode = os.fstat(file_descriptor).st_mode
             if stat.S_ISBLK(mode):
                 try:
-                    raw = fcntl.ioctl(
-                        file_descriptor, _BLKGETSIZE64, struct.pack("L", 0)
-                    )
+                    raw = fcntl.ioctl(file_descriptor, _BLKGETSIZE64, struct.pack("L", 0))
                     return struct.unpack("L", raw)[0]
                 except OSError as error:
-                    logger.warning(
-                        "ioctl BLKGETSIZE64 fallo sobre %s: %s", source, error
-                    )
+                    logger.warning("ioctl BLKGETSIZE64 fallo sobre %s: %s", source, error)
                     return None
             return os.fstat(file_descriptor).st_size
         finally:
@@ -391,9 +369,7 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
         try:
             os.close(fd)
         except OSError as error:
-            logger.warning(
-                "No fue posible cerrar el descriptor de la fuente: %s", error
-            )
+            logger.warning("No fue posible cerrar el descriptor de la fuente: %s", error)
 
     @staticmethod
     def _shannon_entropy(data: Any) -> float:
@@ -411,9 +387,7 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
                 entropy -= probability * math.log2(probability)
         return entropy
 
-    def _looks_like_static_noise(
-        self, mv: memoryview, match_index: int, up_to_offset: int
-    ) -> bool:
+    def _looks_like_static_noise(self, mv: memoryview, match_index: int, up_to_offset: int) -> bool:
         probe_end = min(up_to_offset, match_index + self.ENTROPY_PROBE_SIZE)
         probe = mv[match_index:probe_end]
         if len(probe) < self.ENTROPY_MIN_PROBE_SIZE:
@@ -438,10 +412,7 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
         absolute_index: int,
         up_to_offset: int,
     ) -> bool:
-        if (
-            signature.secondary_marker_offset is None
-            or signature.secondary_marker_bytes is None
-        ):
+        if signature.secondary_marker_offset is None or signature.secondary_marker_bytes is None:
             return True
         start = absolute_index + signature.secondary_marker_offset
         end = start + len(signature.secondary_marker_bytes)
@@ -464,9 +435,7 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
         absolute_index: int,
         up_to_offset: int,
     ) -> bool:
-        if not self._validate_secondary_marker(
-            mv, signature, absolute_index, up_to_offset
-        ):
+        if not self._validate_secondary_marker(mv, signature, absolute_index, up_to_offset):
             return False
         if signature.length_strategy == "iso_bmff_boxwalk":
             adjusted_start = max(0, absolute_index + signature.start_offset_adjustment)
@@ -479,9 +448,7 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
     ) -> int | None:
         if absolute_start < 0 or absolute_start + 8 > up_to_offset:
             return None
-        declared_size = int.from_bytes(
-            mv[absolute_start + 4 : absolute_start + 8], "little"
-        )
+        declared_size = int.from_bytes(mv[absolute_start + 4 : absolute_start + 8], "little")
         return declared_size + 8
 
     def _advance_iso_bmff_resolution(
@@ -512,9 +479,7 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
             if raw_size == 1:
                 if probe_offset + 16 > up_to_offset:
                     return
-                box_size = int.from_bytes(
-                    mv[probe_offset + 8 : probe_offset + 16], "big"
-                )
+                box_size = int.from_bytes(mv[probe_offset + 8 : probe_offset + 16], "big")
                 header_length = 16
             if box_size < header_length:
                 job.resolved_length = probe_offset - job.start_offset
@@ -535,12 +500,8 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
         job_counter: int,
     ) -> Path:
         timestamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
-        seed = (
-            f"{signature.name}:{absolute_start}:{job_counter}:{time.time_ns()}".encode()
-        )
-        digest = hashlib.md5(seed, usedforsecurity=False).hexdigest()[
-            :12
-        ]  # solo nombre único
+        seed = f"{signature.name}:{absolute_start}:{job_counter}:{time.time_ns()}".encode()
+        digest = hashlib.md5(seed, usedforsecurity=False).hexdigest()[:12]  # solo nombre único
         filename = f"{signature.name.lower()}_{timestamp}_{digest}{signature.extension}"
         return output_dir / filename
 
@@ -550,9 +511,7 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
         try:
             output_path.unlink(missing_ok=True)
         except (PermissionError, OSError) as error:
-            logger.warning(
-                "No fue posible eliminar el archivo parcial %s: %s", output_path, error
-            )
+            logger.warning("No fue posible eliminar el archivo parcial %s: %s", output_path, error)
 
     def _abort_job(self, job: _OpenCarveJob) -> None:
         self._cleanup_partial_file(job.output_path, job.handle)
@@ -582,9 +541,7 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
             try:
                 job.output_path.unlink(missing_ok=True)
             except (PermissionError, OSError) as unlink_error:
-                logger.warning(
-                    "No fue posible eliminar %s: %s", job.output_path, unlink_error
-                )
+                logger.warning("No fue posible eliminar %s: %s", job.output_path, unlink_error)
             return
         results.append(
             CarvedFileResult(
@@ -608,9 +565,7 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
             return
         self._close_and_finalize(job, results, truncated)
 
-    def _discard_incomplete_job(
-        self, job: _OpenCarveJob, results: list[CarvedFileResult]
-    ) -> None:
+    def _discard_incomplete_job(self, job: _OpenCarveJob, results: list[CarvedFileResult]) -> None:
         self._close_and_finalize(job, results, truncated=True)
 
     def _process_job_against_buffer(
@@ -689,16 +644,12 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
         absolute_start = match_index + signature.start_offset_adjustment
         if absolute_start < 0:
             absolute_start = 0
-        output_path = self._build_output_path(
-            output_dir, signature, absolute_start, job_counter
-        )
+        output_path = self._build_output_path(output_dir, signature, absolute_start, job_counter)
 
         try:
             handle: BinaryIO = open(output_path, "wb")  # noqa: SIM115
         except (PermissionError, OSError, FileNotFoundError) as error:
-            logger.error(
-                "No fue posible crear el archivo de salida %s: %s", output_path, error
-            )
+            logger.error("No fue posible crear el archivo de salida %s: %s", output_path, error)
             return
 
         job = _OpenCarveJob(
@@ -711,13 +662,8 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
         )
 
         if signature.length_strategy == "riff_declared_size":
-            declared_length = self._resolve_riff_declared_length(
-                mv, absolute_start, up_to_offset
-            )
-            if (
-                declared_length is not None
-                and declared_length <= signature.max_size_bytes
-            ):
+            declared_length = self._resolve_riff_declared_length(mv, absolute_start, up_to_offset)
+            if declared_length is not None and declared_length <= signature.max_size_bytes:
                 job.resolved_length = declared_length
         elif signature.length_strategy == "iso_bmff_boxwalk":
             job.box_probe_offset = absolute_start
@@ -749,9 +695,7 @@ class MediaRecoveryEngine(OrchestratorModuleInterface):
                 cursor = match_index + 1
                 if match_index in opened_offsets:
                     continue
-                if not self._passes_signature_validation(
-                    mv, signature, match_index, up_to_offset
-                ):
+                if not self._passes_signature_validation(mv, signature, match_index, up_to_offset):
                     continue
                 if self._looks_like_static_noise(mv, match_index, up_to_offset):
                     continue

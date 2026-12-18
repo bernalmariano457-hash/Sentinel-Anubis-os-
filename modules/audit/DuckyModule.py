@@ -216,9 +216,7 @@ class DuckyModule:
             logger.error("[Script] No se pudo abrir %s: %s", ruta_script, e)
             return
 
-        logger.info(
-            "[%s] Ejecutando Ducky Script: %s", self.sentinel.nombre, ruta_script
-        )
+        logger.info("[%s] Ejecutando Ducky Script: %s", self.sentinel.nombre, ruta_script)
 
         for num, linea in enumerate(lineas, 1):
             linea = linea.rstrip("\n")
@@ -250,9 +248,7 @@ class DuckyModule:
                     self.DEFAULT_DELAY = int(arg) / 1000
 
                 else:
-                    logger.warning(
-                        "[Script] Línea %d: comando desconocido %r", num, cmd
-                    )
+                    logger.warning("[Script] Línea %d: comando desconocido %r", num, cmd)
 
             except (ValueError, IndexError) as e:
                 logger.error("[Script] Línea %d error de parseo: %s", num, e)

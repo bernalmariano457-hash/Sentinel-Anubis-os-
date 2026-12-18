@@ -64,9 +64,7 @@ class PluginBase:
         self.console = sentinel.console
 
     def ejecutar(self, comando: str, args: list[str] | None = None) -> None:
-        raise NotImplementedError(
-            f"El plugin '{self.NOMBRE}' debe implementar ejecutar()"
-        )
+        raise NotImplementedError(f"El plugin '{self.NOMBRE}' debe implementar ejecutar()")
 
     def ayuda(self) -> str:
         cmds = ", ".join(self.COMANDOS) if self.COMANDOS else "ninguno"
@@ -178,9 +176,7 @@ class GestorPlugins:
         if not self._puede_aprobar(f"plugins revocar {nombre_archivo}"):
             return False
         if self._confianza.pop(nombre_archivo, None) is None:
-            self._console.print(
-                f"[yellow][!] '{nombre_archivo}' no estaba aprobado.[/yellow]"
-            )
+            self._console.print(f"[yellow][!] '{nombre_archivo}' no estaba aprobado.[/yellow]")
             return False
         self._guardar_confianza()
         self._console.print(
@@ -219,9 +215,7 @@ class GestorPlugins:
 
             if not puede(Permission.PLUGIN_TRUST):
                 # Sin permiso (o sin login todavía) ni siquiera se pregunta.
-                log.warning(
-                    f"Plugin '{ruta.name}' omitido: sin permiso para aprobarlo."
-                )
+                log.warning(f"Plugin '{ruta.name}' omitido: sin permiso para aprobarlo.")
                 self._console.print(
                     f"[yellow][!] Omitido: un administrador debe aprobarlo con "
                     f"[bold white]plugins confiar {ruta.name}[/bold white] "
@@ -258,11 +252,7 @@ class GestorPlugins:
         self._aprobar(
             ruta.name,
             actual,
-            (
-                "aprobado interactivamente al cargar"
-                if es_nuevo
-                else "re-aprobado tras un cambio"
-            ),
+            ("aprobado interactivamente al cargar" if es_nuevo else "re-aprobado tras un cambio"),
         )
         return True
 
@@ -275,9 +265,7 @@ class GestorPlugins:
                 cargados += 1
             else:
                 con_error += 1
-        self._console.print(
-            f"[dim][plugins] {cargados} cargados, {con_error} con error.[/dim]"
-        )
+        self._console.print(f"[dim][plugins] {cargados} cargados, {con_error} con error.[/dim]")
         return cargados
 
     def recargar(self) -> None:
@@ -363,9 +351,7 @@ class GestorPlugins:
             )
             return
 
-        tabla = Table(
-            box=box.SIMPLE_HEAD, header_style="bold cyan", show_edge=False, expand=True
-        )
+        tabla = Table(box=box.SIMPLE_HEAD, header_style="bold cyan", show_edge=False, expand=True)
         tabla.add_column("Plugin", style="green", min_width=15)
         tabla.add_column("Versión", style="dim", width=8, justify="center")
         tabla.add_column("Comandos", style="yellow", min_width=15)

@@ -100,9 +100,7 @@ def _parse_metrics(metrics: dict) -> tuple[float | None, str, str]:
         entry = entries[0]
         cvss_data = entry.get("cvssData", {})
         score = cvss_data.get("baseScore")
-        severity = (
-            cvss_data.get("baseSeverity") or entry.get("baseSeverity", "NONE")
-        ).upper()
+        severity = (cvss_data.get("baseSeverity") or entry.get("baseSeverity", "NONE")).upper()
         vector = cvss_data.get("vectorString", "—")
         return score, severity, vector
     return None, "NONE", "—"
@@ -229,14 +227,10 @@ class CVEMatcher:
                 time.sleep(RATE_LIMIT_WAIT)
                 return self._fetch_nvd(query)
 
-            self.console.print(
-                f"[red][!] NVD API returned HTTP {response.status_code}.[/red]"
-            )
+            self.console.print(f"[red][!] NVD API returned HTTP {response.status_code}.[/red]")
 
         except requests.Timeout:
-            self.console.print(
-                f"[red][!] NVD request timed out after {REQUEST_TIMEOUT}s.[/red]"
-            )
+            self.console.print(f"[red][!] NVD request timed out after {REQUEST_TIMEOUT}s.[/red]")
         except requests.ConnectionError as exc:
             self.console.print(f"[red][!] Connection error: {exc}[/red]")
             log.debug("NVD connection error", exc_info=exc)
@@ -271,9 +265,7 @@ class CVEMatcher:
         )
 
         try:
-            temp_file = (
-                Path(tempfile.gettempdir()) / f"cve_scan_{query.replace(' ', '_')}.json"
-            )
+            temp_file = Path(tempfile.gettempdir()) / f"cve_scan_{query.replace(' ', '_')}.json"
             temp_file.write_text(
                 json.dumps([asdict(r) for r in records], indent=2, ensure_ascii=False),
                 encoding="utf-8",
@@ -315,11 +307,7 @@ class CVEMatcher:
         for rec in sorted(records, key=lambda r: r.sort_key, reverse=True):
             style = SEVERITY_STYLE.get(rec.severity, "white")
             badge = SEVERITY_BADGE.get(rec.severity, "⚪")
-            score_f = (
-                f"[{style}]{rec.score}[/{style}]"
-                if rec.score is not None
-                else "[dim]—[/dim]"
-            )
+            score_f = f"[{style}]{rec.score}[/{style}]" if rec.score is not None else "[dim]—[/dim]"
             sev_f = f"[{style}]{badge} {rec.severity}[/{style}]"
 
             table.add_row(rec.id, score_f, sev_f, rec.published, rec.description)

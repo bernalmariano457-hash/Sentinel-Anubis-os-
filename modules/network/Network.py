@@ -15,10 +15,6 @@ class NetworkModule:
             anuncios = srp(solicitud, timeout=2, verbose=False)[0]
             self.sentinel.console.print(f"[bold]  {'IP':<15}   {'MAC':<20}[/bold]")
             for _, recibido in anuncios:
-                self.sentinel.console.print(
-                    f"  {recibido.psrc:<15}   {recibido.hwsrc:<20}"
-                )
+                self.sentinel.console.print(f"  {recibido.psrc:<15}   {recibido.hwsrc:<20}")
         except Exception:
-            self.sentinel.console.print(
-                "[red][!] Error: ¿Tienes permisos de Administrador?[/red]"
-            )
+            self.sentinel.console.print("[red][!] Error: ¿Tienes permisos de Administrador?[/red]")

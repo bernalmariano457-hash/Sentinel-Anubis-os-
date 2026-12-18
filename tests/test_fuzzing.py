@@ -157,9 +157,7 @@ def _fake_key_manager(operator_id: str = "op-fuzz") -> KeyManager:
         pubkey_fingerprint=hashlib.sha256(pub_raw).hexdigest()[:16],
         created_at="2026-01-01T00:00:00Z",
     )
-    return KeyManager(
-        identity=identity, service="sentinel-anubis-fuzz", _private_key=private_key
-    )
+    return KeyManager(identity=identity, service="sentinel-anubis-fuzz", _private_key=private_key)
 
 
 @pytest.fixture
@@ -312,9 +310,9 @@ def test_unpack_rechaza_zip_slip(nombre_malicioso: str) -> None:
 
         for ruta in base.rglob("*"):
             if ruta.is_file() and ruta != zip_path:
-                assert str(ruta.resolve()).startswith(
-                    str(destino.resolve())
-                ), f"¡Zip Slip real! Se escribió fuera del destino: {ruta}"
+                assert str(ruta.resolve()).startswith(str(destino.resolve())), (
+                    f"¡Zip Slip real! Se escribió fuera del destino: {ruta}"
+                )
 
 
 def test_unpack_rechaza_bomba_de_compresion_por_ratio() -> None:
@@ -362,9 +360,7 @@ def test_unpack_rechaza_zip_corrupto(basura: bytes) -> None:
         except SAEUnpackError:
             pass
         except zipfile.BadZipFile:
-            pytest.fail(
-                "zipfile.BadZipFile escapó de unpack() sin envolverse en SAEUnpackError."
-            )
+            pytest.fail("zipfile.BadZipFile escapó de unpack() sin envolverse en SAEUnpackError.")
 
 
 def _construir_sae_con_manifiesto(
@@ -379,9 +375,7 @@ def _construir_sae_con_manifiesto(
 
 @FUZZ_SETTINGS
 @given(manifest_dict=malformed_manifest_dict())
-def test_verify_manifest_json_valido_pero_arbitrario(
-    manifest_dict: dict[str, Any]
-) -> None:
+def test_verify_manifest_json_valido_pero_arbitrario(manifest_dict: dict[str, Any]) -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         zip_path = Path(tmp) / "paquete.sae"
@@ -410,9 +404,7 @@ def test_verify_manifest_no_es_json(basura: bytes | str) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         zip_path = Path(tmp) / "paquete.sae"
         datos = (
-            basura.encode("utf-8", errors="surrogatepass")
-            if isinstance(basura, str)
-            else basura
+            basura.encode("utf-8", errors="surrogatepass") if isinstance(basura, str) else basura
         )
         _construir_sae_con_manifiesto(zip_path, datos)
 
@@ -438,9 +430,7 @@ def test_verify_lista_de_artefactos_arbitraria(entradas: list[Any]) -> None:
     }
     with tempfile.TemporaryDirectory() as tmp:
         zip_path = Path(tmp) / "paquete.sae"
-        _construir_sae_con_manifiesto(
-            zip_path, json.dumps(manifest_dict).encode("utf-8")
-        )
+        _construir_sae_con_manifiesto(zip_path, json.dumps(manifest_dict).encode("utf-8"))
         try:
             reporte = sae.verify(zip_path, operators=None, verify_custody_chain=False)
         except SAEVerifyError:
@@ -474,9 +464,7 @@ if __name__ == "__main__":
                 except SAEError:
                     pass
                 except zipfile.BadZipFile:
-                    raise AssertionError(
-                        "BadZipFile sin envolver en SAEUnpackError"
-                    ) from None
+                    raise AssertionError("BadZipFile sin envolver en SAEUnpackError") from None
 
         atheris.Setup(sys.argv, _target_unpack)
         atheris.Fuzz()

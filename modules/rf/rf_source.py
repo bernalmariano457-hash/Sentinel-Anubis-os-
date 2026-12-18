@@ -126,9 +126,7 @@ class _RTLSDRBackend(SDRBackend):
         sdr.freq_correction = ppm
         self._sdr = sdr
         self._sample_rate = sample_rate
-        self.hw_name = (
-            f"RTL-SDR idx={device_index} sr={sample_rate / 1e6:.3f} MHz gain={gain} dB"
-        )
+        self.hw_name = f"RTL-SDR idx={device_index} sr={sample_rate / 1e6:.3f} MHz gain={gain} dB"
         _register_backend(self)
         log.info("RTL-SDR opened: %s", self.hw_name)
 
@@ -341,9 +339,7 @@ class _MockBackend(SDRBackend):
         log.info("Mock backend initialised: %s", self.hw_name)
 
     def read_raw(self, n_samples: int) -> np.ndarray | None:
-        iq = self._manager.capture(
-            int(self._freq_hz), n_samples, t_offset=self._time_offset
-        )
+        iq = self._manager.capture(int(self._freq_hz), n_samples, t_offset=self._time_offset)
         self._time_offset += n_samples / self._sample_rate
         return iq
 

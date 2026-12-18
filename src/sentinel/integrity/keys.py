@@ -95,13 +95,8 @@ class SignatureBundle:
             raise InvalidSignatureBundleError(
                 f"signature must be {_SIGNATURE_LEN} bytes, got {len(raw)}"
             )
-        if (
-            not fingerprint.startswith(_FP_PREFIX)
-            or len(fingerprint) != len(_FP_PREFIX) + 64
-        ):
-            raise InvalidSignatureBundleError(
-                f"invalid fingerprint format: {fingerprint!r}"
-            )
+        if not fingerprint.startswith(_FP_PREFIX) or len(fingerprint) != len(_FP_PREFIX) + 64:
+            raise InvalidSignatureBundleError(f"invalid fingerprint format: {fingerprint!r}")
         return cls(algorithm=algorithm, value=value, pubkey_fingerprint=fingerprint)
 
 
@@ -133,9 +128,7 @@ class OperatorIdentity:
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> OperatorIdentity:
         if d.get("schema_version") != "1.0":
-            raise SentinelKeyError(
-                f"unsupported schema_version: {d.get('schema_version')!r}"
-            )
+            raise SentinelKeyError(f"unsupported schema_version: {d.get('schema_version')!r}")
         try:
             return cls(
                 operator_id=d["operator_id"],
@@ -168,9 +161,7 @@ class OperatorIdentity:
     def to_public_key(self) -> Ed25519PublicKey:
         raw = base64.b64decode(self.pubkey_b64, validate=True)
         if len(raw) != _PUBKEY_RAW_LEN:
-            raise SentinelKeyError(
-                f"public key must be {_PUBKEY_RAW_LEN} bytes, got {len(raw)}"
-            )
+            raise SentinelKeyError(f"public key must be {_PUBKEY_RAW_LEN} bytes, got {len(raw)}")
         return Ed25519PublicKey.from_public_bytes(raw)
 
     def verify(self, data: bytes, signature: SignatureBundle) -> None:
@@ -332,9 +323,7 @@ class KeyManager:
         return self._private_key.private_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PrivateFormat.PKCS8,
-            encryption_algorithm=serialization.BestAvailableEncryption(
-                password.encode("utf-8")
-            ),
+            encryption_algorithm=serialization.BestAvailableEncryption(password.encode("utf-8")),
         )
 
     @classmethod
@@ -348,9 +337,7 @@ class KeyManager:
         created_at: str | None = None,
     ) -> KeyManager:
         try:
-            private_key = serialization.load_pem_private_key(
-                pem, password=password.encode("utf-8")
-            )
+            private_key = serialization.load_pem_private_key(pem, password=password.encode("utf-8"))
         except (ValueError, TypeError) as e:
             raise SentinelKeyError(f"cannot decrypt private key: {e}") from e
         if not isinstance(private_key, Ed25519PrivateKey):
@@ -424,9 +411,7 @@ class KeyManager:
     def revoke(self) -> None:
 
         try:
-            keyring.delete_password(
-                self.service, _keyring_username(self.identity.operator_id)
-            )
+            keyring.delete_password(self.service, _keyring_username(self.identity.operator_id))
         except keyring.errors.PasswordDeleteError as e:
             raise OperatorNotFoundError(
                 f"operator {self.identity.operator_id!r} not in keyring"

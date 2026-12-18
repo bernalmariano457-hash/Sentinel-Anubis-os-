@@ -42,11 +42,7 @@ def setup_credenciales(forzar: bool = False) -> None:
             return
 
     print("\n── CONFIGURACIÓN DE CONTRASEÑA MAESTRA ──")
-    modo = (
-        "bcrypt (seguro)"
-        if _BCRYPT
-        else "SHA-256 con sal (instala bcrypt para mayor seguridad)"
-    )
+    modo = "bcrypt (seguro)" if _BCRYPT else "SHA-256 con sal (instala bcrypt para mayor seguridad)"
     print(f"[·] Modo de hash: {modo}\n")
 
     while True:
@@ -104,9 +100,7 @@ def verificar_integridad() -> None:
         with open(_CONFIG_FILE, encoding="utf-8") as f:
             config = json.load(f)
         if "password_hash" in config.get("sistema", {}):
-            print(
-                "  [⚠] config.json contiene password_hash — elimínalo o ejecuta --reset"
-            )
+            print("  [⚠] config.json contiene password_hash — elimínalo o ejecuta --reset")
         else:
             print("  [✓] config.json limpio (sin credenciales)")
     else:
@@ -120,9 +114,7 @@ def verificar_integridad() -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Sentinel — Configuración de seguridad"
-    )
+    parser = argparse.ArgumentParser(description="Sentinel — Configuración de seguridad")
     parser.add_argument("--reset", action="store_true", help="Forzar nueva contraseña")
     parser.add_argument(
         "--check", action="store_true", help="Verificar integridad de configuración"

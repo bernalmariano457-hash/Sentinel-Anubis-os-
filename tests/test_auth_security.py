@@ -383,9 +383,9 @@ class TestSecurityModuleInit:
         token = sm1.cifrar_datos(b"dato de prueba")
 
         sm2 = SecurityModule(mock_sentinel)
-        assert (
-            sm2.descifrar_datos(token) == b"dato de prueba"
-        ), "Debe cargar la misma clave del disco"
+        assert sm2.descifrar_datos(token) == b"dato de prueba", (
+            "Debe cargar la misma clave del disco"
+        )
 
     def test_estado_refleja_clave_cargada(self, mock_sentinel):
         from core.Security import SecurityModule

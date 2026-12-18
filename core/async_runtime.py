@@ -60,9 +60,7 @@ class AsyncRuntime:
         finally:
             loop.close()
 
-    def ejecutar_ahora(
-        self, coro: Coroutine[Any, Any, Any], timeout: float = 15.0
-    ) -> Any:
+    def ejecutar_ahora(self, coro: Coroutine[Any, Any, Any], timeout: float = 15.0) -> Any:
 
         if self._loop is None:
             raise RuntimeError(f"{self._nombre}: el loop todavía no está listo.")
@@ -92,9 +90,7 @@ class AsyncRuntime:
                 exc = t.exception()
                 if exc is not None:
                     self._errores[nombre] = exc
-                    logger.error(
-                        "La tarea '%s' terminó con error", nombre, exc_info=exc
-                    )
+                    logger.error("La tarea '%s' terminó con error", nombre, exc_info=exc)
 
             tarea.add_done_callback(_al_terminar)
 

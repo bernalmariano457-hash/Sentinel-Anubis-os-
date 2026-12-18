@@ -15,9 +15,7 @@ class WhatsAppDecryptor:
 
         self.console = Console()
         self.sentinel = sentinel
-        self.workspace = (
-            getattr(sentinel, "workspace", Path.cwd()) if sentinel else Path.cwd()
-        )
+        self.workspace = getattr(sentinel, "workspace", Path.cwd()) if sentinel else Path.cwd()
         self.operator_id = (
             getattr(sentinel, "operator_id", "op-mariano") if sentinel else "op-mariano"
         )
@@ -31,23 +29,17 @@ class WhatsAppDecryptor:
     def descifrar_crypt14(
         self, crypt_file: str | Path, key_file: str | Path, output_file: str | Path
     ) -> bool:
-        self.console.print(
-            "\n[cyan][*] Iniciando secuencia de descifrado AES-GCM...[/cyan]"
-        )
+        self.console.print("\n[cyan][*] Iniciando secuencia de descifrado AES-GCM...[/cyan]")
 
         crypt_path = Path(crypt_file)
         key_path = Path(key_file)
         output_path = Path(output_file)
 
         if not crypt_path.exists():
-            self.console.print(
-                f"[red][-] Archivo .crypt14 no encontrado: {crypt_path}[/red]"
-            )
+            self.console.print(f"[red][-] Archivo .crypt14 no encontrado: {crypt_path}[/red]")
             return False
         if not key_path.exists():
-            self.console.print(
-                f"[red][-] Archivo de clave no encontrado: {key_path}[/red]"
-            )
+            self.console.print(f"[red][-] Archivo de clave no encontrado: {key_path}[/red]")
             return False
         if output_path.exists():
             self.console.print(
@@ -80,9 +72,7 @@ class WhatsAppDecryptor:
             cipher = AES.new(aes_key, AES.MODE_GCM, iv)
             decrypted_data = cipher.decrypt_and_verify(ciphertext, auth_tag)
 
-            self.console.print(
-                "[cyan][*] Descomprimiendo SQLite interno (zlib)...[/cyan]"
-            )
+            self.console.print("[cyan][*] Descomprimiendo SQLite interno (zlib)...[/cyan]")
             uncompressed_data = zlib.decompress(decrypted_data)
 
             output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -93,9 +83,7 @@ class WhatsAppDecryptor:
                 f"[green][+] Base de datos limpia guardada en: {output_path}[/green]"
             )
 
-            self.console.print(
-                "[cyan][*] Registrando evidencia en cadena de custodia...[/cyan]"
-            )
+            self.console.print("[cyan][*] Registrando evidencia en cadena de custodia...[/cyan]")
 
             register_evidence(
                 workspace=self.workspace,
@@ -121,14 +109,10 @@ class WhatsAppDecryptor:
                 operator_id=self.operator_id,
                 artifact_path=output_path,
                 artifact_type="whatsapp_sqlite",
-                details={
-                    "description": "Base de datos SQLite descifrada y descomprimida"
-                },
+                details={"description": "Base de datos SQLite descifrada y descomprimida"},
             )
 
-            self._registrar_log(
-                f"Base de datos WhatsApp descifrada: {output_path.name}"
-            )
+            self._registrar_log(f"Base de datos WhatsApp descifrada: {output_path.name}")
             self.console.print(
                 "[bold green][+] Evidencia firmada y registrada en custodia.[/bold green]"
             )
@@ -136,9 +120,7 @@ class WhatsAppDecryptor:
             return True
 
         except ValueError:
-            self.console.print(
-                "[red][-] FALLO: Auth Tag no coincide. ¿Llave incorrecta?[/red]"
-            )
+            self.console.print("[red][-] FALLO: Auth Tag no coincide. ¿Llave incorrecta?[/red]")
             self._registrar_log("Fallo de descifrado WhatsApp: Auth Tag inválido.")
             return False
         except Exception as e:

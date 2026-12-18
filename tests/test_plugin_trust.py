@@ -10,9 +10,7 @@ from rich.console import Console
 import core.PluginSystem as ps
 
 
-def _escribir_plugin(
-    ruta: Path, nombre: str, comando: str = "x", extra: str = ""
-) -> None:
+def _escribir_plugin(ruta: Path, nombre: str, comando: str = "x", extra: str = "") -> None:
     ruta.write_text(
         "from core.PluginSystem import PluginBase\n"
         "class P(PluginBase):\n"
@@ -54,9 +52,7 @@ def _con_tty(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ps.sys.stdin, "isatty", lambda: True, raising=False)
 
 
-def test_plugin_nuevo_rechazado_no_se_ejecuta(
-    entorno, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_plugin_nuevo_rechazado_no_se_ejecuta(entorno, monkeypatch: pytest.MonkeyPatch) -> None:
     _con_tty(monkeypatch)
     carpeta, consola, sentinel = entorno
     _responder(consola, "n")
@@ -169,9 +165,7 @@ def test_migracion_hereda_plugins_preexistentes_sin_preguntar(
         "ejemplo",
         extra="# generado por una versión anterior\n",
     )
-    _escribir_plugin(
-        carpeta / "propio_del_usuario.py", "propio_del_usuario.py", "miquid"
-    )
+    _escribir_plugin(carpeta / "propio_del_usuario.py", "propio_del_usuario.py", "miquid")
 
     def _no_debe_llamarse(*a: Any, **k: Any) -> str:
         raise AssertionError("no debía preguntar durante la migración")

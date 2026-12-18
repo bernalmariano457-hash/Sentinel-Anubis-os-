@@ -70,9 +70,7 @@ class OfensivoCommands(_DomainBase):
                     "phishing", "Sesión de phishing ejecutada vía zphisher", {}
                 )
         except subprocess.CalledProcessError as exc:
-            self.console.print(
-                f"[red][!] zphisher terminó con código {exc.returncode}[/red]"
-            )
+            self.console.print(f"[red][!] zphisher terminó con código {exc.returncode}[/red]")
             s.log.error(f"Phishing CalledProcessError: {exc}", "Phishing")
         except FileNotFoundError:
             self.console.print("[red][!] bash no encontrado en el PATH.[/red]")
@@ -85,9 +83,7 @@ class OfensivoCommands(_DomainBase):
         if not self._modulo_ok("ducky"):
             return
 
-        self.console.print(
-            Rule("[bold yellow]RUBBER DUCKY[/bold yellow]", style="yellow")
-        )
+        self.console.print(Rule("[bold yellow]RUBBER DUCKY[/bold yellow]", style="yellow"))
 
         estado = s.ducky.estado() if hasattr(s.ducky, "estado") else {}
         hid_ok = estado.get("hid_disponible", False)
@@ -103,12 +99,8 @@ class OfensivoCommands(_DomainBase):
                 else f"[red]{s.ducky.hid_path} (no disponible)[/red]"
             ),
         )
-        tabla_estado.add_row(
-            "Delay por defecto", f"{s.ducky.DEFAULT_DELAY * 1000:.0f} ms"
-        )
-        self.console.print(
-            Panel(tabla_estado, title="Estado", border_style="yellow", expand=False)
-        )
+        tabla_estado.add_row("Delay por defecto", f"{s.ducky.DEFAULT_DELAY * 1000:.0f} ms")
+        self.console.print(Panel(tabla_estado, title="Estado", border_style="yellow", expand=False))
 
         if not hid_ok:
             self.console.print(
@@ -173,9 +165,7 @@ class OfensivoCommands(_DomainBase):
         s = self.s
         if not self._modulo_ok("stealth"):
             return
-        self.console.print(
-            Rule("[bold blue]STEALTH — IDENTIDAD DIGITAL[/bold blue]", style="blue")
-        )
+        self.console.print(Rule("[bold blue]STEALTH — IDENTIDAD DIGITAL[/bold blue]", style="blue"))
         s.animar_barra("Consultando máscara de red...", pasos=12)
         s.stealth.verificar_identidad()
 
@@ -194,24 +184,15 @@ class OfensivoCommands(_DomainBase):
             )
         )
 
-        if not Confirm.ask(
-            "[bold red][!] ¿Confirmas activación del modo pánico?[/bold red]"
-        ):
+        if not Confirm.ask("[bold red][!] ¿Confirmas activación del modo pánico?[/bold red]"):
             self.console.print("[dim]Operación cancelada.[/dim]")
             return
 
-        if (
-            Prompt.ask("[bold red]Escribe PANICO para confirmar[/bold red]").strip()
-            != "PANICO"
-        ):
-            self.console.print(
-                "[yellow][!] Confirmación incorrecta. Cancelado.[/yellow]"
-            )
+        if Prompt.ask("[bold red]Escribe PANICO para confirmar[/bold red]").strip() != "PANICO":
+            self.console.print("[yellow][!] Confirmación incorrecta. Cancelado.[/yellow]")
             return
 
-        s.log.audit(
-            "MODO PÁNICO ACTIVADO — cifrado de emergencia iniciado.", "StealthModule"
-        )
+        s.log.audit("MODO PÁNICO ACTIVADO — cifrado de emergencia iniciado.", "StealthModule")
         self.console.print("\n[bold red][!] ACTIVANDO...[/bold red]")
 
         try:
@@ -269,9 +250,7 @@ class OfensivoCommands(_DomainBase):
 
         s.log.audit(f"Evil Twin iniciado — SSID: {ssid}", "EvilTwin")
 
-        hilo = threading.Thread(
-            target=servidor_fn, daemon=True, name="evil-twin-server"
-        )
+        hilo = threading.Thread(target=servidor_fn, daemon=True, name="evil-twin-server")
         hilo.start()
         time.sleep(0.5)
 

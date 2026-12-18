@@ -73,7 +73,9 @@ class Validador:
                 restantes = max_i - i - 1
                 msg = f"  [red][!] {error}[/red]"
                 if restantes > 0:
-                    msg += f" [dim]({restantes} intento{'s' if restantes != 1 else ''} restante)[/dim]"
+                    msg += (
+                        f" [dim]({restantes} intento{'s' if restantes != 1 else ''} restante)[/dim]"
+                    )
                 console.print(msg)
             except KeyboardInterrupt:
                 console.print("\n[yellow][!] Cancelado.[/yellow]")
@@ -100,9 +102,7 @@ class Validador:
         )
 
     @classmethod
-    def pedir_url(
-        cls, console: Console, prompt: str = "[?] URL objetivo"
-    ) -> str | None:
+    def pedir_url(cls, console: Console, prompt: str = "[?] URL objetivo") -> str | None:
         return cls.pedir(
             console,
             prompt,

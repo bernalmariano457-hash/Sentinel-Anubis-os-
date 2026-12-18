@@ -131,9 +131,7 @@ class TestGestorAuth:
     def auth(self, console, mock_log):
         from core.auth import GestorAuth
 
-        config = {
-            "sistema": {"nombre": "Test", "version": "1.0", "primer_arranque": False}
-        }
+        config = {"sistema": {"nombre": "Test", "version": "1.0", "primer_arranque": False}}
         return GestorAuth(config, console, mock_log)
 
     def test_hash_genera_string(self, auth):
@@ -221,9 +219,7 @@ class TestGestorAuth:
             resultado = auth.solicitar_acceso()
         assert resultado is True
 
-    def test_solicitar_acceso_agota_intentos(
-        self, console, mock_log, tmp_path, monkeypatch
-    ):
+    def test_solicitar_acceso_agota_intentos(self, console, mock_log, tmp_path, monkeypatch):
         import hashlib
 
         from core.auth import GestorAuth
@@ -491,9 +487,7 @@ class TestPluginSystem:
         import core.PluginSystem as ps_mod
 
         monkeypatch.setattr(ps_mod, "_PLUGINS_PATH", tmp_dir / "plugins")
-        monkeypatch.setattr(
-            ps_mod, "_ARCHIVO_CONFIANZA", tmp_dir / "plugins" / ".confianza.json"
-        )
+        monkeypatch.setattr(ps_mod, "_ARCHIVO_CONFIANZA", tmp_dir / "plugins" / ".confianza.json")
         from core.PluginSystem import GestorPlugins
 
         return GestorPlugins(sentinel_mock)
@@ -505,9 +499,7 @@ class TestPluginSystem:
         plugins_dir = tmp_dir / "plugins"
         plugins_dir.mkdir(exist_ok=True)
         monkeypatch.setattr(ps_mod, "_PLUGINS_PATH", plugins_dir)
-        monkeypatch.setattr(
-            ps_mod, "_ARCHIVO_CONFIANZA", plugins_dir / ".confianza.json"
-        )
+        monkeypatch.setattr(ps_mod, "_ARCHIVO_CONFIANZA", plugins_dir / ".confianza.json")
 
         contenido = """
 from core.PluginSystem import PluginBase
@@ -560,9 +552,7 @@ class PluginTest(PluginBase):
         with pytest.raises(NotImplementedError):
             p.ejecutar("cmd")
 
-    def test_cargar_plugin_valido(
-        self, gestor, plugin_archivo, sentinel_mock, monkeypatch
-    ):
+    def test_cargar_plugin_valido(self, gestor, plugin_archivo, sentinel_mock, monkeypatch):
         import core.PluginSystem as ps_mod
 
         monkeypatch.setattr(ps_mod, "_PLUGINS_PATH", plugin_archivo.parent)
@@ -684,9 +674,7 @@ class TestCVEMatcher:
                 {
                     "cve": {
                         "id": "CVE-2023-12345",
-                        "descriptions": [
-                            {"lang": "en", "value": "Test vulnerability description"}
-                        ],
+                        "descriptions": [{"lang": "en", "value": "Test vulnerability description"}],
                         "metrics": {
                             "cvssMetricV31": [
                                 {

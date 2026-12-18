@@ -20,9 +20,7 @@ class InMemoryKeyring(keyring.backend.KeyringBackend):
 
     def delete_password(self, service: str, username: str) -> None:
         if (service, username) not in self._store:
-            raise keyring.errors.PasswordDeleteError(
-                f"no entry for {service}/{username}"
-            )
+            raise keyring.errors.PasswordDeleteError(f"no entry for {service}/{username}")
         del self._store[(service, username)]
 
 

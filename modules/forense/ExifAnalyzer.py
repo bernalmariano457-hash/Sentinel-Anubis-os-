@@ -47,21 +47,9 @@ class ExifAnalyzer:
 
         zeroth = exif_data.get("0th", {})
 
-        make = (
-            zeroth.get(piexif.ImageIFD.Make, b"Desconocido")
-            .decode(errors="replace")
-            .strip()
-        )
-        model = (
-            zeroth.get(piexif.ImageIFD.Model, b"Desconocido")
-            .decode(errors="replace")
-            .strip()
-        )
-        software = (
-            zeroth.get(piexif.ImageIFD.Software, b"N/A")
-            .decode(errors="replace")
-            .strip()
-        )
+        make = zeroth.get(piexif.ImageIFD.Make, b"Desconocido").decode(errors="replace").strip()
+        model = zeroth.get(piexif.ImageIFD.Model, b"Desconocido").decode(errors="replace").strip()
+        software = zeroth.get(piexif.ImageIFD.Software, b"N/A").decode(errors="replace").strip()
         date_str = zeroth.get(piexif.ImageIFD.DateTime, b"0000:00:00 00:00:00").decode(
             errors="replace"
         )
@@ -89,7 +77,5 @@ class ExifAnalyzer:
             resumen += "[bold red][!] Sin datos GPS en los metadatos.[/bold red]"
 
         self.main_app.console.print(
-            Panel(
-                resumen, title="🔍 ANÁLISIS FORENSE DE IMAGEN", border_style="magenta"
-            )
+            Panel(resumen, title="🔍 ANÁLISIS FORENSE DE IMAGEN", border_style="magenta")
         )

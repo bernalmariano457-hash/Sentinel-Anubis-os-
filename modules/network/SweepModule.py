@@ -207,9 +207,7 @@ class SweepModule:
 
         self._registrar(resultado)
 
-        log.info(
-            f"Sweep {ip_rango}: {resultado.total} hosts, {amenazas} amenazas, {duracion:.1f}s"
-        )
+        log.info(f"Sweep {ip_rango}: {resultado.total} hosts, {amenazas} amenazas, {duracion:.1f}s")
         return resultado
 
     def _arp_scan(self, ip_rango: str, timeout: int) -> list[dict[str, Any]] | None:
@@ -368,9 +366,7 @@ class SweepModule:
 
         for d in sorted(
             r.dispositivos,
-            key=lambda x: ["CRÍTICO", "ALTO", "MEDIO", "INFO", "LIMPIO"].index(
-                x.nivel_riesgo
-            ),
+            key=lambda x: ["CRÍTICO", "ALTO", "MEDIO", "INFO", "LIMPIO"].index(x.nivel_riesgo),
         ):
             riesgo_txt = Text(d.nivel_riesgo, style=d.riesgo_style)
             tb.add_row(

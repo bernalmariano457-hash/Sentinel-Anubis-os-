@@ -14,12 +14,8 @@ class GeneralCommands(_DomainBase):
         from rich.panel import Panel
 
         s = self.s
-        proy = (
-            s.gp.proyecto_activo.nombre if s.gp and s.gp.proyecto_activo else "Ninguno"
-        )
-        rf_state = (
-            getattr(s.rf, "hw_nombre", "No disponible") if s.rf else "No disponible"
-        )
+        proy = s.gp.proyecto_activo.nombre if s.gp and s.gp.proyecto_activo else "Ninguno"
+        rf_state = getattr(s.rf, "hw_nombre", "No disponible") if s.rf else "No disponible"
         self.console.print(
             Panel(
                 f"[cyan]Sistema:[/cyan]  {s.nombre}\n"

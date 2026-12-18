@@ -56,9 +56,7 @@ class TestCheckOnce:
         self, baseline: Baseline, alice: KeyManager, ts: Timestamp, root: Path
     ) -> None:
         (root / "a.py").write_text("print('X')\n", encoding="utf-8")
-        event = IntegrityMonitor(baseline, alice.identity, clock=lambda: ts).check_once(
-            root
-        )
+        event = IntegrityMonitor(baseline, alice.identity, clock=lambda: ts).check_once(root)
         assert event.baseline_valid
         assert event.is_violation
         assert [i.code for i in event.report.issues] == ["modified"]
@@ -82,9 +80,7 @@ class TestCheckOnce:
         assert event.report.issues == ()
         assert "signature invalid" in event.summary()
 
-    def test_default_clock_produces_timestamp(
-        self, baseline: Baseline, alice: KeyManager
-    ) -> None:
+    def test_default_clock_produces_timestamp(self, baseline: Baseline, alice: KeyManager) -> None:
         event = IntegrityMonitor(baseline, alice.identity).check_once()
         assert isinstance(event.timestamp, Timestamp)
 

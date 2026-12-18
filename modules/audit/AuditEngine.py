@@ -138,9 +138,7 @@ class AuditEngine:
         user: str = "msf",
         password: str = "msf",
     ) -> bool:
-        self.console.print(
-            "[bold yellow][*] Conectando con Metasploit RPC Daemon...[/bold yellow]"
-        )
+        self.console.print("[bold yellow][*] Conectando con Metasploit RPC Daemon...[/bold yellow]")
 
         try:
             from pymetasploit3.msfrpc import MsfRpcClient
@@ -165,9 +163,7 @@ class AuditEngine:
                 "[red][!] pymetasploit3 no instalado. Ejecuta: pip install pymetasploit3[/red]"
             )
         except OSError as e:
-            self.console.print(
-                f"[bold red][!] Error al conectar con MSF RPC: {e}[/bold red]"
-            )
+            self.console.print(f"[bold red][!] Error al conectar con MSF RPC: {e}[/bold red]")
             log.error("MSF RPC error: %s", e)
 
         return False
@@ -180,18 +176,14 @@ class AuditEngine:
             return None
 
         invalidas = [
-            k
-            for k, v in opciones.items()
-            if not _opcion_msf_segura(k) or not _opcion_msf_segura(v)
+            k for k, v in opciones.items() if not _opcion_msf_segura(k) or not _opcion_msf_segura(v)
         ]
         if invalidas:
             self.console.print(
                 f"[red][!] Opciones rechazadas (caracteres de control): "
                 f"{', '.join(map(str, invalidas))}[/red]"
             )
-            log.warning(
-                "Opciones MSF rechazadas por caracteres de control: %s", invalidas
-            )
+            log.warning("Opciones MSF rechazadas por caracteres de control: %s", invalidas)
             return None
 
         try:

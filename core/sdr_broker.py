@@ -106,9 +106,7 @@ def _sdr_worker(
                 elif t == "gain":
                     config.gain = cmd["value"]
                     if sdr is not None:
-                        sdr.gain = (
-                            "auto" if config.gain == "auto" else float(config.gain)
-                        )
+                        sdr.gain = "auto" if config.gain == "auto" else float(config.gain)
                 elif t == "sample_rate":
                     config.sample_rate = int(cmd["value"])
                     if sdr is not None:
@@ -170,9 +168,7 @@ def _sdr_worker(
                 frame.psd_dbm = pdb
                 idx = int(np.argmax(pdb))
                 frame.peak_dbm = float(pdb[idx])
-                freqs = np.fft.fftshift(
-                    np.fft.fftfreq(config.fft_size, 1.0 / config.sample_rate)
-                )
+                freqs = np.fft.fftshift(np.fft.fftfreq(config.fft_size, 1.0 / config.sample_rate))
                 frame.peak_mhz = (config.center_hz + freqs[idx]) / 1e6
                 frame.noise_floor = float(np.percentile(pdb, 15))
 
@@ -318,9 +314,7 @@ class SDRBroker:
 
     def _unsubscribe(self, q: mp.Queue) -> None:
         with self._sub_lock:
-            self._subscribers = [
-                (n, qq) for (n, qq) in self._subscribers if qq is not q
-            ]
+            self._subscribers = [(n, qq) for (n, qq) in self._subscribers if qq is not q]
 
     def _broadcast_loop(self) -> None:
         while not self._broadcast_stop.is_set():
@@ -364,9 +358,7 @@ class SDRSubscription:
         self._broker = broker
         self._closed = False
 
-    def get_iq_blocking(
-        self, min_samples: int, timeout: float = 2.0
-    ) -> np.ndarray | None:
+    def get_iq_blocking(self, min_samples: int, timeout: float = 2.0) -> np.ndarray | None:
         buffer: list = []
         total = 0
         deadline = _time.time() + timeout

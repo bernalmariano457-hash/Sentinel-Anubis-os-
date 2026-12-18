@@ -13,9 +13,7 @@ _DEPRECATION_MSG = (
 
 
 class MapSentinel:
-    def __init__(
-        self, sentinel=None, lat_inicial: float = 0.0, lon_inicial: float = 0.0
-    ):
+    def __init__(self, sentinel=None, lat_inicial: float = 0.0, lon_inicial: float = 0.0):
         self._sentinel = sentinel
         self._lat = lat_inicial
         self._lon = lon_inicial

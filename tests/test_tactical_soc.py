@@ -93,9 +93,7 @@ def test_ingesta_desde_inicio_relee_todo(tmp_path: Path) -> None:
     async def acciones(esperar) -> None:
         await esperar()
 
-    assert leer(ts.IngestaSuricata(f, 0.02, desde_inicio=True), acciones) == [
-        "203.0.113.1"
-    ]
+    assert leer(ts.IngestaSuricata(f, 0.02, desde_inicio=True), acciones) == ["203.0.113.1"]
 
 
 def test_ingesta_no_pierde_lineas_escritas_a_medias(tmp_path: Path) -> None:
@@ -165,9 +163,7 @@ def test_evento_mal_formado_no_tumba_el_soc() -> None:
     assert "203.0.113.5" in spy.ips
 
 
-@pytest.mark.parametrize(
-    "ip", [3232235876, None, ["1.2.3.4"], "no-es-ip", "", "1.2.3.4; reboot"]
-)
+@pytest.mark.parametrize("ip", [3232235876, None, ["1.2.3.4"], "no-es-ip", "", "1.2.3.4; reboot"])
 def test_src_ip_que_no_es_una_ip_valida_se_descarta(ip: Any) -> None:
     spy, soc, _ = correr_soc([alerta(ip)])
     assert spy.ips == []
@@ -195,9 +191,7 @@ def test_si_falla_el_aviso_visual_igual_se_responde() -> None:
 
 
 def test_severidad_invalida_o_baja_no_responde() -> None:
-    spy, soc, _ = correr_soc(
-        [alerta("203.0.113.1", sev=3), alerta("203.0.113.2", sev="x")]
-    )
+    spy, soc, _ = correr_soc([alerta("203.0.113.1", sev=3), alerta("203.0.113.2", sev="x")])
     assert spy.ips == []
     assert soc.estadisticas["bajo_umbral"] == 2
 
@@ -230,9 +224,7 @@ def test_normalizar_ip() -> None:
 
 def test_descubrir_ips_criticas(tmp_path: Path) -> None:
     resolv = tmp_path / "resolv.conf"
-    resolv.write_text(
-        "# comentario\nnameserver 1.1.1.1\nnameserver 2606:4700:4700::1111\n"
-    )
+    resolv.write_text("# comentario\nnameserver 1.1.1.1\nnameserver 2606:4700:4700::1111\n")
     salidas = {
         ("ip", "-j", "addr"): json.dumps(
             [{"addr_info": [{"local": "192.168.1.50"}, {"local": "fe80::1%wlan0"}]}]
@@ -289,9 +281,7 @@ def _manager(tmp_path: Path):
     return SOCManager(sent, rt), rt, consola
 
 
-def test_soc_arranca_en_dry_run_y_el_estado_muestra_contadores(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_soc_arranca_en_dry_run_y_el_estado_muestra_contadores(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(ts, "register_evidence", lambda **k: None)
     mgr, rt, consola = _manager(tmp_path)
     try:
@@ -336,9 +326,7 @@ def test_aviso_si_falta_eve_json(tmp_path: Path) -> None:
         rt.detener()
 
 
-def test_aviso_visual_no_rompe_con_corchetes_en_la_firma(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_aviso_visual_no_rompe_con_corchetes_en_la_firma(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(ts, "register_evidence", lambda **k: None)
     mgr, rt, consola = _manager(tmp_path)
     f = tmp_path / "eve.json"
@@ -347,11 +335,7 @@ def test_aviso_visual_no_rompe_con_corchetes_en_la_firma(
         mgr.iniciar(ruta_eve_json=str(f), dry_run=True)
         asyncio.run(asyncio.sleep(0.4))
         with f.open("a") as fh:
-            fh.write(
-                linea(
-                    alerta("203.0.113.9", firma="ET POLICY [/etc/passwd] [PTsecurity]")
-                )
-            )
+            fh.write(linea(alerta("203.0.113.9", firma="ET POLICY [/etc/passwd] [PTsecurity]")))
         for _ in range(100):
             if mgr._soc is not None and mgr._soc.estadisticas["alertas"]:
                 break

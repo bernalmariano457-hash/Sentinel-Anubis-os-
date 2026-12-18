@@ -66,18 +66,14 @@ class TestBuildEntry:
 
 
 class TestFinalizeEntry:
-    def test_adds_hash_and_signature(
-        self, alice: KeyManager, ts_gps: Timestamp
-    ) -> None:
+    def test_adds_hash_and_signature(self, alice: KeyManager, ts_gps: Timestamp) -> None:
         payload = build_entry(0, "", "op-alice", CustodyAction.CREATE, ts_gps)
         full = finalize_entry(alice, payload)
         assert "entry_hash" in full
         assert "signature" in full
         assert full["signature"]["algorithm"] == "ed25519"
         # entry_hash must match recomputation.
-        payload_again = {
-            k: v for k, v in full.items() if k not in ("entry_hash", "signature")
-        }
+        payload_again = {k: v for k, v in full.items() if k not in ("entry_hash", "signature")}
         assert sha256_canonical(payload_again) == full["entry_hash"]
 
     def test_rejects_payload_with_hash_or_signature(
@@ -97,9 +93,7 @@ class TestFinalizeEntry:
 
 
 class TestAppend:
-    def test_creates_file(
-        self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path
-    ) -> None:
+    def test_creates_file(self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path) -> None:
         log = CustodyLog(tmp_path / "custody.log")
         assert not log.exists()
         log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
@@ -109,9 +103,7 @@ class TestAppend:
         self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path
     ) -> None:
         log = CustodyLog(tmp_path / "custody.log")
-        entry = log.append(
-            alice, CustodyAction.CREATE, timestamp=ts_gps, artifact_id="a-1"
-        )
+        entry = log.append(alice, CustodyAction.CREATE, timestamp=ts_gps, artifact_id="a-1")
         assert entry["seq"] == 0
         assert entry["prev_hash"] == ""
 
@@ -128,9 +120,7 @@ class TestAppend:
         assert e2["prev_hash"] == e1["entry_hash"]
         assert e3["prev_hash"] == e2["entry_hash"]
 
-    def test_count_increments(
-        self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path
-    ) -> None:
+    def test_count_increments(self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path) -> None:
         log = CustodyLog(tmp_path / "custody.log")
         assert log.count() == 0
         log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
@@ -138,9 +128,7 @@ class TestAppend:
         log.append(alice, CustodyAction.VERIFY, timestamp=ts_gps)
         assert log.count() == 2
 
-    def test_head_hash(
-        self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path
-    ) -> None:
+    def test_head_hash(self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path) -> None:
         log = CustodyLog(tmp_path / "custody.log")
         assert log.head_hash() == ""
         e = log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
@@ -169,9 +157,7 @@ class TestAppend:
         with pytest.raises(CustodyLogError, match="refusing to append"):
             log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
 
-    def test_fallback_timestamp_when_none(
-        self, alice: KeyManager, tmp_path: Path
-    ) -> None:
+    def test_fallback_timestamp_when_none(self, alice: KeyManager, tmp_path: Path) -> None:
         log = CustodyLog(tmp_path / "custody.log")
         entry = log.append(alice, CustodyAction.CREATE)
         assert entry["time_source"] == "system"
@@ -234,9 +220,7 @@ class TestRead:
         assert len(entries) == 2
         assert "_error" in entries[1]
 
-    def test_iter_entries(
-        self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path
-    ) -> None:
+    def test_iter_entries(self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path) -> None:
         log = CustodyLog(tmp_path / "custody.log")
         log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
         log.append(alice, CustodyAction.VERIFY, timestamp=ts_gps)
@@ -285,9 +269,7 @@ class TestVerifyChain:
         log.append(alice, CustodyAction.VERIFY, timestamp=ts_gps)
         entries = log.read_all()
         entries[0]["entry_hash"] = "0" * 64
-        path.write_text(
-            "\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8"
-        )
+        path.write_text("\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8")
         report = log.verify_chain()
         assert not report.valid
         codes = {i.code for i in report.issues}
@@ -302,9 +284,7 @@ class TestVerifyChain:
         log.append(alice, CustodyAction.CREATE, timestamp=ts_gps, artifact_id="a-1")
         entries = log.read_all()
         entries[0]["artifact_id"] = "a-TAMPERED"
-        path.write_text(
-            "\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8"
-        )
+        path.write_text("\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8")
         report = log.verify_chain(operators={"op-alice": alice.identity})
         codes = {i.code for i in report.issues}
         assert "entry_hash_mismatch" in codes
@@ -319,9 +299,7 @@ class TestVerifyChain:
             log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
         entries = log.read_all()
         del entries[1]
-        path.write_text(
-            "\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8"
-        )
+        path.write_text("\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8")
         report = log.verify_chain()
         codes = {i.code for i in report.issues}
         # seq gap (0, 2, 3) and prev_hash mismatch at the new "seq=2"
@@ -337,9 +315,7 @@ class TestVerifyChain:
             log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
         entries = log.read_all()
         entries[0], entries[1] = entries[1], entries[0]
-        path.write_text(
-            "\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8"
-        )
+        path.write_text("\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8")
         report = log.verify_chain()
         assert not report.valid
         codes = {i.code for i in report.issues}
@@ -359,12 +335,8 @@ class TestVerifyChain:
         # Swap the signature with Bob's signature over some other payload.
         bogus = bob.sign(b"unrelated")
         entries[0]["signature"] = bogus.to_dict()
-        path.write_text(
-            "\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8"
-        )
-        report = log.verify_chain(
-            operators={"op-alice": alice.identity, "op-bob": bob.identity}
-        )
+        path.write_text("\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8")
+        report = log.verify_chain(operators={"op-alice": alice.identity, "op-bob": bob.identity})
         codes = {i.code for i in report.issues}
         assert "fingerprint_mismatch" in codes
 
@@ -389,9 +361,7 @@ class TestVerifyChain:
             "value": "AAAA",
             "pubkey_fingerprint": "SHA256:" + "a" * 64,
         }
-        path.write_text(
-            "\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8"
-        )
+        path.write_text("\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8")
         report = log.verify_chain()
         assert report.signatures_verified is False
         assert report.valid
@@ -416,9 +386,7 @@ class TestVerifyChain:
         log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
         entries = log.read_all()
         del entries[0]["entry_id"]
-        path.write_text(
-            "\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8"
-        )
+        path.write_text("\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8")
         report = log.verify_chain()
         codes = {i.code for i in report.issues}
         assert "invalid_structure" in codes
@@ -432,16 +400,12 @@ class TestVerifyChain:
         entries = log.read_all()
         entries[0]["schema_version"] = "9.9"
 
-        path.write_text(
-            "\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8"
-        )
+        path.write_text("\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8")
         report = log.verify_chain()
         codes = {i.code for i in report.issues}
         assert "unsupported_version" in codes
 
-    def test_raise_if_invalid(
-        self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path
-    ) -> None:
+    def test_raise_if_invalid(self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path) -> None:
         path = tmp_path / "custody.log"
         log = CustodyLog(path)
         log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
@@ -450,9 +414,7 @@ class TestVerifyChain:
         with pytest.raises(CustodyChainError):
             log.verify_chain().raise_if_invalid()
 
-    def test_summary(
-        self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path
-    ) -> None:
+    def test_summary(self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path) -> None:
         log = CustodyLog(tmp_path / "custody.log")
         log.append(alice, CustodyAction.CREATE, timestamp=ts_gps)
         report = log.verify_chain(operators={"op-alice": alice.identity})
@@ -474,9 +436,7 @@ class TestEndToEnd:
         report = log2.verify_chain(operators={"op-alice": alice.identity})
         report.raise_if_invalid()
 
-    def test_full_lifecycle(
-        self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path
-    ) -> None:
+    def test_full_lifecycle(self, alice: KeyManager, ts_gps: Timestamp, tmp_path: Path) -> None:
         log = CustodyLog(tmp_path / "custody.log")
         e_create = log.append(
             alice,

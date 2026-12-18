@@ -122,9 +122,7 @@ class FakeDemodConfig:
 
 
 class FakeDemodulator:
-    def __init__(
-        self, cfg: FakeDemodConfig, sample_rate: int, harness: DemodHarness
-    ) -> None:
+    def __init__(self, cfg: FakeDemodConfig, sample_rate: int, harness: DemodHarness) -> None:
         self.cfg = cfg
         self.sample_rate = sample_rate
         self.blocks: list[np.ndarray] = []
@@ -222,9 +220,7 @@ def console_buffer() -> io.StringIO:
 
 @pytest.fixture
 def console(console_buffer: io.StringIO) -> Console:
-    return Console(
-        file=console_buffer, width=200, force_terminal=False, color_system=None
-    )
+    return Console(file=console_buffer, width=200, force_terminal=False, color_system=None)
 
 
 @pytest.fixture
@@ -236,9 +232,7 @@ def telemetry() -> RecordingTelemetry:
 def dummy_sentinel(
     console: Console, fake_sdr: FakeSDR, telemetry: RecordingTelemetry
 ) -> SimpleNamespace:
-    return SimpleNamespace(
-        console=console, rf=fake_sdr, power=object(), reportes=telemetry
-    )
+    return SimpleNamespace(console=console, rf=fake_sdr, power=object(), reportes=telemetry)
 
 
 @pytest.fixture
@@ -338,16 +332,12 @@ def test_recordingconfig_freq_label_uses_three_decimals() -> None:
 
 
 def test_recordingconfig_sps_label_uses_two_decimals() -> None:
-    assert (
-        RecordingConfig(freq_mhz=100.0, sample_rate=2_048_000).sps_label == "2.05 Msps"
-    )
+    assert RecordingConfig(freq_mhz=100.0, sample_rate=2_048_000).sps_label == "2.05 Msps"
     assert RecordingConfig(freq_mhz=100.0, sample_rate=250_000).sps_label == "0.25 Msps"
 
 
 def test_recordingconfig_build_stem_prefers_explicit_name() -> None:
-    assert (
-        RecordingConfig(freq_mhz=100.0, name="custom").build_stem(FROZEN_TS) == "custom"
-    )
+    assert RecordingConfig(freq_mhz=100.0, name="custom").build_stem(FROZEN_TS) == "custom"
 
 
 def test_recordingconfig_build_stem_default_includes_freq_and_timestamp() -> None:
@@ -367,9 +357,7 @@ def test_recordingconfig_build_output_path_sigmf_uses_sigmf_data_extension(
 def test_recordingconfig_build_output_path_legacy_uses_iq_extension(
     tmp_iq_dir: Path,
 ) -> None:
-    path = RecordingConfig(freq_mhz=100.0, name="cap", format="iq").build_output_path(
-        FROZEN_TS
-    )
+    path = RecordingConfig(freq_mhz=100.0, name="cap", format="iq").build_output_path(FROZEN_TS)
 
     assert path == tmp_iq_dir / "cap.iq"
 
@@ -530,9 +518,7 @@ def test_resolve_output_path_relative_is_joined_to_iq_dir(tmp_iq_dir: Path) -> N
     assert _resolve_output_path(Path("sub/cap.iq")) == tmp_iq_dir / "sub" / "cap.iq"
 
 
-def test_resolve_output_path_absolute_is_preserved(
-    tmp_iq_dir: Path, tmp_path: Path
-) -> None:
+def test_resolve_output_path_absolute_is_preserved(tmp_iq_dir: Path, tmp_path: Path) -> None:
     absolute = tmp_path / "elsewhere" / "cap.iq"
 
     assert _resolve_output_path(str(absolute)) == absolute
@@ -790,9 +776,7 @@ def test_iqcapturesession_exit_with_error_aborts_and_deletes_file(
     assert not out.exists()
 
 
-def test_iqcapturesession_exit_without_enter_is_noop(
-    tmp_path: Path, fake_sdr: FakeSDR
-) -> None:
+def test_iqcapturesession_exit_without_enter_is_noop(tmp_path: Path, fake_sdr: FakeSDR) -> None:
     session = IQCaptureSession(fake_sdr, _cfg(), tmp_path / "cap.iq")
 
     assert session.__exit__(None, None, None) is None
@@ -981,9 +965,7 @@ def test_recordinglistview_render_orders_by_mtime_descending(
     RecordingListView(console, tmp_path).render()
 
     output = console_buffer.getvalue()
-    assert (
-        output.index("new.sigmf-data") < output.index("mid.iq") < output.index("old.iq")
-    )
+    assert output.index("new.sigmf-data") < output.index("mid.iq") < output.index("old.iq")
     assert "notes.txt" not in output
     assert "1.5 MB" in output
     assert "IQ RECORDINGS" in output
@@ -1012,10 +994,7 @@ def test_recordinglistview_render_includes_metadata_info(
 def test_recordinglistview_build_info_label_without_metadata_is_empty(
     tmp_path: Path, console: Console
 ) -> None:
-    assert (
-        RecordingListView(console, tmp_path)._build_info_label(tmp_path / "cap.iq")
-        == ""
-    )
+    assert RecordingListView(console, tmp_path)._build_info_label(tmp_path / "cap.iq") == ""
 
 
 def test_recordinglistview_build_info_label_with_corrupt_metadata_is_empty(
@@ -1023,10 +1002,7 @@ def test_recordinglistview_build_info_label_with_corrupt_metadata_is_empty(
 ) -> None:
     (tmp_path / "cap.json").write_text("{broken")
 
-    assert (
-        RecordingListView(console, tmp_path)._build_info_label(tmp_path / "cap.iq")
-        == ""
-    )
+    assert RecordingListView(console, tmp_path)._build_info_label(tmp_path / "cap.iq") == ""
 
 
 def test_recordinglistview_build_info_label_formats_sigmf_metadata(
@@ -1041,9 +1017,7 @@ def test_recordinglistview_build_info_label_formats_sigmf_metadata(
         )
     )
 
-    label = RecordingListView(console, tmp_path)._build_info_label(
-        tmp_path / "cap.sigmf-data"
-    )
+    label = RecordingListView(console, tmp_path)._build_info_label(tmp_path / "cap.sigmf-data")
 
     assert label == "433.920 MHz · 12s · hackrf"
 
@@ -1218,15 +1192,11 @@ def test_rfrecorder_grabar_maps_spanish_arguments_to_config(
 
     monkeypatch.setattr(recorder, "record", fake_record)
 
-    result = recorder.grabar(
-        433.92, duracion_seg=4, sample_rate=250_000, nombre="n", formato="iq"
-    )
+    result = recorder.grabar(433.92, duracion_seg=4, sample_rate=250_000, nombre="n", formato="iq")
 
     assert result == Path("out.iq")
     assert received == [
-        RecordingConfig(
-            freq_mhz=433.92, duration_s=4, sample_rate=250_000, name="n", format="iq"
-        )
+        RecordingConfig(freq_mhz=433.92, duration_s=4, sample_rate=250_000, name="n", format="iq")
     ]
 
 
@@ -1349,9 +1319,7 @@ def test_rfrecorder_delete_legacy_file_removes_json_sidecar_only(
     assert list(tmp_iq_dir.iterdir()) == []
 
 
-def test_rfrecorder_delete_accepts_absolute_path(
-    recorder: RFRecorder, tmp_path: Path
-) -> None:
+def test_rfrecorder_delete_accepts_absolute_path(recorder: RFRecorder, tmp_path: Path) -> None:
     target = tmp_path / "abs.iq"
     target.write_text("data")
 

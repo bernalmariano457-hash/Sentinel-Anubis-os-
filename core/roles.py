@@ -89,17 +89,9 @@ def required_permission(cmd: str, args: list[str]) -> Permission | None:
     if cmd == "soc":
         return _SOC_ALIASES.get(args[0] if args else "status")
     if cmd in ("plugin", "plugins"):
-        return (
-            Permission.PLUGIN_TRUST
-            if (args and args[0] in ("confiar", "revocar"))
-            else None
-        )
+        return Permission.PLUGIN_TRUST if (args and args[0] in ("confiar", "revocar")) else None
     if cmd in ("operador", "operadores"):
-        return (
-            Permission.OPERATORS_MANAGE
-            if (args and args[0] in _OPERADOR_ADMIN_SUBS)
-            else None
-        )
+        return Permission.OPERATORS_MANAGE if (args and args[0] in _OPERADOR_ADMIN_SUBS) else None
     if cmd in _OFFENSIVE_CMDS:
         return Permission.OFFENSIVE
     if cmd == "panic":
@@ -140,9 +132,7 @@ class ControlAcceso:
                 f"[bold]{perm.value}[/bold] (tu rol: {rol})."
             )
         if self._log is not None:
-            self._log.warning(
-                f"Permiso denegado a {quien} ({rol}): {accion or perm.value}", "RBAC"
-            )
+            self._log.warning(f"Permiso denegado a {quien} ({rol}): {accion or perm.value}", "RBAC")
         return False
 
 
@@ -206,9 +196,7 @@ class OperatorStore:
         tmp = self.path.with_name(self.path.name + ".tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(
-                {"version": 1, "operators": ops}, fh, indent=2, ensure_ascii=False
-            )
+            json.dump({"version": 1, "operators": ops}, fh, indent=2, ensure_ascii=False)
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp, self.path)
@@ -247,40 +235,26 @@ class OperatorStore:
     @staticmethod
     def check_password(password: str) -> None:
         if len(password) < MIN_PASSWORD_LEN:
-            raise OperatorError(
-                f"La contraseña debe tener al menos {MIN_PASSWORD_LEN} caracteres."
-            )
+            raise OperatorError(f"La contraseña debe tener al menos {MIN_PASSWORD_LEN} caracteres.")
 
     @staticmethod
     def _admins_activos(ops: dict[str, dict[str, Any]], excluyendo: str = "") -> int:
         return sum(
             1
             for k, v in ops.items()
-            if k != excluyendo
-            and v["role"] == Role.ADMIN.value
-            and not v.get("disabled")
+            if k != excluyendo and v["role"] == Role.ADMIN.value and not v.get("disabled")
         )
 
     # -- escritura
-    def bootstrap(
-        self, admin_id: str, password_hash: str, display_name: str = ""
-    ) -> None:
+    def bootstrap(self, admin_id: str, password_hash: str, display_name: str = "") -> None:
         """Activa el modo multi-operador inscribiendo al operador actual como ADMIN
         con su hash existente (su contraseña no cambia)."""
         if self.exists():
             raise OperatorError("El modo multi-operador ya está activo.")
         self.check_id(admin_id)
-        self._save(
-            {
-                admin_id: self._record(
-                    Role.ADMIN, password_hash, display_name or admin_id
-                )
-            }
-        )
+        self._save({admin_id: self._record(Role.ADMIN, password_hash, display_name or admin_id)})
 
-    def _record(
-        self, role: Role, password_hash: str, display_name: str
-    ) -> dict[str, Any]:
+    def _record(self, role: Role, password_hash: str, display_name: str) -> dict[str, Any]:
         return {
             "role": role.value,
             "hash": password_hash,
@@ -291,22 +265,16 @@ class OperatorStore:
             "bloqueado_hasta": 0.0,
         }
 
-    def add(
-        self, operator_id: str, password: str, role: Role, display_name: str = ""
-    ) -> None:
+    def add(self, operator_id: str, password: str, role: Role, display_name: str = "") -> None:
         self.check_id(operator_id)
         self.check_password(password)
         ops = self._load()
         if operator_id in ops:
             raise OperatorError(f"El operador '{operator_id}' ya existe.")
-        ops[operator_id] = self._record(
-            role, self._hash(password), display_name or operator_id
-        )
+        ops[operator_id] = self._record(role, self._hash(password), display_name or operator_id)
         self._save(ops)
 
-    def _require(
-        self, ops: dict[str, dict[str, Any]], operator_id: str
-    ) -> dict[str, Any]:
+    def _require(self, ops: dict[str, dict[str, Any]], operator_id: str) -> dict[str, Any]:
         if operator_id not in ops:
             raise OperatorError(f"El operador '{operator_id}' no existe.")
         return ops[operator_id]
@@ -333,9 +301,7 @@ class OperatorStore:
             and not rec.get("disabled")
             and self._admins_activos(ops, operator_id) == 0
         ):
-            raise OperatorError(
-                "No se puede desactivar al último administrador activo."
-            )
+            raise OperatorError("No se puede desactivar al último administrador activo.")
         rec["disabled"] = disabled
         self._save(ops)
 
@@ -417,12 +383,7 @@ def identificar(
         return Principal(legacy_id, Role.ADMIN, legacy=True)
 
     if not interactive:
-        nombre = (
-            (env if env is not None else os.environ)
-            .get(ENV_OPERATOR, "")
-            .strip()
-            .lower()
-        )
+        nombre = (env if env is not None else os.environ).get(ENV_OPERATOR, "").strip().lower()
         return store.get(nombre) or ANONIMO
 
     for _ in range(max_intentos):

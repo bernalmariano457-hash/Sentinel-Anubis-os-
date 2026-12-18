@@ -196,9 +196,7 @@ class _CondParser:
             self._consumir()
             nodo = self._expr()
             if self._peek() != ")":
-                raise SigmaConditionError(
-                    "Falta un paréntesis de cierre ')' en la condición."
-                )
+                raise SigmaConditionError("Falta un paréntesis de cierre ')' en la condición.")
             self._consumir()
             return nodo
         if tok in ("and", "or", ")"):
@@ -225,9 +223,7 @@ def _verificar_identificadores(nodo: _CondAST, bloques: dict[str, Any]) -> None:
 _MODIFICADORES_SOPORTADOS = frozenset({"contains", "startswith", "endswith", "re"})
 
 
-def _valor_coincide(
-    valor_regla: Any, valor_evento: Any, modificador: str | None
-) -> bool:
+def _valor_coincide(valor_regla: Any, valor_evento: Any, modificador: str | None) -> bool:
     if modificador is None:
         if isinstance(valor_regla, list):
             return valor_evento in valor_regla

@@ -82,11 +82,7 @@ def _build_instantaneous_frequency_carrier(
     sig: SyntheticSignal,
     time_axis: np.ndarray,
 ) -> np.ndarray:
-    f_inst = (
-        sig.freq_offset
-        + sig.freq_drift_hz * time_axis
-        + 0.5 * sig.doppler_hz_s * time_axis**2
-    )
+    f_inst = sig.freq_offset + sig.freq_drift_hz * time_axis + 0.5 * sig.doppler_hz_s * time_axis**2
     return np.exp(2j * np.pi * f_inst * time_axis)
 
 
@@ -164,9 +160,9 @@ def _modulate_noise(
     rng: np.random.Generator,
 ) -> np.ndarray:
     n_samples = len(carrier)
-    noise = (
-        rng.standard_normal(n_samples) + 1j * rng.standard_normal(n_samples)
-    ).astype(np.complex64)
+    noise = (rng.standard_normal(n_samples) + 1j * rng.standard_normal(n_samples)).astype(
+        np.complex64
+    )
     std = np.std(noise)
     return amp * (noise / (std + _NOISE_EPSILON)) * carrier
 
@@ -243,9 +239,7 @@ def generate_iq(
     ).astype(np.complex64)
 
     for sig in signals:
-        out += _generate_signal_iq(sig, time_axis, sample_rate, resolved_rng).astype(
-            np.complex64
-        )
+        out += _generate_signal_iq(sig, time_axis, sample_rate, resolved_rng).astype(np.complex64)
 
     return out
 
@@ -424,9 +418,7 @@ def generate_fixture(
                 "core:sample_count": n_samples,
                 "core:freq_lower_edge": freq_hz - sample_rate / 2.0,
                 "core:freq_upper_edge": freq_hz + sample_rate / 2.0,
-                "core:comment": (
-                    f"{sig.mode} @ {(freq_hz + sig.freq_offset) / 1e6:.3f} MHz"
-                ),
+                "core:comment": (f"{sig.mode} @ {(freq_hz + sig.freq_offset) / 1e6:.3f} MHz"),
             }
             for sig in signals
         ],

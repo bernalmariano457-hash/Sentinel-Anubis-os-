@@ -105,12 +105,8 @@ def _build_window(n: int, name: str) -> npt.NDArray[np.float32]:
     if name == "flattop":
         k: npt.NDArray[np.float64] = np.arange(n, dtype=np.float64)
         phase: npt.NDArray[np.float64] = 2.0 * np.pi * k / (n - 1)
-        signs: npt.NDArray[np.float64] = np.array(
-            [1.0, -1.0, 1.0, -1.0, 1.0], dtype=np.float64
-        )
-        harmonics: npt.NDArray[np.float64] = np.cos(
-            np.outer(np.arange(5, dtype=np.float64), phase)
-        )
+        signs: npt.NDArray[np.float64] = np.array([1.0, -1.0, 1.0, -1.0, 1.0], dtype=np.float64)
+        harmonics: npt.NDArray[np.float64] = np.cos(np.outer(np.arange(5, dtype=np.float64), phase))
         return ((_FLATTOP_COEFFS * signs) @ harmonics).astype(np.float32)
     log.warning("unknown window '%s' — falling back to Blackman", name)
     return sp_windows.blackman(n).astype(np.float32)
@@ -151,9 +147,9 @@ class DSPEngine:
             (np.abs(spectra) ** 2).mean(axis=0) / (self._win_norm * self.sample_rate)
         )
         np.maximum(psd, 1e-20, out=psd)
-        psd_dbm: PowerArray = (
-            10.0 * np.log10(psd) + 30.0 + self._win_correction
-        ).astype(np.float32)
+        psd_dbm: PowerArray = (10.0 * np.log10(psd) + 30.0 + self._win_correction).astype(
+            np.float32
+        )
 
         if self.cfg.dc_spike_remove:
             mid: int = fft_size // 2

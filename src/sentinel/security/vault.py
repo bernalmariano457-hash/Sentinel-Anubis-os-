@@ -373,9 +373,7 @@ def _unwrap_dek_with_recovery(meta: VaultMeta, recovery_key: str) -> bytes:
         raise VaultAuthError("invalid recovery key") from e
 
 
-def recover_passphrase(
-    workspace: Path | str, recovery_key: str, new_passphrase: str
-) -> None:
+def recover_passphrase(workspace: Path | str, recovery_key: str, new_passphrase: str) -> None:
     """Set a new passphrase using the recovery key. The sealed blob is untouched
     and the recovery key stays valid."""
     _check_passphrase(new_passphrase)

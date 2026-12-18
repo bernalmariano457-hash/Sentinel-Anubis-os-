@@ -121,9 +121,7 @@ def test_ipv6_va_al_set_v6(fw: KernelFirewall, nft: NftFalso) -> None:
         "",
     ],
 )
-def test_entradas_peligrosas_no_llegan_a_nft(
-    fw: KernelFirewall, nft: NftFalso, malo: str
-) -> None:
+def test_entradas_peligrosas_no_llegan_a_nft(fw: KernelFirewall, nft: NftFalso, malo: str) -> None:
     with pytest.raises(FirewallError):
         fw.bloquear(malo)
     assert nft.llamadas == []
@@ -230,9 +228,7 @@ def test_bloqueos_lista_ip_y_tiempos(soc, fw: KernelFirewall) -> None:
     assert "203.0.113.9" in out and "5m 00s" in out
 
 
-def test_desbloquear_ip_y_reinicia_escalado(
-    soc, fw: KernelFirewall, nft: NftFalso
-) -> None:
+def test_desbloquear_ip_y_reinicia_escalado(soc, fw: KernelFirewall, nft: NftFalso) -> None:
     fw.bloquear("203.0.113.9")
     soc.desbloquear(["203.0.113.9"])
     assert "desbloqueada" in soc.salida()
@@ -257,9 +253,7 @@ def test_desbloquear_sin_argumentos_muestra_uso(soc) -> None:
     assert "Uso: soc desbloquear" in soc.salida()
 
 
-def test_desbloquear_todo_pide_confirmacion(
-    soc, fw: KernelFirewall, monkeypatch
-) -> None:
+def test_desbloquear_todo_pide_confirmacion(soc, fw: KernelFirewall, monkeypatch) -> None:
     fw.bloquear("203.0.113.9")
     fw.bloquear("203.0.113.10")
     monkeypatch.setattr(soc._sentinel.console, "input", lambda *a, **k: "n")

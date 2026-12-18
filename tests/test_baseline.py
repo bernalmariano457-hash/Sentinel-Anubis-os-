@@ -78,30 +78,22 @@ class TestCreate:
         paths = [e.path for e in baseline.files]
         assert paths == sorted(FILES)
 
-    def test_rejects_empty_match(
-        self, alice: KeyManager, ts: Timestamp, tmp_path: Path
-    ) -> None:
+    def test_rejects_empty_match(self, alice: KeyManager, ts: Timestamp, tmp_path: Path) -> None:
         empty = tmp_path / "empty"
         _write(empty, {"blob.bin": "x"})
         with pytest.raises(BaselineError):
             Baseline.create(alice, empty, ts)
 
-    def test_rejects_missing_root(
-        self, alice: KeyManager, ts: Timestamp, tmp_path: Path
-    ) -> None:
+    def test_rejects_missing_root(self, alice: KeyManager, ts: Timestamp, tmp_path: Path) -> None:
         with pytest.raises(BaselineError):
             Baseline.create(alice, tmp_path / "nope", ts)
 
-    def test_excludes_pycache(
-        self, alice: KeyManager, ts: Timestamp, root: Path
-    ) -> None:
+    def test_excludes_pycache(self, alice: KeyManager, ts: Timestamp, root: Path) -> None:
         _write(root, {"pkg/__pycache__/cached.py": "x = 1\n"})
         created = Baseline.create(alice, root, ts)
         assert all("__pycache__" not in e.path for e in created.files)
 
-    def test_custom_patterns(
-        self, alice: KeyManager, ts: Timestamp, root: Path
-    ) -> None:
+    def test_custom_patterns(self, alice: KeyManager, ts: Timestamp, root: Path) -> None:
         _write(root, {"notes.txt": "n", "skip.txt": "s"})
         created = Baseline.create(
             alice,
@@ -142,9 +134,7 @@ class TestSaveLoad:
         with pytest.raises(BaselineLoadError):
             Baseline.load(target)
 
-    def test_bad_schema_version_raises(
-        self, baseline: Baseline, tmp_path: Path
-    ) -> None:
+    def test_bad_schema_version_raises(self, baseline: Baseline, tmp_path: Path) -> None:
         target = tmp_path / "base.json"
         baseline.save(target)
         data = json.loads(target.read_text(encoding="utf-8"))
@@ -153,29 +143,21 @@ class TestSaveLoad:
         with pytest.raises(BaselineError):
             Baseline.load(target)
 
-    def test_mismatched_detached_signature_raises(
-        self, baseline: Baseline, tmp_path: Path
-    ) -> None:
+    def test_mismatched_detached_signature_raises(self, baseline: Baseline, tmp_path: Path) -> None:
         out = tmp_path / "out"
         out.mkdir()
         baseline.save(out)
         sig = out / BASELINE_SIG_MEMBER
-        sig.write_text(
-            sig.read_text(encoding="utf-8").replace("a", "b", 1), encoding="utf-8"
-        )
+        sig.write_text(sig.read_text(encoding="utf-8").replace("a", "b", 1), encoding="utf-8")
         with pytest.raises(BaselineError):
             Baseline.load(out)
 
 
 class TestVerifySignature:
-    def test_ok_with_correct_operator(
-        self, baseline: Baseline, alice: KeyManager
-    ) -> None:
+    def test_ok_with_correct_operator(self, baseline: Baseline, alice: KeyManager) -> None:
         baseline.verify_signature(alice.identity)
 
-    def test_fails_with_wrong_operator(
-        self, baseline: Baseline, bob: KeyManager
-    ) -> None:
+    def test_fails_with_wrong_operator(self, baseline: Baseline, bob: KeyManager) -> None:
         with pytest.raises(BaselineSignError):
             baseline.verify_signature(bob.identity)
 
@@ -221,9 +203,7 @@ class TestVerifyFiles:
         _write(root, {"new.py": "x = 1\n"})
         assert baseline.verify_files(root).is_clean
 
-    def test_detects_extras_when_requested(
-        self, baseline: Baseline, root: Path
-    ) -> None:
+    def test_detects_extras_when_requested(self, baseline: Baseline, root: Path) -> None:
         _write(root, {"new.py": "x = 1\n"})
         report = baseline.verify_files(root, check_extras=True)
         assert [(i.code, i.path) for i in report.issues] == [("extra", "new.py")]
@@ -239,9 +219,7 @@ class TestVerifyFiles:
 
 
 class TestPathSafety:
-    @pytest.mark.parametrize(
-        "rel", ["../escape.py", "a/../../escape.py", "/etc/passwd", ""]
-    )
+    @pytest.mark.parametrize("rel", ["../escape.py", "a/../../escape.py", "/etc/passwd", ""])
     def test_safe_join_rejects(self, root: Path, rel: str) -> None:
         with pytest.raises(BaselineError):
             _safe_join(root, rel)
@@ -249,9 +227,7 @@ class TestPathSafety:
     def test_safe_join_accepts_relative(self, root: Path) -> None:
         assert _safe_join(root, "pkg/b.py") == root.resolve() / "pkg" / "b.py"
 
-    def test_verify_files_rejects_traversal_entry(
-        self, baseline: Baseline, root: Path
-    ) -> None:
+    def test_verify_files_rejects_traversal_entry(self, baseline: Baseline, root: Path) -> None:
         evil = replace(baseline, files=(BaselineEntry("../outside.py", "0" * 64, 1),))
         with pytest.raises(BaselineError):
             evil.verify_files(root)

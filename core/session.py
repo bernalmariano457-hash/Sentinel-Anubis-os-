@@ -60,9 +60,7 @@ class Session:
             "help": lambda: mostrar_ayuda(s.console, s.version, COMANDOS_HELP),
             "?": lambda: mostrar_ayuda(s.console, s.version, COMANDOS_HELP),
             "status": c.status,
-            "hora": lambda: s.console.print(
-                f"[cyan]Hora:[/cyan] {time.strftime('%H:%M:%S')}"
-            ),
+            "hora": lambda: s.console.print(f"[cyan]Hora:[/cyan] {time.strftime('%H:%M:%S')}"),
             "clear": self._banner,
             "cls": self._banner,
             "logs": s.log.mostrar_historial,

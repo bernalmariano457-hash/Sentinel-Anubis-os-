@@ -154,9 +154,7 @@ class EstimacionPosicion:
         }
 
 
-def _residual_rms(
-    pos: tuple[float, float], referencias: list[tuple[float, float, float]]
-) -> float:
+def _residual_rms(pos: tuple[float, float], referencias: list[tuple[float, float, float]]) -> float:
 
     x_est, y_est = pos
     num, den = 0.0, 0.0
@@ -168,9 +166,7 @@ def _residual_rms(
     return math.sqrt(num / den) if den > 1e-9 else 0.0
 
 
-def _trilaterar(
-    referencias: list[tuple[float, float, float]]
-) -> tuple[float, float, float] | None:
+def _trilaterar(referencias: list[tuple[float, float, float]]) -> tuple[float, float, float] | None:
 
     if len(referencias) < 2:
         return None
@@ -222,9 +218,7 @@ def _trilaterar(
     return x_est, y_est, _residual_rms((x_est, y_est), referencias)
 
 
-def _centroide_ponderado(
-    referencias: list[tuple[float, float, float]]
-) -> tuple[float, float]:
+def _centroide_ponderado(referencias: list[tuple[float, float, float]]) -> tuple[float, float]:
     total_w, wx, wy = 0.0, 0.0, 0.0
     for xi, yi, di in referencias:
         w = peso_por_distancia(di)
@@ -400,9 +394,7 @@ def _bloque_a_punto(b: dict, rssi_min: int) -> PuntoAP | None:
 
 
 class FusionBLEWiFi:
-    def __init__(
-        self, bt_module: BluetoothModule, wifi_scanner: WiFiScanner | None = None
-    ):
+    def __init__(self, bt_module: BluetoothModule, wifi_scanner: WiFiScanner | None = None):
         self.bt = bt_module
         self.console: Console = getattr(bt_module, "console", Console())
         self._own_lock = threading.Lock()
@@ -431,9 +423,7 @@ class FusionBLEWiFi:
         with self._fusion_lock:
             self._beacons_ble[address.upper()] = (x, y)
 
-    def estimar_posicion(
-        self, aps: list[PuntoAP] | None = None
-    ) -> EstimacionPosicion | None:
+    def estimar_posicion(self, aps: list[PuntoAP] | None = None) -> EstimacionPosicion | None:
         if aps is None:
             aps = self.wifi.escanear()
         self._ultimos_aps = aps
@@ -513,9 +503,7 @@ class FusionBLEWiFi:
                 border_style="cyan",
             )
 
-        tb = Table(
-            box=box.SIMPLE_HEAD, header_style="bold cyan", show_edge=False, expand=True
-        )
+        tb = Table(box=box.SIMPLE_HEAD, header_style="bold cyan", show_edge=False, expand=True)
         tb.add_column("SSID", style="white", min_width=16, no_wrap=True)
         tb.add_column("BSSID", style="dim", min_width=18, no_wrap=True)
         tb.add_column("RSSI", justify="right", min_width=9)
@@ -528,9 +516,7 @@ class FusionBLEWiFi:
             rssi_s = (
                 "bold red"
                 if ap.rssi >= -50
-                else (
-                    "yellow" if ap.rssi >= -65 else "green" if ap.rssi >= -75 else "dim"
-                )
+                else ("yellow" if ap.rssi >= -65 else "green" if ap.rssi >= -75 else "dim")
             )
             pos_str = f"({ap.pos_x:.1f}, {ap.pos_y:.1f})" if ap.tiene_posicion else "—"
             tb.add_row(

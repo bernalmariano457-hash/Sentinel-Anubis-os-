@@ -490,9 +490,7 @@ def _panel_hero(
     if compacto:
         tabla.add_row("AVISO", "[bold red]⚠ AUTHORIZED USE ONLY[/bold red]")
     else:
-        tabla.add_row(
-            "AVISO", "[bold red]⚠  AUTHORIZED USE ONLY — ACCESO RESTRINGIDO[/bold red]"
-        )
+        tabla.add_row("AVISO", "[bold red]⚠  AUTHORIZED USE ONLY — ACCESO RESTRINGIDO[/bold red]")
 
     layout = Layout()
     if compacto:
@@ -515,9 +513,7 @@ def _panel_hero(
         layout,
         title=_titulo_hud(compacto),
         subtitle=(
-            None
-            if compacto
-            else "[grey58]APEX SENTINEL — SISTEMA OPERATIVO TÁCTICO[/grey58]"
+            None if compacto else "[grey58]APEX SENTINEL — SISTEMA OPERATIVO TÁCTICO[/grey58]"
         ),
         border_style="steel_blue",
         box=_CAJA,
@@ -539,9 +535,7 @@ def _panel_resumen_modulos(
         partes.append(f"[{color}]{simbolo} {grupo}[/{color}]")
     contenido = "  ".join(partes)
 
-    degradados = [
-        nombre for nombre, activo in (estados_modulos or {}).items() if not activo
-    ]
+    degradados = [nombre for nombre, activo in (estados_modulos or {}).items() if not activo]
     if degradados:
         limite = 4 if compacto else 6
         listado = "  ".join(f"[grey58]{d}[/grey58]" for d in degradados[:limite])
@@ -592,14 +586,12 @@ def _panel_hud(
 
 def _limpiar() -> None:
     if os.name == "nt":
-        subprocess.run(["cls"], shell=True, check=False)
+        subprocess.run(["cmd", "/c", "cls"], check=False)
     else:
         subprocess.run(["clear"], check=False)
 
 
-def _cuadro_boot(
-    idx: int, total: int, nombre_mod: str, activo: bool, compacto: bool
-) -> Panel:
+def _cuadro_boot(idx: int, total: int, nombre_mod: str, activo: bool, compacto: bool) -> Panel:
     ancho_barra = _ANCHO_BARRA_COMPACTA if compacto else _ANCHO_BARRA_NORMAL
     barra = _linea_barra(idx, total, ancho_barra)
 
@@ -643,11 +635,7 @@ def mostrar_bootloader(
 ) -> None:
     _limpiar()
     compacto = _pantalla_compacta(console)
-    modulos = (
-        list(estados_modulos.keys())
-        if estados_modulos
-        else [m for m, _ in MODULOS_BOOT]
-    )
+    modulos = list(estados_modulos.keys()) if estados_modulos else [m for m, _ in MODULOS_BOOT]
     total = len(modulos)
 
     asyncio.run(_ejecutar_boot(console, modulos, estados_modulos, compacto))
@@ -665,9 +653,7 @@ def mostrar_bootloader(
         )
     )
 
-    ok_count = (
-        sum(1 for v in estados_modulos.values() if v) if estados_modulos else total
-    )
+    ok_count = sum(1 for v in estados_modulos.values() if v) if estados_modulos else total
     console.print(_panel_resumen_modulos(estados_modulos, ok_count, total, compacto))
 
     console.print(Rule(style="grey58"))
@@ -719,9 +705,7 @@ def _filtrar_comandos(
     if not termino:
         return comandos
 
-    por_categoria = {
-        cat: cmds for cat, cmds in comandos.items() if termino in _normalizar(cat)
-    }
+    por_categoria = {cat: cmds for cat, cmds in comandos.items() if termino in _normalizar(cat)}
     if por_categoria:
         return por_categoria
 

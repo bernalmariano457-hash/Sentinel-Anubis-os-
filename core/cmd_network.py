@@ -70,9 +70,7 @@ class NetworkCommands(_DomainBase):
                 timeout=3,
                 verbose=False,
             )[0]
-            tabla = Table(
-                header_style="bold cyan", box=box.SIMPLE_HEAD, show_edge=False
-            )
+            tabla = Table(header_style="bold cyan", box=box.SIMPLE_HEAD, show_edge=False)
             tabla.add_column("IP", style="cyan", min_width=15)
             tabla.add_column("MAC", style="yellow", min_width=18)
             tabla.add_column("Fabricante", style="white")
@@ -90,9 +88,7 @@ class NetworkCommands(_DomainBase):
                 )
             s.log.info(f"Scan ARP en {rango}: {len(resultado)} hosts", "NetworkScan")
         except Exception:
-            self.console.print(
-                "[red][!] Error de permisos. Ejecuta como root/administrador.[/red]"
-            )
+            self.console.print("[red][!] Error de permisos. Ejecuta como root/administrador.[/red]")
 
     def portscan(self) -> None:
         s = self.s
@@ -138,8 +134,7 @@ class NetworkCommands(_DomainBase):
         if (
             abiertos
             and s.cve
-            and Prompt.ask("\n[?] ¿Cruzar con CVE?", choices=["s", "n"], default="s")
-            == "s"
+            and Prompt.ask("\n[?] ¿Cruzar con CVE?", choices=["s", "n"], default="s") == "s"
         ):
             s.cve.analizar_resultado_scan(
                 [{"nombre": a["servicio"], "version": ""} for a in abiertos]
@@ -217,9 +212,7 @@ class NetworkCommands(_DomainBase):
             )
             return
         if (
-            Prompt.ask(
-                f"¿Iniciar ataque con {diccionario}?", choices=["s", "n"], default="n"
-            )
+            Prompt.ask(f"¿Iniciar ataque con {diccionario}?", choices=["s", "n"], default="n")
             == "s"
         ):
             resultado = s.hydra.ejecutar_ataque(target, servicio, "root", diccionario)
@@ -257,9 +250,7 @@ class NetworkCommands(_DomainBase):
             self.console.print(f"[red][!] Error en SQLmap: {resultado.error}[/red]")
             return
         contenido = resultado.stdout or "[dim]Sin resultados.[/dim]"
-        self.console.print(
-            Panel(contenido, title="INFORME SQLMAP", border_style="yellow")
-        )
+        self.console.print(Panel(contenido, title="INFORME SQLMAP", border_style="yellow"))
         if resultado.stderr:
             s.log.warning(resultado.stderr[:200], "AuditEngine")
         s.log.audit(f"SQLcheck en {url}", "AuditEngine")

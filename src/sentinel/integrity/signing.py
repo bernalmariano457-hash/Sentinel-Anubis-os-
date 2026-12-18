@@ -112,9 +112,7 @@ def sign_artifact_manifest(
 ) -> SignatureBundle:
 
     _require_fields(manifest, ("schema_version", "artifact_id"))
-    return km.sign(
-        DOMAIN_MANIFEST_ARTIFACT + canonical_json(_strip(manifest, _MANIFEST_EXCLUDED))
-    )
+    return km.sign(DOMAIN_MANIFEST_ARTIFACT + canonical_json(_strip(manifest, _MANIFEST_EXCLUDED)))
 
 
 def verify_artifact_manifest(
@@ -135,9 +133,7 @@ def sign_package_manifest(
 ) -> SignatureBundle:
 
     _require_fields(manifest, ("schema_version", "package_id"))
-    return km.sign(
-        DOMAIN_MANIFEST_PACKAGE + canonical_json(_strip(manifest, _MANIFEST_EXCLUDED))
-    )
+    return km.sign(DOMAIN_MANIFEST_PACKAGE + canonical_json(_strip(manifest, _MANIFEST_EXCLUDED)))
 
 
 def verify_package_manifest(
@@ -159,9 +155,7 @@ def sign_custody_entry(
 ) -> SignatureBundle:
 
     _require_fields(entry, ("schema_version", "entry_id", "seq"))
-    return km.sign(
-        DOMAIN_CUSTODY_ENTRY + canonical_json(_strip(entry, _CUSTODY_EXCLUDED))
-    )
+    return km.sign(DOMAIN_CUSTODY_ENTRY + canonical_json(_strip(entry, _CUSTODY_EXCLUDED)))
 
 
 def verify_custody_entry(
@@ -222,17 +216,13 @@ def verify_file_with_sidecar(
     sig_path: Path | str | None = None,
 ) -> None:
 
-    bundle = read_signature(
-        Path(sig_path) if sig_path is not None else Path(str(path) + ".sig")
-    )
+    bundle = read_signature(Path(sig_path) if sig_path is not None else Path(str(path) + ".sig"))
     verify_file(identity, path, bundle)
 
 
 def _require_fields(entity: dict[str, Any], fields: tuple[str, ...]) -> None:
     if not isinstance(entity, dict):
-        raise ManifestStructureError(
-            f"entity must be a dict, got {type(entity).__name__}"
-        )
+        raise ManifestStructureError(f"entity must be a dict, got {type(entity).__name__}")
     missing = [f for f in fields if f not in entity]
     if missing:
         raise ManifestStructureError(f"missing required field(s): {', '.join(missing)}")

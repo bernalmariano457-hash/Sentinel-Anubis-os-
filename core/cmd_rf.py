@@ -13,9 +13,7 @@ class RFCommands(_DomainBase):
             return
         freq = Validador.pedir_frecuencia(self.console)
         if freq is not None:
-            duracion = Validador.pedir_segundos(
-                self.console, "[?] Duración (segundos)", 1, 300, 10
-            )
+            duracion = Validador.pedir_segundos(self.console, "[?] Duración (segundos)", 1, 300, 10)
             self.s.rf.escanear_frecuencia(freq, duracion)
 
     def rfmenu(self):
@@ -31,9 +29,7 @@ class RFCommands(_DomainBase):
         if ini is None or fin is None or ini >= fin:
             self.console.print("[red][!] Rango de frecuencias inválido.[/red]")
             return
-        paso_s = self.console.input(
-            "\n[bold cyan][?] Paso MHz [1.0]: [/bold cyan]"
-        ).strip()
+        paso_s = self.console.input("\n[bold cyan][?] Paso MHz [1.0]: [/bold cyan]").strip()
         try:
             paso = float(paso_s) if paso_s else 1.0
         except ValueError:
@@ -77,13 +73,9 @@ class RFCommands(_DomainBase):
         modos = {"1": "wfm", "2": "nfm", "3": "am", "4": "usb", "5": "lsb"}
         opt = self.console.input("[bold cyan] > [/bold cyan]").strip()
         modo = modos.get(opt, "wfm")
-        duracion = Validador.pedir_segundos(
-            self.console, "[?] Duración (segundos)", 5, 300, 30
-        )
+        duracion = Validador.pedir_segundos(self.console, "[?] Duración (segundos)", 5, 300, 30)
         guardar = (
-            self.console.input(
-                "\n[bold cyan][?] ¿Guardar audio WAV? (s/N): [/bold cyan]"
-            )
+            self.console.input("\n[bold cyan][?] ¿Guardar audio WAV? (s/N): [/bold cyan]")
             .strip()
             .lower()
             == "s"
@@ -111,9 +103,7 @@ class RFCommands(_DomainBase):
 
             scanner = getattr(self.s.rf, "_scanner", None)
             if scanner is None:
-                self.console.print(
-                    "[red][!] RFScanner no disponible en el módulo RF.[/red]"
-                )
+                self.console.print("[red][!] RFScanner no disponible en el módulo RF.[/red]")
                 return
 
             while (time.time() - inicio) < duracion:
@@ -170,9 +160,7 @@ class RFCommands(_DomainBase):
         freq = Validador.pedir_frecuencia(self.console, "[?] Frecuencia a grabar (MHz)")
         if freq is None:
             return
-        duracion = Validador.pedir_segundos(
-            self.console, "[?] Duración (segundos)", 5, 300, 10
-        )
+        duracion = Validador.pedir_segundos(self.console, "[?] Duración (segundos)", 5, 300, 10)
         try:
             from modules.rf.rf_recorder import RFRecorder
 
@@ -189,9 +177,7 @@ class RFCommands(_DomainBase):
                         artifact_type="iq_raw",
                         details={"freq_mhz": freq, "duration_s": duracion},
                     )
-                    self.console.print(
-                        "[green][+] Grabación IQ registrada en custodia.[/green]"
-                    )
+                    self.console.print("[green][+] Grabación IQ registrada en custodia.[/green]")
                     self.console.print(f"[dim]    Ubicación: {final_dir}[/dim]")
                 except Exception as e:
                     self.console.print(
@@ -212,13 +198,9 @@ class RFCommands(_DomainBase):
             ).strip()
             if not archivo:
                 return
-            self.console.print(
-                "[bold cyan][?] Modo:[/bold cyan] [1]WFM [2]NFM [3]AM [4]USB [5]LSB"
-            )
+            self.console.print("[bold cyan][?] Modo:[/bold cyan] [1]WFM [2]NFM [3]AM [4]USB [5]LSB")
             modos = {"1": "wfm", "2": "nfm", "3": "am", "4": "usb", "5": "lsb"}
-            modo = modos.get(
-                self.console.input("[bold cyan] > [/bold cyan]").strip(), "wfm"
-            )
+            modo = modos.get(self.console.input("[bold cyan] > [/bold cyan]").strip(), "wfm")
             rec.reproducir(archivo, modo=modo)
         except ImportError:
             self.console.print("[red][!] rf_recorder.py no encontrado.[/red]")

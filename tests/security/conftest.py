@@ -48,7 +48,5 @@ def workspace(tmp_path: Path) -> Path:
     (base / "evidence").mkdir(parents=True)
     (base / "config").mkdir()
     (base / "evidence" / "artifact.bin").write_bytes(b"\x00\x01evidence-bytes\xff" * 32)
-    (base / "config" / "operation.json").write_text(
-        '{"operation": "test"}\n', encoding="utf-8"
-    )
+    (base / "config" / "operation.json").write_text('{"operation": "test"}\n', encoding="utf-8")
     return base

@@ -43,7 +43,7 @@ def main() -> int:
             errores.append(f"archivo prohibido presente: {ruta_relativa} ({motivo})")
 
     for archivo in _archivos_rastreados_por_git():
-        if archivo.name == "no_regressions.py":
+        if archivo.name in {"no_regressions.py", "test_no_regressions.py"}:
             continue
         if not archivo.is_file():
             continue

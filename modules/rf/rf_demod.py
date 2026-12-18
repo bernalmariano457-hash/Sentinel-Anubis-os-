@@ -18,9 +18,9 @@ from modules.rf.rf_config import DemodConfig
 
 log: Final = logging.getLogger("sentinel.rf.demod")
 
-_IS_ANDROID: Final[bool] = "com.termux" in os.environ.get(
-    "PREFIX", ""
-) or os.path.exists("/data/data/com.termux")
+_IS_ANDROID: Final[bool] = "com.termux" in os.environ.get("PREFIX", "") or os.path.exists(
+    "/data/data/com.termux"
+)
 _IS_LINUX: Final[bool] = sys.platform.startswith("linux") and not _IS_ANDROID
 
 _WFM_DEEMPH_TAU: Final[float] = 75e-6
@@ -272,9 +272,7 @@ class _AndroidBackend:
                 return False
             return True
         except FileNotFoundError:
-            log.warning(
-                "termux-media-player not found. Install: pkg install termux-api"
-            )
+            log.warning("termux-media-player not found. Install: pkg install termux-api")
             return False
         except Exception as exc:
             log.error("Android audio playback error: %s", exc)
@@ -373,23 +371,15 @@ class Demodulator:
         self.stop_audio()
 
     def _demod_wfm(self, iq: np.ndarray) -> np.ndarray:
-        instantaneous_freq, self._prev_phase = _fm_phase_discriminator(
-            iq, self._prev_phase
-        )
-        deemphasized = _apply_deemphasis(
-            instantaneous_freq, _WFM_DEEMPH_TAU, self._sample_rate
-        )
+        instantaneous_freq, self._prev_phase = _fm_phase_discriminator(iq, self._prev_phase)
+        deemphasized = _apply_deemphasis(instantaneous_freq, _WFM_DEEMPH_TAU, self._sample_rate)
         decimated = _decimate_audio(deemphasized, self._decimation_factor)
         agc_out, self._agc_gain = _apply_soft_agc(decimated, self._agc_gain)
         return np.clip(agc_out * self._cfg.volume, -1.0, 1.0)
 
     def _demod_nfm(self, iq: np.ndarray) -> np.ndarray:
-        instantaneous_freq, self._prev_phase = _fm_phase_discriminator(
-            iq, self._prev_phase
-        )
-        deemphasized = _apply_deemphasis(
-            instantaneous_freq, _NFM_DEEMPH_TAU, self._sample_rate
-        )
+        instantaneous_freq, self._prev_phase = _fm_phase_discriminator(iq, self._prev_phase)
+        deemphasized = _apply_deemphasis(instantaneous_freq, _NFM_DEEMPH_TAU, self._sample_rate)
         phase_deviation = float(np.std(deemphasized))
         if phase_deviation < _NFM_SQUELCH_STD_FLOOR:
             return np.zeros(len(iq) // self._decimation_factor, dtype=np.float32)

@@ -233,9 +233,7 @@ class PowerManager:
             return
         color = "green" if bat > 30 else ("yellow" if bat > 15 else "red")
         carga = " (cargando)" if self.is_charging() else ""
-        self._console.print(
-            f"[steel_blue1]Batería:[/steel_blue1] [{color}]{bat}%[/{color}]{carga}"
-        )
+        self._console.print(f"[steel_blue1]Batería:[/steel_blue1] [{color}]{bat}%[/{color}]{carga}")
 
     def toggle_throttle(self, args: list[str]) -> None:
         if not args:

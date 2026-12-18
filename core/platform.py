@@ -109,12 +109,7 @@ def _read_model() -> str:
     for path in (_DT_MODEL, _DT_BASE, _DT_COMPAT):
         if path.exists():
             try:
-                return (
-                    path.read_bytes()
-                    .rstrip(b"\x00")
-                    .decode("utf-8", errors="ignore")
-                    .strip()
-                )
+                return path.read_bytes().rstrip(b"\x00").decode("utf-8", errors="ignore").strip()
             except OSError:
                 pass
     return ""

@@ -135,9 +135,7 @@ class Lockdown:
         except StateError as e:
             raise LockdownNotActiveError(f"workspace is not locked: {e}") from e
         if current.state is not LockState.LOCKED:
-            raise LockdownNotActiveError(
-                f"workspace is not locked (state: {current.state.value})"
-            )
+            raise LockdownNotActiveError(f"workspace is not locked (state: {current.state.value})")
         try:
             verify_state(current, self.operator.identity)
         except SentinelError as e:

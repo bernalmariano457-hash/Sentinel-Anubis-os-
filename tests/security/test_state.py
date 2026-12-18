@@ -95,9 +95,7 @@ class TestVerify:
         with pytest.raises(InvalidSignatureError):
             verify_state(read_state(workspace), bob.identity)
 
-    def test_verify_detects_tamper(
-        self, workspace: Path, alice: KeyManager, ts: Timestamp
-    ) -> None:
+    def test_verify_detects_tamper(self, workspace: Path, alice: KeyManager, ts: Timestamp) -> None:
         record = write_state(workspace, alice, LockState.LOCKED, ts.iso_utc, "x")
         tampered = replace(record, state=LockState.UNLOCKED)
         with pytest.raises(InvalidSignatureError):

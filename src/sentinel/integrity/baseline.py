@@ -109,9 +109,7 @@ class BaselineReport:
     def summary(self) -> str:
         if self.is_clean:
             return f"clean: {self.valid}/{self.checked} files verified"
-        lines = [
-            f"{len(self.issues)} issue(s): {self.valid}/{self.checked} files valid"
-        ]
+        lines = [f"{len(self.issues)} issue(s): {self.valid}/{self.checked} files valid"]
         lines.extend(f"  {issue.code}: {issue.path}" for issue in self.issues)
         return "\n".join(lines)
 
@@ -138,9 +136,7 @@ class Baseline:
             raise BaselineStructureError("baseline must be a JSON object")
         version = d.get("schema_version")
         if version != BASELINE_SCHEMA_VERSION:
-            raise BaselineStructureError(
-                f"unsupported baseline schema_version: {version!r}"
-            )
+            raise BaselineStructureError(f"unsupported baseline schema_version: {version!r}")
         try:
             return cls(
                 schema_version=version,
@@ -172,14 +168,10 @@ class Baseline:
             raise BaselineError(f"root is not a directory: {base}")
         base = base.resolve()
         includes = (
-            tuple(include_patterns)
-            if include_patterns is not None
-            else DEFAULT_INCLUDE_PATTERNS
+            tuple(include_patterns) if include_patterns is not None else DEFAULT_INCLUDE_PATTERNS
         )
         excludes = (
-            tuple(exclude_patterns)
-            if exclude_patterns is not None
-            else DEFAULT_EXCLUDE_PATTERNS
+            tuple(exclude_patterns) if exclude_patterns is not None else DEFAULT_EXCLUDE_PATTERNS
         )
         entries = _collect_entries(base, includes, excludes)
         if not entries:
@@ -219,9 +211,7 @@ class Baseline:
         try:
             data = json.loads(raw)
         except json.JSONDecodeError as e:
-            raise BaselineLoadError(
-                f"baseline {json_path} is not valid JSON: {e}"
-            ) from e
+            raise BaselineLoadError(f"baseline {json_path} is not valid JSON: {e}") from e
         baseline = cls.from_dict(data)
         if sig_path.exists():
             try:
@@ -229,9 +219,7 @@ class Baseline:
             except SentinelError as e:
                 raise BaselineLoadError(f"cannot read signature {sig_path}: {e}") from e
             if detached.to_dict() != baseline.signature.to_dict():
-                raise BaselineLoadError(
-                    "detached signature does not match the baseline"
-                )
+                raise BaselineLoadError("detached signature does not match the baseline")
         return baseline
 
     def verify_signature(self, identity: OperatorIdentity) -> None:
@@ -258,9 +246,7 @@ class Baseline:
                 issues.append(issue)
         if check_extras:
             known = {entry.path for entry in self.files}
-            for extra in _collect_entries(
-                base, self.include_patterns, self.exclude_patterns
-            ):
+            for extra in _collect_entries(base, self.include_patterns, self.exclude_patterns):
                 if extra.path not in known:
                     issues.append(
                         BaselineIssue(
@@ -376,13 +362,9 @@ def _safe_join(root: Path, rel: str) -> Path:
 def _check_entry(entry: BaselineEntry, target: Path) -> BaselineIssue | None:
     try:
         if target.is_symlink():
-            return BaselineIssue(
-                "modified", entry.path, entry.sha256, None, entry.size_bytes, None
-            )
+            return BaselineIssue("modified", entry.path, entry.sha256, None, entry.size_bytes, None)
         if not target.is_file():
-            return BaselineIssue(
-                "missing", entry.path, entry.sha256, None, entry.size_bytes, None
-            )
+            return BaselineIssue("missing", entry.path, entry.sha256, None, entry.size_bytes, None)
         size = target.stat().st_size
         if size != entry.size_bytes:
             return BaselineIssue(
@@ -390,13 +372,9 @@ def _check_entry(entry: BaselineEntry, target: Path) -> BaselineIssue | None:
             )
         digest = hash_file(target)
     except OSError:
-        return BaselineIssue(
-            "unreadable", entry.path, entry.sha256, None, entry.size_bytes, None
-        )
+        return BaselineIssue("unreadable", entry.path, entry.sha256, None, entry.size_bytes, None)
     if digest != entry.sha256:
-        return BaselineIssue(
-            "modified", entry.path, entry.sha256, digest, entry.size_bytes, size
-        )
+        return BaselineIssue("modified", entry.path, entry.sha256, digest, entry.size_bytes, size)
     return None
 
 

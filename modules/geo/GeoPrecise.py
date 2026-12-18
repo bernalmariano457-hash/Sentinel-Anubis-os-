@@ -100,9 +100,7 @@ class GeoPrecise:
         validos = [p for p in puntos if p.validar()]
         descartados = len(puntos) - len(validos)
         if descartados:
-            log.warning(
-                "%d punto(s) de acceso descartados (MAC/RSSI inválidos).", descartados
-            )
+            log.warning("%d punto(s) de acceso descartados (MAC/RSSI inválidos).", descartados)
 
         if len(validos) < _MIN_REDES:
             self._aviso("Insuficientes redes válidas tras filtrado.")
@@ -158,9 +156,7 @@ class GeoPrecise:
         destino = Path(ruta) if ruta else _RESULTS_DIR / nombre
 
         payload: dict[str, Any] = {**asdict(r), "maps_url": r.maps_url}
-        destino.write_text(
-            json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
+        destino.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
         log.info("Resultado geo exportado: %s", destino)
 
         if self._s.gp and self._s.gp.proyecto_activo:
@@ -248,9 +244,7 @@ class GeoPrecise:
                     resultado.append(
                         PuntoAcceso(
                             macAddress=r.get("macAddress", r.get("bssid", "")),
-                            signalStrength=int(
-                                r.get("signalStrength", r.get("rssi", -100))
-                            ),
+                            signalStrength=int(r.get("signalStrength", r.get("rssi", -100))),
                             channel=int(r.get("channel", 0)),
                             signalToNoiseRatio=int(r.get("signalToNoiseRatio", 0)),
                         )

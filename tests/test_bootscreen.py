@@ -68,9 +68,7 @@ class TestRenderNoFalla:
 
     def test_mostrar_banner_incluye_proyecto_activo(self) -> None:
         console = Console(width=100, record=True)
-        mostrar_banner(
-            console, "Unidad-Test", "2.3.0", "wlan0", proyecto="Operacion-Alpha"
-        )
+        mostrar_banner(console, "Unidad-Test", "2.3.0", "wlan0", proyecto="Operacion-Alpha")
         salida = console.export_text()
         assert "Operacion-Alpha" in salida
         assert "Unidad-Test" in salida

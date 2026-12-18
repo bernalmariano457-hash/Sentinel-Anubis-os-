@@ -25,18 +25,14 @@ class AdvancedScanner:
             3389: "RDP",
             8080: "HTTP-Proxy",
         }
-        self.workspace = (
-            getattr(sentinel, "workspace", Path.cwd()) if sentinel else Path.cwd()
-        )
+        self.workspace = getattr(sentinel, "workspace", Path.cwd()) if sentinel else Path.cwd()
         self.operator_id = (
             getattr(sentinel, "operator_id", "op-mariano") if sentinel else "op-mariano"
         )
 
     def escanear_wifi_perimetro(self):
         self.redes_detectadas = []
-        self.sentinel.console.print(
-            "[cyan][*] Escaneando espacio radioeléctrico...[/cyan]"
-        )
+        self.sentinel.console.print("[cyan][*] Escaneando espacio radioeléctrico...[/cyan]")
 
         try:
             if os.name == "nt":  # Windows
@@ -66,16 +62,12 @@ class AdvancedScanner:
 
         lista_api = []
         for red in self.redes_detectadas:
-            lista_api.append(
-                {"macAddress": red["bssid"], "signalStrength": int(red["signal"])}
-            )
+            lista_api.append({"macAddress": red["bssid"], "signalStrength": int(red["signal"])})
         return lista_api
 
     def escanear_objetivo(self, ip):
         self.sentinel.console.print(f"\n[cyan][*] Analizando objetivo: {ip}[/cyan]")
-        self.sentinel.reportes.registrar_evento(
-            "SCANNER", f"Escaneando puertos en {ip}"
-        )
+        self.sentinel.reportes.registrar_evento("SCANNER", f"Escaneando puertos en {ip}")
 
         hallazgos = []
         puertos_a_probar = [21, 22, 23, 25, 53, 80, 443, 3306, 3389, 8080]
@@ -87,28 +79,21 @@ class AdvancedScanner:
 
             if resultado == 0:
                 servicio = self.servicios.get(puerto, "Desconocido")
-                hallazgos.append(
-                    {"puerto": puerto, "servicio": servicio, "estado": "ABIERTO"}
-                )
+                hallazgos.append({"puerto": puerto, "servicio": servicio, "estado": "ABIERTO"})
                 self.sentinel.console.print(
                     f"  [green][+] Puerto {puerto} ({servicio}): ABIERTO[/green]"
                 )
             sock.close()
 
             if hallazgos:
-                self.sentinel.reportes.guardar_auditoria(
-                    f"MAPA DE PUERTOS: {ip}", hallazgos
-                )
+                self.sentinel.reportes.guardar_auditoria(f"MAPA DE PUERTOS: {ip}", hallazgos)
 
             from pathlib import Path
 
             from core.evidence_hooks import firmar_portscan
 
             try:
-                temp_file = (
-                    Path(tempfile.gettempdir())
-                    / f"portscan_{ip.replace('.', '_')}.json"
-                )
+                temp_file = Path(tempfile.gettempdir()) / f"portscan_{ip.replace('.', '_')}.json"
                 temp_file.write_text(
                     json.dumps({"target": ip, "findings": hallazgos}, indent=2),
                     encoding="utf-8",
@@ -120,7 +105,5 @@ class AdvancedScanner:
                     open_ports=len(hallazgos),
                 )
             except Exception as e:
-                self.sentinel.console.print(
-                    f"[yellow][!] Firmado portscan falló: {e}[/yellow]"
-                )
+                self.sentinel.console.print(f"[yellow][!] Firmado portscan falló: {e}[/yellow]")
         return hallazgos

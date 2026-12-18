@@ -166,9 +166,7 @@ class BluetoothModule:
         else:
             asyncio.run(coro)
 
-    def _hci_cmd(
-        self, args: list[str], check: bool = False
-    ) -> subprocess.CompletedProcess:
+    def _hci_cmd(self, args: list[str], check: bool = False) -> subprocess.CompletedProcess:
         return subprocess.run(
             ["sudo", "hciconfig", self.HCI_IFACE, *args],
             capture_output=True,
@@ -230,7 +228,11 @@ class BluetoothModule:
             rssi_style = (
                 "bold red"
                 if d.rssi >= -50
-                else "yellow" if d.rssi >= -70 else "green" if d.rssi >= -85 else "dim"
+                else "yellow"
+                if d.rssi >= -70
+                else "green"
+                if d.rssi >= -85
+                else "dim"
             )
             tb.add_row(
                 d.nombre or "[dim]<sin nombre>[/dim]",
@@ -553,9 +555,7 @@ class BluetoothModule:
             total = len(self._dispositivos)
             cercanos = sum(1 for d in self._dispositivos.values() if d.rssi >= -50)
             fabricantes = {
-                d.fabricante
-                for d in self._dispositivos.values()
-                if d.fabricante != "Desconocido"
+                d.fabricante for d in self._dispositivos.values() if d.fabricante != "Desconocido"
             }
 
         g = Table.grid(padding=(0, 3))

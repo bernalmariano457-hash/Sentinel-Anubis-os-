@@ -196,9 +196,7 @@ class TestDSP:
         n = fft_size * 4
         # Señal con DC fuerte
         dc = np.ones(n, dtype=np.complex64) * 10.0
-        iq = dc + (0.01 * np.random.randn(n) + 1j * 0.01 * np.random.randn(n)).astype(
-            np.complex64
-        )
+        iq = dc + (0.01 * np.random.randn(n) + 1j * 0.01 * np.random.randn(n)).astype(np.complex64)
         _, psd = dsp_engine.compute_psd(iq)
 
         mid = fft_size // 2
@@ -211,9 +209,7 @@ class TestDSP:
         f_tone = 200_000  # 200 kHz offset
         amp = 0.1
         iq = (amp * np.exp(2j * np.pi * f_tone * t)).astype(np.complex64)
-        iq += (0.001 * np.random.randn(n) + 1j * 0.001 * np.random.randn(n)).astype(
-            np.complex64
-        )
+        iq += (0.001 * np.random.randn(n) + 1j * 0.001 * np.random.randn(n)).astype(np.complex64)
 
         freqs, psd = dsp_engine.compute_psd(iq)
         center = 433.92e6
@@ -226,9 +222,7 @@ class TestDSP:
 
     def test_noise_floor_estimate(self, dsp_engine, fft_size):
         n = fft_size * 4
-        iq = (0.001 * np.random.randn(n) + 1j * 0.001 * np.random.randn(n)).astype(
-            np.complex64
-        )
+        iq = (0.001 * np.random.randn(n) + 1j * 0.001 * np.random.randn(n)).astype(np.complex64)
         _, psd = dsp_engine.compute_psd(iq)
         floor = dsp_engine.noise_floor(psd)
         assert -140.0 < floor < 0.0
@@ -334,9 +328,7 @@ class TestDemodulator:
 
         cfg = DemodConfig(mode="am", audio_rate=48_000)
         demod = Demodulator(cfg, sample_rate)
-        iq = generate_iq(
-            sample_rate, sample_rate // 2, [SyntheticSignal(mode="am", power_dbm=-50)]
-        )
+        iq = generate_iq(sample_rate, sample_rate // 2, [SyntheticSignal(mode="am", power_dbm=-50)])
         audio = demod.demodulate(iq)
         assert audio is not None
         assert np.all(np.isfinite(audio))
@@ -452,9 +444,9 @@ class TestSigMF:
         writer = SigMFWriter(storage_cfg)
         rec = writer.open(433.92e6, 2_048_000, "RTL-SDR")
 
-        samples = np.random.randn(1024).astype(np.float32) + 1j * np.random.randn(
-            1024
-        ).astype(np.float32)
+        samples = np.random.randn(1024).astype(np.float32) + 1j * np.random.randn(1024).astype(
+            np.float32
+        )
         samples = samples.astype(np.complex64)
 
         with rec:
@@ -521,9 +513,7 @@ class TestCapturePipeline:
 
 
 def pytest_addoption(parser):
-    parser.addoption(
-        "--hardware", action="store_true", help="Ejecutar tests con hardware SDR real"
-    )
+    parser.addoption("--hardware", action="store_true", help="Ejecutar tests con hardware SDR real")
 
 
 @pytest.fixture

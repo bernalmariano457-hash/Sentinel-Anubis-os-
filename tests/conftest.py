@@ -39,9 +39,7 @@ class InMemoryKeyring(keyring.backend.KeyringBackend):
 
     def delete_password(self, service: str, username: str) -> None:
         if (service, username) not in self._store:
-            raise keyring.errors.PasswordDeleteError(
-                f"no entry for {service}/{username}"
-            )
+            raise keyring.errors.PasswordDeleteError(f"no entry for {service}/{username}")
         del self._store[(service, username)]
 
 
@@ -64,9 +62,7 @@ def bob(memory_keyring: InMemoryKeyring) -> KeyManager:
 
 @pytest.fixture
 def ts_gps() -> Timestamp:
-    return Timestamp(
-        iso_utc="2026-10-26T14:00:05Z", source=TimeSource.GPS, uncertainty_ms=50
-    )
+    return Timestamp(iso_utc="2026-10-26T14:00:05Z", source=TimeSource.GPS, uncertainty_ms=50)
 
 
 @pytest.fixture

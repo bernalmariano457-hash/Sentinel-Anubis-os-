@@ -40,9 +40,7 @@ def resolve_chain_file(args: argparse.Namespace) -> Path:
         with config_path.open("r", encoding="utf-8") as fh:
             config = yaml.safe_load(fh)
     except yaml.YAMLError as exc:
-        raise VerifyCliError(
-            f"Error de sintaxis YAML en '{config_path}': {exc}"
-        ) from exc
+        raise VerifyCliError(f"Error de sintaxis YAML en '{config_path}': {exc}") from exc
     except OSError as exc:
         raise VerifyCliError(f"No fue posible leer '{config_path}': {exc}") from exc
 
@@ -69,9 +67,7 @@ def print_human_report(result: VerificationResult, *, verbose: bool) -> None:
     print(f" Fecha de verificación : {result.verified_at}")
     print(f" Bloques totales       : {result.total_blocks}")
     print(f" Bloques verificados   : {result.verified_blocks}")
-    print(
-        f" Estado de la cadena   : {'INTEGRA' if result.is_valid else 'COMPROMETIDA'}"
-    )
+    print(f" Estado de la cadena   : {'INTEGRA' if result.is_valid else 'COMPROMETIDA'}")
     print(separator)
 
     if result.is_valid:
@@ -79,15 +75,11 @@ def print_human_report(result: VerificationResult, *, verbose: bool) -> None:
         if verbose:
             print(f" ({result.total_blocks} bloque(s) auditado(s) exitosamente.)")
     else:
-        print(
-            f" Se detectaron {len(result.failures)} bloque(s) con fallos de integridad."
-        )
+        print(f" Se detectaron {len(result.failures)} bloque(s) con fallos de integridad.")
         print(f" Primer bloque afectado: #{result.first_failure_index}")
         print("-" * 70)
         for failure in result.failures:
-            print(
-                f" Bloque #{failure.get('index')}  [{failure.get('status', 'DESCONOCIDO')}]"
-            )
+            print(f" Bloque #{failure.get('index')}  [{failure.get('status', 'DESCONOCIDO')}]")
             print(f"   Archivo : {failure.get('file_path', 'N/D')}")
             for reason in failure.get("reasons", []):
                 print(f"   Motivo  : {reason}")

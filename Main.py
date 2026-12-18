@@ -112,9 +112,7 @@ class BootstrapError(RuntimeError):
 def _validate_bootstrap() -> None:
     missing_vars = [v for v in _ENV_REQUIREMENTS if not os.environ.get(v)]
     if missing_vars:
-        raise BootstrapError(
-            f"[FATAL] Variables de entorno requeridas ausentes: {missing_vars}"
-        )
+        raise BootstrapError(f"[FATAL] Variables de entorno requeridas ausentes: {missing_vars}")
 
     for raw_path in _WORK_DIRS:
         target = Path(raw_path)
@@ -181,9 +179,7 @@ class _ShutdownCoordinator:
         self._registered_workers: list[tuple[int, str, Callable[[], None]]] = []
         self._lock: threading.Lock = threading.Lock()
         self._triggered: bool = False
-        self._callback_timeout: float = (
-            callback_timeout or self.CALLBACK_TIMEOUT_SECONDS
-        )
+        self._callback_timeout: float = callback_timeout or self.CALLBACK_TIMEOUT_SECONDS
 
     def register_worker_shutdown(
         self,
@@ -266,9 +262,7 @@ class ApexSentinel:
             sys.exit(1)
 
         if self.baseline_path.exists():
-            start_integrity_monitor(
-                self.workspace, self.operator_id, self.baseline_path
-            )
+            start_integrity_monitor(self.workspace, self.operator_id, self.baseline_path)
         else:
             self.console.print(
                 "[yellow]Advertencia: No hay baseline.json. El monitor de integridad no está activo.[/yellow]"
@@ -363,9 +357,7 @@ class ApexSentinel:
         )
         mascara_previa = None
         if puede_enmascarar:
-            mascara_previa = signal.pthread_sigmask(
-                signal.SIG_BLOCK, senales_a_bloquear
-            )
+            mascara_previa = signal.pthread_sigmask(signal.SIG_BLOCK, senales_a_bloquear)
 
         try:
             fallos = self._coordinator.trigger()
@@ -377,9 +369,7 @@ class ApexSentinel:
 
     def _registrar_fallo_apagado(self, nombre: str, error: BaseException) -> None:
         with contextlib.suppress(Exception):
-            self.log.error(
-                f"Fallo en apagado de '{nombre}': {error}", "ShutdownCoordinator"
-            )
+            self.log.error(f"Fallo en apagado de '{nombre}': {error}", "ShutdownCoordinator")
 
     def registrar_apagado(
         self,
@@ -390,21 +380,13 @@ class ApexSentinel:
         self._coordinator.register_worker_shutdown(callback, nombre, prioridad)
 
     def _registrar_apagado_nucleo(self) -> None:
-        self.registrar_apagado(
-            self._detener_tareas_activas, "ColaTareas", prioridad=100
-        )
+        self.registrar_apagado(self._detener_tareas_activas, "ColaTareas", prioridad=100)
         self.registrar_apagado(self._cleanup_power, "PowerManager", prioridad=90)
         self.registrar_apagado(self._cleanup_sdr_broker, "SDRBroker", prioridad=85)
-        self.registrar_apagado(
-            self._cerrar_modulos_hardware, "ModulosHardware", prioridad=80
-        )
-        self.registrar_apagado(
-            self._cerrar_proyecto_activo, "GestorProyectos", prioridad=60
-        )
+        self.registrar_apagado(self._cerrar_modulos_hardware, "ModulosHardware", prioridad=80)
+        self.registrar_apagado(self._cerrar_proyecto_activo, "GestorProyectos", prioridad=60)
         self.registrar_apagado(self._registrar_cierre_sesion, "LogSistema", prioridad=0)
-        self.registrar_apagado(
-            self._cleanup_async_runtime, "AsyncRuntime", prioridad=95
-        )
+        self.registrar_apagado(self._cleanup_async_runtime, "AsyncRuntime", prioridad=95)
 
     def _cleanup_power(self) -> None:
         power = getattr(self, "power", None)
@@ -476,13 +458,9 @@ class ApexSentinel:
         capturar_salida: bool = True,
     ) -> subprocess.CompletedProcess[str]:
         if self._coordinator.is_shutdown:
-            raise SubprocesoRechazadoError(
-                f"Apagado en curso, subproceso rechazado: {comando!r}"
-            )
+            raise SubprocesoRechazadoError(f"Apagado en curso, subproceso rechazado: {comando!r}")
         if timeout is None or timeout <= 0:
-            raise TimeoutRequeridoError(
-                f"timeout obligatorio y positivo para: {comando!r}"
-            )
+            raise TimeoutRequeridoError(f"timeout obligatorio y positivo para: {comando!r}")
         try:
             return subprocess.run(
                 comando,
@@ -494,9 +472,7 @@ class ApexSentinel:
                 check=False,
             )
         except subprocess.TimeoutExpired:
-            self.log.error(
-                f"Timeout ({timeout}s) ejecutando: {comando!r}", "Subproceso"
-            )
+            self.log.error(f"Timeout ({timeout}s) ejecutando: {comando!r}", "Subproceso")
             raise
         except FileNotFoundError:
             self.log.error(f"Binario no encontrado: {comando[0]!r}", "Subproceso")
@@ -576,8 +552,7 @@ class ApexSentinel:
         def _banner(args: list[str]) -> None:
             proyecto_nombre = (
                 self.gp.proyecto_actual.nombre
-                if getattr(self, "gp", None)
-                and getattr(self.gp, "proyecto_actual", None)
+                if getattr(self, "gp", None) and getattr(self.gp, "proyecto_actual", None)
                 else None
             )
             mostrar_banner(
@@ -664,9 +639,7 @@ class ApexSentinel:
             "sqlcheck": lambda args: c.sqlcheck(),
             "wifi": lambda args: c.wifi(),
             "eviltwin": lambda args: c.eviltwin(),
-            "btjumper": lambda args: (
-                self.bt.iniciar_jumper() if self._modulo_ok("bt") else None
-            ),
+            "btjumper": lambda args: self.bt.iniciar_jumper() if self._modulo_ok("bt") else None,
             "btmapa": _btmapa,
             "rfscan": lambda args: c.rfscan(),
             "rfmenu": lambda args: c.rfmenu(),
@@ -680,9 +653,7 @@ class ApexSentinel:
             "rfplay": lambda args: c.rfplay(),
             "adsb": lambda args: c.adsb(),
             "noaa": lambda args: c.noaa(),
-            "wifitri": lambda args: (
-                self.wifitri.menu() if self._modulo_ok("wifitri") else None
-            ),
+            "wifitri": lambda args: self.wifitri.menu() if self._modulo_ok("wifitri") else None,
             "spectrum": lambda args: c.spectrum(),
             "sa": lambda args: c.spectrum(),
             "mobile": lambda args: c.mobile(),
@@ -701,15 +672,11 @@ class ApexSentinel:
             "jobs": lambda args: c.jobs(args),
             "plugin": lambda args: c.plugins(args),
             "plugins": lambda args: c.plugins(args),
-            "power": lambda args: (
-                self.power.status() if self._modulo_ok("power") else None
-            ),
+            "power": lambda args: self.power.status() if self._modulo_ok("power") else None,
             "temp": lambda args: (
                 self.power.mostrar_temperatura() if self._modulo_ok("power") else None
             ),
-            "bat": lambda args: (
-                self.power.mostrar_bateria() if self._modulo_ok("power") else None
-            ),
+            "bat": lambda args: self.power.mostrar_bateria() if self._modulo_ok("power") else None,
             "throttle": lambda args: (
                 self.power.toggle_throttle(args) if self._modulo_ok("power") else None
             ),
@@ -735,9 +702,7 @@ class ApexSentinel:
                 interactive=sys.stdin.isatty(),
                 legacy_id=self.operator_id,
                 ask_id=lambda: Prompt.ask("[?] Operador"),
-                ask_password=lambda: Prompt.ask(
-                    "[?] Contraseña del operador", password=True
-                ),
+                ask_password=lambda: Prompt.ask("[?] Contraseña del operador", password=True),
                 say=lambda m: self.console.print(f"[red][!] {m}[/red]"),
             )
         except OperatorError as e:

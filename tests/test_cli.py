@@ -33,9 +33,7 @@ def operator_pub(alice: KeyManager, tmp_path: Path) -> Path:
 
 
 class TestVerifyCommand:
-    def test_valid_package_with_operator(
-        self, sae_package: Path, operator_pub: Path
-    ) -> None:
+    def test_valid_package_with_operator(self, sae_package: Path, operator_pub: Path) -> None:
         runner = CliRunner()
         result = runner.invoke(
             main,
@@ -83,9 +81,7 @@ class TestKeygenCommand:
     def test_creates_operator(self, memory_keyring: Any, tmp_path: Path) -> None:
         out = tmp_path / "op.pub"
         runner = CliRunner()
-        result = runner.invoke(
-            main, ["keygen", "--name", "Alice", "--output", str(out)]
-        )
+        result = runner.invoke(main, ["keygen", "--name", "Alice", "--output", str(out)])
         assert result.exit_code == 0
         assert out.is_file()
 

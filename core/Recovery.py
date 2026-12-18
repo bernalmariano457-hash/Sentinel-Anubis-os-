@@ -42,9 +42,7 @@ class SentinelRecovery:
         self._sec = security_module
         _sentinel = getattr(security_module, "sentinel", None)
         self._console: Console = (
-            _sentinel.console
-            if _sentinel and hasattr(_sentinel, "console")
-            else Console()
+            _sentinel.console if _sentinel and hasattr(_sentinel, "console") else Console()
         )
 
     def ejecutar_rescate(self, archivos: list[Path] | None = None) -> int:
@@ -60,9 +58,7 @@ class SentinelRecovery:
         rutas = _expandir_rutas(archivos if archivos is not None else _ARCHIVOS_DEFAULT)
 
         if not rutas:
-            self._console.print(
-                "[yellow][!] No se encontraron archivos para recuperar.[/yellow]"
-            )
+            self._console.print("[yellow][!] No se encontraron archivos para recuperar.[/yellow]")
             return 0
 
         tabla = Table(box=box.SIMPLE_HEAD, header_style="bold cyan", show_edge=False)
@@ -87,9 +83,7 @@ class SentinelRecovery:
             )
             log.info(f"Recovery: {restaurados}/{len(rutas)} archivos restaurados.")
         else:
-            self._console.print(
-                "\n[bold red][-] No se restauró ningún archivo.[/bold red]"
-            )
+            self._console.print("\n[bold red][-] No se restauró ningún archivo.[/bold red]")
             log.warning("Recovery: ningún archivo restaurado.")
 
         return restaurados

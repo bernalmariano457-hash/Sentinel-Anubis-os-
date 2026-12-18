@@ -88,11 +88,7 @@ class BrokerBackend(SDRBackend):
             )
             return None
 
-        merged = (
-            np.concatenate(self._iq_buffer)
-            if len(self._iq_buffer) > 1
-            else self._iq_buffer[0]
-        )
+        merged = np.concatenate(self._iq_buffer) if len(self._iq_buffer) > 1 else self._iq_buffer[0]
         out = merged[:n_samples].astype(np.complex64, copy=False)
         rest = merged[n_samples:]
         self._iq_buffer = [rest] if rest.size else []

@@ -160,9 +160,7 @@ class EvilTwinServer:
                 total = self._store.agregar(password)
                 client_ip = request.remote_addr or "unknown"
 
-                self._log_info(
-                    f"Credencial capturada — SSID: {self.ssid} — IP: {client_ip}"
-                )
+                self._log_info(f"Credencial capturada — SSID: {self.ssid} — IP: {client_ip}")
 
                 self._bus.emitir(
                     EventoCaptura(

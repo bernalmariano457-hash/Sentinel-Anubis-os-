@@ -95,9 +95,7 @@ _INSERT_BARRIDO_SQL: Final[str] = (
     "VALUES (?, ?, ?, ?, ?, ?, ?)"
 )
 
-_STATS_SQL: Final[
-    str
-] = """
+_STATS_SQL: Final[str] = """
     SELECT
         COUNT(*)                 AS total_senales,
         COUNT(DISTINCT freq_mhz) AS freqs_unicas,
@@ -110,9 +108,7 @@ _STATS_SQL: Final[
     FROM senales
 """
 
-_ACTIVE_FREQS_SQL: Final[
-    str
-] = """
+_ACTIVE_FREQS_SQL: Final[str] = """
     SELECT
         ROUND(freq_mhz, 2) AS freq_mhz,
         COUNT(*)           AS detecciones,
@@ -401,9 +397,7 @@ class RFDatabase:
         horas: int | None = None,
         limit: int = 200,
     ) -> list[dict[str, Any]]:
-        where_clause, params = _build_where_clause(
-            freq_min, freq_max, snr_min, banda, horas
-        )
+        where_clause, params = _build_where_clause(freq_min, freq_max, snr_min, banda, horas)
         params.append(limit)
         # where_clause son fragmentos fijos con "?" y los valores van como parámetros.
         rows = (
@@ -425,9 +419,7 @@ class RFDatabase:
         horas: int | None = None,
         chunk_size: int = 500,
     ) -> Iterator[dict[str, Any]]:
-        where_clause, params = _build_where_clause(
-            freq_min, freq_max, snr_min, banda, horas
-        )
+        where_clause, params = _build_where_clause(freq_min, freq_max, snr_min, banda, horas)
         cursor = self._pool.acquire().execute(
             f"SELECT * FROM senales {where_clause} ORDER BY snr_db DESC",  # nosec B608
             params,
@@ -441,12 +433,8 @@ class RFDatabase:
     def estadisticas(self) -> dict[str, Any]:
         conn = self._pool.acquire()
         signal_stats = dict(conn.execute(_STATS_SQL).fetchone() or {})
-        signal_stats["escaneos"] = conn.execute(
-            "SELECT COUNT(*) FROM escaneos"
-        ).fetchone()[0]
-        signal_stats["barridos"] = conn.execute(
-            "SELECT COUNT(*) FROM barridos"
-        ).fetchone()[0]
+        signal_stats["escaneos"] = conn.execute("SELECT COUNT(*) FROM escaneos").fetchone()[0]
+        signal_stats["barridos"] = conn.execute("SELECT COUNT(*) FROM barridos").fetchone()[0]
         return signal_stats
 
     def top_senales(self, n: int = 10) -> list[dict[str, Any]]:
@@ -487,9 +475,7 @@ class RFDatabase:
             ).rowcount
             db.execute("DELETE FROM escaneos WHERE timestamp < ?", (cutoff_ts,))
             db.execute("DELETE FROM barridos WHERE timestamp < ?", (cutoff_ts,))
-        log.info(
-            "Purge: %d signals removed (retention > %d days)", deleted_signals, dias
-        )
+        log.info("Purge: %d signals removed (retention > %d days)", deleted_signals, dias)
         self._pool.acquire().execute("VACUUM")
 
     def exportar_csv(
@@ -504,9 +490,7 @@ class RFDatabase:
         ruta.parent.mkdir(parents=True, exist_ok=True)
         exported = 0
         with ruta.open("w", newline="", encoding="utf-8") as fh:
-            writer = csv.DictWriter(
-                fh, fieldnames=_CSV_EXPORT_FIELDS, extrasaction="ignore"
-            )
+            writer = csv.DictWriter(fh, fieldnames=_CSV_EXPORT_FIELDS, extrasaction="ignore")
             writer.writeheader()
             for row in self.iter_senales(
                 freq_min=freq_min,

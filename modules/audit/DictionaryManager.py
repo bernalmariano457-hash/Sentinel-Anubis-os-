@@ -92,9 +92,7 @@ class DictionaryManager:
             "[bold red][!] No se encontró ningún diccionario. "
             "Instala wordlists: sudo apt install wordlists seclists[/bold red]"
         )
-        logger.error(
-            "[Dict] Sin diccionarios disponibles para protocolo: %s", protocolo
-        )
+        logger.error("[Dict] Sin diccionarios disponibles para protocolo: %s", protocolo)
         return None
 
     def listar_protocolos(self) -> list[str]:
@@ -102,6 +100,4 @@ class DictionaryManager:
 
     def agregar_protocolo(self, protocolo: str, rutas: list[str]) -> None:
         self.DICT_MAP[protocolo.lower()] = rutas
-        logger.info(
-            "[Dict] Protocolo '%s' registrado con %d rutas.", protocolo, len(rutas)
-        )
+        logger.info("[Dict] Protocolo '%s' registrado con %d rutas.", protocolo, len(rutas))

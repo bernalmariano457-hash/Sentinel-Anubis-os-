@@ -50,9 +50,7 @@ class TestSetup:
         assert (workspace / ".sentinel-vault.json").exists()
         assert not lockdown.is_locked()
 
-    def test_workspace_is_normalized_to_path(
-        self, workspace: Path, alice: KeyManager
-    ) -> None:
+    def test_workspace_is_normalized_to_path(self, workspace: Path, alice: KeyManager) -> None:
         assert isinstance(Lockdown(str(workspace), alice).workspace, Path)  # type: ignore[arg-type]
 
 
@@ -150,9 +148,7 @@ class TestLock:
 
 
 class TestUnlock:
-    def test_unlock_restores_files(
-        self, ready: Lockdown, workspace: Path, passphrase: str
-    ) -> None:
+    def test_unlock_restores_files(self, ready: Lockdown, workspace: Path, passphrase: str) -> None:
         before = _snapshot(workspace)
         ready.lock(passphrase)
         record = ready.unlock(passphrase)
@@ -171,15 +167,11 @@ class TestUnlock:
         assert (workspace / VAULT_BLOB_FILENAME).exists()
         assert not (workspace / "evidence").exists()
 
-    def test_unlock_requires_locked_state(
-        self, ready: Lockdown, passphrase: str
-    ) -> None:
+    def test_unlock_requires_locked_state(self, ready: Lockdown, passphrase: str) -> None:
         with pytest.raises(LockdownNotActiveError):
             ready.unlock(passphrase)
 
-    def test_unlock_after_unlock_is_rejected(
-        self, ready: Lockdown, passphrase: str
-    ) -> None:
+    def test_unlock_after_unlock_is_rejected(self, ready: Lockdown, passphrase: str) -> None:
         ready.lock(passphrase)
         ready.unlock(passphrase)
         with pytest.raises(LockdownNotActiveError):
@@ -210,9 +202,7 @@ class TestUnlock:
 
 
 class TestFailsafeLock:
-    def test_marks_locked_without_encrypting(
-        self, ready: Lockdown, workspace: Path
-    ) -> None:
+    def test_marks_locked_without_encrypting(self, ready: Lockdown, workspace: Path) -> None:
         before = _snapshot(workspace)
         record = ready.lock(reason="auto-response")
         assert record.state is LockState.LOCKED
@@ -272,9 +262,7 @@ class TestFailsafeLock:
 
 
 class TestCycle:
-    def test_lock_unlock_lock(
-        self, ready: Lockdown, workspace: Path, passphrase: str
-    ) -> None:
+    def test_lock_unlock_lock(self, ready: Lockdown, workspace: Path, passphrase: str) -> None:
         before = _snapshot(workspace)
         ready.lock(passphrase)
         ready.unlock(passphrase)

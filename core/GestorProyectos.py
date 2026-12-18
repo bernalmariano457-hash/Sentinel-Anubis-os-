@@ -106,18 +106,14 @@ class GestorProyectos:
             )
         )
 
-        nombre = self._console.input(
-            "[bold cyan][?] Nombre del proyecto: [/bold cyan]"
-        ).strip()
+        nombre = self._console.input("[bold cyan][?] Nombre del proyecto: [/bold cyan]").strip()
         objetivo = self._console.input(
             "[bold cyan][?] IP / Dominio / Objetivo: [/bold cyan]"
         ).strip()
         scope = self._console.input(
             "[bold cyan][?] Scope autorizado (ej: 192.168.1.0/24): [/bold cyan]"
         ).strip()
-        tipo = Prompt.ask(
-            "[?] Tipo de operación", choices=self.TIPOS, default="general"
-        )
+        tipo = Prompt.ask("[?] Tipo de operación", choices=self.TIPOS, default="general")
         notas = self._console.input(
             "[bold cyan][?] Notas iniciales (opcional): [/bold cyan]"
         ).strip()
@@ -156,9 +152,7 @@ class GestorProyectos:
             )
             return
 
-        tabla = Table(
-            box=box.SIMPLE_HEAD, header_style="bold cyan", show_edge=False, expand=True
-        )
+        tabla = Table(box=box.SIMPLE_HEAD, header_style="bold cyan", show_edge=False, expand=True)
         tabla.add_column("#", style="dim", width=3, justify="center")
         tabla.add_column("ID", style="dim", width=15, no_wrap=True)
         tabla.add_column("Nombre", style="white", min_width=15)
@@ -191,9 +185,7 @@ class GestorProyectos:
     def cargar_proyecto(self) -> Proyecto | None:
         proyectos = self._cargar_todos()
         if not proyectos:
-            self._console.print(
-                "[yellow][!] No hay proyectos. Crea uno primero.[/yellow]"
-            )
+            self._console.print("[yellow][!] No hay proyectos. Crea uno primero.[/yellow]")
             return None
 
         self.listar_proyectos()
@@ -238,9 +230,7 @@ class GestorProyectos:
             generate_pdf_report(json_report_path, pdf_report_path)
 
             evidence_dir = workspace / "data" / "evidence"
-            artifact_dirs = (
-                list(evidence_dir.glob("art-*")) if evidence_dir.exists() else []
-            )
+            artifact_dirs = list(evidence_dir.glob("art-*")) if evidence_dir.exists() else []
             custody_path = workspace / "custody.log"
 
             sae_output = p.ruta / "reports" / f"PROYECTO_{p.id}.sae"
@@ -268,23 +258,17 @@ class GestorProyectos:
 
                 shutil.move(str(json_report_path), str(json_dest))
 
-            self._console.print(
-                f"[green][+] Reportes guardados en: {p.ruta / 'reports'}[/green]"
-            )
+            self._console.print(f"[green][+] Reportes guardados en: {p.ruta / 'reports'}[/green]")
 
         except Exception as e:
-            self._console.print(
-                f"[bold red][!] Error en cierre forense: {e}[/bold red]"
-            )
+            self._console.print(f"[bold red][!] Error en cierre forense: {e}[/bold red]")
             self._console.print(
                 "[yellow][!] El proyecto se cerrará, pero la evidencia no pudo ser empaquetada.[/yellow]"
             )
 
         p.estado = "cerrado"
         self._guardar(p)
-        self._console.print(
-            f"[green][+] Proyecto '[bold]{p.nombre}[/bold]' cerrado.[/green]"
-        )
+        self._console.print(f"[green][+] Proyecto '[bold]{p.nombre}[/bold]' cerrado.[/green]")
         log.info(f"Proyecto cerrado: {p.nombre}")
         self.proyecto_activo = None
 
@@ -350,9 +334,7 @@ class GestorProyectos:
         self._guardar(self.proyecto_activo)
 
         color = _COLORES_SEV.get(severidad.upper(), "white")
-        self._console.print(
-            f"[{color}][HALLAZGO {severidad.upper()}][/{color}] {titulo}"
-        )
+        self._console.print(f"[{color}][HALLAZGO {severidad.upper()}][/{color}] {titulo}")
         log.info(f"Hallazgo {severidad.upper()}: {titulo}")
 
     def mostrar_resumen(self) -> None:
@@ -454,9 +436,7 @@ class GestorProyectos:
                 if ruta_json.exists():
                     try:
                         proyectos.append(
-                            Proyecto.from_dict(
-                                json.loads(ruta_json.read_text(encoding="utf-8"))
-                            )
+                            Proyecto.from_dict(json.loads(ruta_json.read_text(encoding="utf-8")))
                         )
                     except (json.JSONDecodeError, KeyError) as e:
                         log.warning(f"Proyecto corrupto ignorado ({carpeta.name}): {e}")
@@ -465,9 +445,7 @@ class GestorProyectos:
         return proyectos
 
     def ruta_workspace(self, subcarpeta: str = "") -> Path:
-        base = (
-            self.proyecto_activo.ruta if self.proyecto_activo else Path("data/evidence")
-        )
+        base = self.proyecto_activo.ruta if self.proyecto_activo else Path("data/evidence")
         ruta = base / subcarpeta if subcarpeta else base
         ruta.mkdir(parents=True, exist_ok=True)
         return ruta

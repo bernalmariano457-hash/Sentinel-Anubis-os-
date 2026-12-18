@@ -61,9 +61,7 @@ _DATA = Path("data")
 class StorageConfig:
     evidence_dir: Path = field(default_factory=lambda: _DATA / "evidence" / "rf")
     iq_dir: Path = field(default_factory=lambda: _DATA / "evidence" / "rf" / "iq")
-    db_path: Path = field(
-        default_factory=lambda: _DATA / "evidence" / "rf" / "signals.db"
-    )
+    db_path: Path = field(default_factory=lambda: _DATA / "evidence" / "rf" / "signals.db")
     sigmf_format: bool = True
     session_max: int = 10_000
 
@@ -114,9 +112,7 @@ class Config:
 
     def _load(self, path: Path) -> None:
         if _TOML_READ is None:
-            log.warning(
-                "tomllib/tomli no disponible — install: pip install tomli tomli-w"
-            )
+            log.warning("tomllib/tomli no disponible — install: pip install tomli tomli-w")
             return
         try:
             raw = path.read_bytes()

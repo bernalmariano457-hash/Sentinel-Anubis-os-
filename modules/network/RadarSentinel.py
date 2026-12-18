@@ -179,9 +179,7 @@ class TokenBucket:
         while True:
             with self._lock:
                 now = time.monotonic()
-                self._tokens = min(
-                    self._capacity, self._tokens + (now - self._ts) * self._rate
-                )
+                self._tokens = min(self._capacity, self._tokens + (now - self._ts) * self._rate)
                 self._ts = now
                 if self._tokens >= 1:
                     self._tokens -= 1
@@ -193,7 +191,9 @@ class TokenBucket:
 
 
 class GeoLocalizador:
-    _API = "https://ip-api.com/json/{ip}?fields=status,city,country,countryCode,lat,lon,org,isp,query"
+    _API = (
+        "https://ip-api.com/json/{ip}?fields=status,city,country,countryCode,lat,lon,org,isp,query"
+    )
 
     def __init__(self, mmdb_path: str | None = None):
         self._cache: dict[str, GeoIP] = {}
@@ -320,9 +320,7 @@ def _beep(n: int = 1) -> None:
 
 class ExportadorSesion:
     @staticmethod
-    def exportar(
-        targets: dict[str, Dispositivo], geo_cache: dict[str, GeoIP]
-    ) -> tuple[Path, Path]:
+    def exportar(targets: dict[str, Dispositivo], geo_cache: dict[str, GeoIP]) -> tuple[Path, Path]:
         ts = datetime.now(tz=UTC).strftime("%Y%m%dT%H%M%SZ")
         base = Path(f"sentinel_sesion_{ts}")
 
@@ -430,17 +428,13 @@ class _BrailleCanvas:
                 self._lvl[cy][cx] = lvl
                 self._sty[cy][cx] = style
 
-    def line(
-        self, x0: float, y0: float, x1: float, y1: float, lvl: int, style: str
-    ) -> None:
+    def line(self, x0: float, y0: float, x1: float, y1: float, lvl: int, style: str) -> None:
         n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
         for i in range(n + 1):
             t = i / n
             self.plot(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, lvl, style)
 
-    def circle(
-        self, cx: float, cy: float, r: float, lvl: int, style: str, every: int = 1
-    ) -> None:
+    def circle(self, cx: float, cy: float, r: float, lvl: int, style: str, every: int = 1) -> None:
         if r < 1:
             self.plot(cx, cy, lvl, style)
             return
@@ -461,11 +455,7 @@ class _BrailleCanvas:
             out.append(
                 [
                     [
-                        (
-                            chr(_BRAILLE_BASE + self._bits[y][x])
-                            if self._bits[y][x]
-                            else " "
-                        ),
+                        (chr(_BRAILLE_BASE + self._bits[y][x]) if self._bits[y][x] else " "),
                         self._sty[y][x],
                     ]
                     for x in range(self.cols)
@@ -479,9 +469,7 @@ class _RadarView:
         self._o = owner
         self._activos = activos
 
-    def __rich_console__(
-        self, console: Console, options: ConsoleOptions
-    ) -> RenderResult:
+    def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
         width = options.max_width
         rows = max(8, options.height or max(10, console.size.height - 4))
         canvas_cols = min(rows * 2, width)
@@ -568,14 +556,8 @@ class RenderRadar:
             by = cy + dist * math.sin(dev.angle)
             nivel = dev.nivel_amenaza
             color = _C_NIVEL[nivel]
-            edad = (
-                ((sweep - dev.angle) % (2 * math.pi)) / (2 * math.pi) * _SWEEP_PERIODO
-            )
-            estilo = (
-                f"bold {color}"
-                if edad < 1.2
-                else (color if edad < 2.6 else f"dim {color}")
-            )
+            edad = ((sweep - dev.angle) % (2 * math.pi)) / (2 * math.pi) * _SWEEP_PERIODO
+            estilo = f"bold {color}" if edad < 1.2 else (color if edad < 2.6 else f"dim {color}")
             cv.disk(bx, by, 3 if nivel == "CRITICO" else 2, 8, estilo)
             if edad < 0.9:
                 cv.circle(bx, by, 5 + edad / 0.9 * 6, 7, color)
@@ -706,9 +688,7 @@ class RenderMapa:
         return x, y
 
     def render(self, geo_cache: dict[str, GeoIP]) -> Panel:
-        mapa = [
-            list(row.ljust(self.ancho)[: self.ancho]) for row in WORLD_MAP[: self.alto]
-        ]
+        mapa = [list(row.ljust(self.ancho)[: self.ancho]) for row in WORLD_MAP[: self.alto]]
 
         marcadores: list[tuple[int, int, GeoIP]] = []
         for geo in geo_cache.values():
@@ -781,9 +761,7 @@ class RenderTablaDispositivos:
             nivel_txt = Text()
             nivel_txt.append(dev.nivel_amenaza, style=f"bold {dev.color_amenaza}")
             rand_txt = (
-                Text("R", style="bold magenta")
-                if dev.mac_aleatoria
-                else Text("-", style="dim")
+                Text("R", style="bold magenta") if dev.mac_aleatoria else Text("-", style="dim")
             )
             tabla.add_row(
                 dev.mac,
@@ -972,14 +950,10 @@ class RadarSentinel:
                     geo = self._geo.obtener(src_ip)
                     if geo:
                         nivel = "DANGER" if geo.tipo == "danger" else "GEO"
-                        self._log.agregar(
-                            f"IP: {src_ip} → {geo.ciudad}, {geo.pais}", nivel
-                        )
+                        self._log.agregar(f"IP: {src_ip} → {geo.ciudad}, {geo.pais}", nivel)
                         # NUEVA: beep en IP peligrosa
                         if self.beep and geo.tipo == "danger":
-                            threading.Thread(
-                                target=_beep, args=(3,), daemon=True
-                            ).start()
+                            threading.Thread(target=_beep, args=(3,), daemon=True).start()
         except Exception:
             pass
 
@@ -1035,9 +1009,7 @@ class RadarSentinel:
                 self._targets = {m: d for m, d in self._targets.items() if d.activo}
                 eliminados = antes - len(self._targets)
             if eliminados:
-                self._log.agregar(
-                    f"Purgados {eliminados} dispositivos inactivos", "DEBUG"
-                )
+                self._log.agregar(f"Purgados {eliminados} dispositivos inactivos", "DEBUG")
 
     def _build_layout(self) -> Layout:
         layout = Layout()
@@ -1074,11 +1046,7 @@ class RadarSentinel:
 
     def _render_header(self) -> Panel:
         ts = datetime.now(tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-        modo = (
-            "[yellow]DEMO[/yellow]"
-            if self.demo_mode
-            else f"[green]{self.interface}[/green]"
-        )
+        modo = "[yellow]DEMO[/yellow]" if self.demo_mode else f"[green]{self.interface}[/green]"
         with self._lock:
             n = len(self._targets)
         txt = Text()
@@ -1189,9 +1157,7 @@ def _parse_args() -> argparse.Namespace:
         default="dual",
         help="Modo de visualización",
     )
-    p.add_argument(
-        "--beep", action="store_true", help="Alertas sonoras al detectar CRÍTICO/danger"
-    )
+    p.add_argument("--beep", action="store_true", help="Alertas sonoras al detectar CRÍTICO/danger")
     p.add_argument(
         "--mmdb",
         default=None,

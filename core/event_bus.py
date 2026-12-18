@@ -146,9 +146,9 @@ class EventBus:
 
     async def _dispatch(self, event: Event) -> None:
         """Invoca a todos los manejadores suscritos a un evento, aislando fallos individuales."""
-        handlers: list[EventHandler] = list(
-            self._subscribers.get(event.type, [])
-        ) + list(self._wildcard_subscribers)
+        handlers: list[EventHandler] = list(self._subscribers.get(event.type, [])) + list(
+            self._wildcard_subscribers
+        )
         if not handlers:
             logger.debug(
                 "Evento '%s' (id=%s) publicado sin suscriptores.",

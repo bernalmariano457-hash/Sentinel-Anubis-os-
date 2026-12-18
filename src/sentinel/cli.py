@@ -92,8 +92,7 @@ def report_to_dict(report: SAEVerificationReport) -> dict[str, Any]:
         "artifacts_total": report.artifacts_total,
         "artifacts_valid": report.artifacts_valid,
         "issues": [
-            {"code": i.code, "message": i.message, "location": i.location}
-            for i in report.issues
+            {"code": i.code, "message": i.message, "location": i.location} for i in report.issues
         ],
         "artifacts": [
             {
@@ -254,9 +253,7 @@ def vault_recovery_create(workspace: Path, passphrase: str) -> None:
 @main.command("vault-recover")
 @_WORKSPACE_OPTION
 @click.option("--recovery-key", prompt=True, hide_input=True)
-@click.option(
-    "--new-passphrase", prompt=True, hide_input=True, confirmation_prompt=True
-)
+@click.option("--new-passphrase", prompt=True, hide_input=True, confirmation_prompt=True)
 def vault_recover(workspace: Path, recovery_key: str, new_passphrase: str) -> None:
     """Set a new passphrase using the recovery key."""
     try:
@@ -339,9 +336,7 @@ def baseline_group() -> None:
 
 
 @baseline_group.command("create")
-@click.option(
-    "--workspace", type=click.Path(file_okay=False, path_type=Path), required=True
-)
+@click.option("--workspace", type=click.Path(file_okay=False, path_type=Path), required=True)
 @click.option("--operator-id", required=True, help="Operator signing the baseline.")
 def baseline_create(workspace: Path, operator_id: str) -> None:
 
@@ -362,9 +357,7 @@ def baseline_create(workspace: Path, operator_id: str) -> None:
 
 
 @main.command("report")
-@click.option(
-    "--workspace", type=click.Path(file_okay=False, path_type=Path), required=True
-)
+@click.option("--workspace", type=click.Path(file_okay=False, path_type=Path), required=True)
 @click.option("--operator-id", required=True, help="Operator who signed the log.")
 def cmd_report(workspace: Path, operator_id: str) -> None:
     try:
@@ -383,31 +376,23 @@ def cmd_report(workspace: Path, operator_id: str) -> None:
 
 
 @main.command("pack")
-@click.option(
-    "--workspace", type=click.Path(file_okay=False, path_type=Path), required=True
-)
+@click.option("--workspace", type=click.Path(file_okay=False, path_type=Path), required=True)
 @click.option("--operator-id", required=True, help="Operator signing the package.")
-@click.option(
-    "--operation-id", required=True, help="Operation this package belongs to."
-)
+@click.option("--operation-id", required=True, help="Operation this package belongs to.")
 @click.option(
     "--output",
     type=click.Path(file_okay=True, path_type=Path),
     required=True,
     help="Output .sae file.",
 )
-def cmd_pack(
-    workspace: Path, operator_id: str, operation_id: str, output: Path
-) -> None:
+def cmd_pack(workspace: Path, operator_id: str, operation_id: str, output: Path) -> None:
     try:
         km = KeyManager.load(operator_id, operator_id)
 
         # Buscar artefactos (asumiendo que están en data/evidence)
         evidence_dir = workspace / "data" / "evidence"
         artifact_dirs = (
-            [d for d in evidence_dir.iterdir() if d.is_dir()]
-            if evidence_dir.exists()
-            else []
+            [d for d in evidence_dir.iterdir() if d.is_dir()] if evidence_dir.exists() else []
         )
 
         if not artifact_dirs:
@@ -422,9 +407,7 @@ def cmd_pack(
             console.print("[red]No custody.log found in workspace.[/red]")
             sys.exit(2)
 
-        console.print(
-            f"[cyan]Packing {len(artifact_dirs)} artifacts and custody log...[/cyan]"
-        )
+        console.print(f"[cyan]Packing {len(artifact_dirs)} artifacts and custody log...[/cyan]")
 
         manifest = pack(
             output_path=output,

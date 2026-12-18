@@ -56,9 +56,7 @@ class OSINTEngine:
         _EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
 
     def analizar_ip(self, ip: str) -> dict[str, Any]:
-        self._con.print(
-            f"\n[bold cyan]OSINT  →  IP:[/bold cyan] [bold white]{ip}[/bold white]"
-        )
+        self._con.print(f"\n[bold cyan]OSINT  →  IP:[/bold cyan] [bold white]{ip}[/bold white]")
         self._con.print(Rule(style="dim cyan"))
         datos: dict[str, Any] = {"objetivo": ip, "tipo": "ip"}
 
@@ -147,9 +145,7 @@ class OSINTEngine:
                 self.analizar_ip(ip)
 
         elif opcion == "2":
-            dominio = Prompt.ask(
-                "[bold cyan][?] Dominio (ej: ejemplo.com)[/bold cyan]"
-            ).strip()
+            dominio = Prompt.ask("[bold cyan][?] Dominio (ej: ejemplo.com)[/bold cyan]").strip()
             if dominio:
                 self.analizar_dominio(dominio)
 
@@ -225,9 +221,7 @@ class OSINTEngine:
         try:
             import dns.resolver
 
-            mx = [
-                str(r.exchange).rstrip(".") for r in dns.resolver.resolve(dominio, "MX")
-            ]
+            mx = [str(r.exchange).rstrip(".") for r in dns.resolver.resolve(dominio, "MX")]
             resultado["MX"] = mx
         except Exception:
             pass
@@ -262,9 +256,7 @@ class OSINTEngine:
                 verify = not url.startswith("http://")
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
-                    r = self._sesion.get(
-                        url, timeout=_TIMEOUT, verify=verify, allow_redirects=True
-                    )
+                    r = self._sesion.get(url, timeout=_TIMEOUT, verify=verify, allow_redirects=True)
                 log.debug("Headers HTTP de %s: HTTP %d", url, r.status_code)
                 return dict(r.headers)
             except requests.Timeout:
@@ -290,9 +282,7 @@ class OSINTEngine:
         ]
         for k, v in campos:
             tb.add_row(k, v)
-        self._con.print(
-            Panel(tb, title="[cyan]GEOLOCALIZACIÓN[/cyan]", border_style="cyan")
-        )
+        self._con.print(Panel(tb, title="[cyan]GEOLOCALIZACIÓN[/cyan]", border_style="cyan"))
 
     def _mostrar_asn(self, asn: dict[str, Any]) -> None:
         tb = self._tabla_kv()
@@ -314,9 +304,7 @@ class OSINTEngine:
         tb.add_row("Score de abuso", f"[{color}]{score}%[/{color}]")
         tb.add_row("Total reportes", str(abuso.get("totalReports", 0)))
         tb.add_row("Último reporte", str(abuso.get("lastReportedAt", "—")))
-        tb.add_row(
-            "Categorías", ", ".join(str(c) for c in abuso.get("reports", [])[:3]) or "—"
-        )
+        tb.add_row("Categorías", ", ".join(str(c) for c in abuso.get("reports", [])[:3]) or "—")
         self._con.print(Panel(tb, title="[red]ABUSEIPDB[/red]", border_style="red"))
 
     def _mostrar_dns(self, dominio: str, dns: dict[str, Any]) -> None:
@@ -324,18 +312,14 @@ class OSINTEngine:
         for tipo, valores in dns.items():
             for v in valores if isinstance(valores, list) else [valores]:
                 tb.add_row(tipo, str(v))
-        self._con.print(
-            Panel(tb, title=f"[cyan]DNS — {dominio}[/cyan]", border_style="cyan")
-        )
+        self._con.print(Panel(tb, title=f"[cyan]DNS — {dominio}[/cyan]", border_style="cyan"))
 
     def _mostrar_whois(self, whois: dict[str, Any]) -> None:
         tb = self._tabla_kv()
         for k, v in list(whois.items())[:_MAX_WHOIS]:
             if v and str(v).strip():
                 tb.add_row(str(k), str(v)[:80])
-        self._con.print(
-            Panel(tb, title="[dim cyan]WHOIS[/dim cyan]", border_style="dim cyan")
-        )
+        self._con.print(Panel(tb, title="[dim cyan]WHOIS[/dim cyan]", border_style="dim cyan"))
 
     def _mostrar_headers(self, headers: dict[str, str]) -> None:
         tb = self._tabla_kv(min_key_width=24)

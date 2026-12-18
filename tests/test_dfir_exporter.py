@@ -31,9 +31,7 @@ def _evento(**overrides) -> TimelineEvent:
 class TestConversionBasica:
     def test_campos_obligatorios_de_timesketch(self):
         evt = evento_a_timesketch(_evento())
-        assert (
-            evt.message == "Deautenticación masiva detectada en BSSID AA:BB:CC:DD:EE:FF"
-        )
+        assert evt.message == "Deautenticación masiva detectada en BSSID AA:BB:CC:DD:EE:FF"
         assert evt.datetime == "2026-12-13T10:30:00+00:00"
         assert evt.timestamp_desc == "Wi-Fi capture time"
         assert evt.timestamp == int(
@@ -135,6 +133,4 @@ class TestExportadorEnLote:
     def test_exportar_a_jsonl_con_ruta_invalida_lanza_dfirexporterror(self):
         eventos = [_evento()]
         with pytest.raises(DfirExportError):
-            TimesketchExporter().exportar_a_jsonl(
-                eventos, "/ruta/que/no/existe/x.jsonl"
-            )
+            TimesketchExporter().exportar_a_jsonl(eventos, "/ruta/que/no/existe/x.jsonl")

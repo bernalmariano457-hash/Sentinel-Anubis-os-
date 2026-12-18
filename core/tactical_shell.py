@@ -146,9 +146,7 @@ class ComandoLexer(Lexer):
                 return [("", linea)]
             primer_token, _, resto = linea.partition(" ")
             estilo = (
-                "class:cmd.valido"
-                if primer_token.lower() in comandos
-                else "class:cmd.invalido"
+                "class:cmd.valido" if primer_token.lower() in comandos else "class:cmd.invalido"
             )
             tokens: list[tuple[str, str]] = [(estilo, primer_token)]
             if resto:

@@ -111,9 +111,7 @@ class SistemaCommands(_DomainBase):
             ok = store.authenticate(principal.operator_id, clave) is not None
         if not ok:
             self.console.print("[red][!] Contraseña incorrecta. Cancelado.[/red]")
-            self.s.log.warning(
-                f"Reautenticación fallida de {principal.operator_id}.", "RBAC"
-            )
+            self.s.log.warning(f"Reautenticación fallida de {principal.operator_id}.", "RBAC")
         return ok
 
     def _nueva_clave(self) -> str | None:
@@ -195,9 +193,7 @@ class SistemaCommands(_DomainBase):
             self.console.print("[yellow]Sin identificar.[/yellow]")
             return
         modo = " (modo legado: un solo operador)" if p.legacy else ""
-        self.console.print(
-            f"[cyan]{p.operator_id}[/cyan] · rol [bold]{p.role.value}[/bold]{modo}"
-        )
+        self.console.print(f"[cyan]{p.operator_id}[/cyan] · rol [bold]{p.role.value}[/bold]{modo}")
 
     def _operador_lista(self, store: OperatorStore) -> None:
         if not store.exists():
@@ -250,9 +246,7 @@ class SistemaCommands(_DomainBase):
             actual = self.s.acceso.principal
             almacenado = self.s.auth.hash_almacenado()
             if actual is None or not almacenado:
-                raise OperatorError(
-                    "No se pudo leer la clave maestra para activar roles."
-                )
+                raise OperatorError("No se pudo leer la clave maestra para activar roles.")
             store.bootstrap(actual.operator_id, almacenado)
             self.console.print(
                 f"[dim]Modo multi-operador activado; {actual.operator_id} queda como admin "
@@ -268,9 +262,7 @@ class SistemaCommands(_DomainBase):
             from sentinel.integrity.keys import KeyManager
 
             KeyManager.generate(op_id, operator_id=op_id)
-            self.console.print(
-                f"[dim]Llave de firma Ed25519 creada para {op_id}.[/dim]"
-            )
+            self.console.print(f"[dim]Llave de firma Ed25519 creada para {op_id}.[/dim]")
         except Exception as e:
             self.console.print(
                 f"[yellow][!] No se pudo crear la llave de firma de {op_id}: {e}. "

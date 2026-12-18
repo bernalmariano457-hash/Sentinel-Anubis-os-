@@ -121,9 +121,7 @@ def test_completador_si_reconstruye_cuando_el_set_cambia() -> None:
 
 
 def test_comandos_validos_incluye_los_del_sentinel_y_los_fijos(tmp_path: Path) -> None:
-    sh = TacticalShell(
-        _sentinel(_command_map={"status": None}), ruta_historial=tmp_path / "h"
-    )
+    sh = TacticalShell(_sentinel(_command_map={"status": None}), ruta_historial=tmp_path / "h")
     assert sh._comandos_validos() == frozenset({"status", "exit", "help", "?"})
 
 
@@ -185,25 +183,19 @@ def test_barra_sin_power(shell: TacticalShell) -> None:
 
 
 def test_barra_bateria_normal(tmp_path: Path) -> None:
-    power = types.SimpleNamespace(
-        get_battery_level=lambda: 80, is_charging=lambda: False
-    )
+    power = types.SimpleNamespace(get_battery_level=lambda: 80, is_charging=lambda: False)
     sh = TacticalShell(_sentinel(power=power), ruta_historial=tmp_path / "h")
     assert "BAT: 80%" in _texto_barra(sh)
 
 
 def test_barra_bateria_cargando_muestra_rayo(tmp_path: Path) -> None:
-    power = types.SimpleNamespace(
-        get_battery_level=lambda: 50, is_charging=lambda: True
-    )
+    power = types.SimpleNamespace(get_battery_level=lambda: 50, is_charging=lambda: True)
     sh = TacticalShell(_sentinel(power=power), ruta_historial=tmp_path / "h")
     assert "⚡" in _texto_barra(sh)
 
 
 def test_barra_bateria_baja_sin_cargar_usa_estilo_de_alerta(tmp_path: Path) -> None:
-    power = types.SimpleNamespace(
-        get_battery_level=lambda: 10, is_charging=lambda: False
-    )
+    power = types.SimpleNamespace(get_battery_level=lambda: 10, is_charging=lambda: False)
     sh = TacticalShell(_sentinel(power=power), ruta_historial=tmp_path / "h")
     estilos = {s for s, _ in sh._bottom_toolbar()}
     assert "class:bottom-toolbar.bateria-baja" in estilos

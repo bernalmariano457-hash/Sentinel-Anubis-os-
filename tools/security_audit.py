@@ -55,9 +55,7 @@ def parse_ignores(text: str) -> list[Ignore]:
     return out
 
 
-def split_ignores(
-    ignores: list[Ignore], today: date
-) -> tuple[list[Ignore], list[Ignore]]:
+def split_ignores(ignores: list[Ignore], today: date) -> tuple[list[Ignore], list[Ignore]]:
     vigentes = [i for i in ignores if i.expires >= today]
     return vigentes, [i for i in ignores if i.expires < today]
 
@@ -100,8 +98,7 @@ def resolve(project_dir: Path, extras: list[str]) -> list[str]:
         )
         if proc.returncode != 0 or not report.exists():
             raise AuditConfigError(
-                "no se pudieron resolver las dependencias:\n"
-                + proc.stderr.strip()[-1500:]
+                "no se pudieron resolver las dependencias:\n" + proc.stderr.strip()[-1500:]
             )
         return pins_from_report(json.loads(report.read_text(encoding="utf-8")))
 

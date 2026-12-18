@@ -42,9 +42,7 @@ class HashWriter:
     def write(self, data: bytes) -> int:
 
         if not isinstance(data, (bytes, bytearray, memoryview)):
-            raise TypeError(
-                f"HashWriter.write() requires bytes-like, got {type(data).__name__}"
-            )
+            raise TypeError(f"HashWriter.write() requires bytes-like, got {type(data).__name__}")
         self._hasher.update(data)
         return self._stream.write(data)
 
@@ -110,8 +108,6 @@ def verify_file_hash(
 
     expected_norm = expected.strip().lower()
     if len(expected_norm) != _SHA256_HEX_LEN:
-        raise ValueError(
-            f"expected must be {_SHA256_HEX_LEN} hex chars, got {len(expected_norm)}"
-        )
+        raise ValueError(f"expected must be {_SHA256_HEX_LEN} hex chars, got {len(expected_norm)}")
     actual = hash_file(path, chunk_size)
     return hmac.compare_digest(actual, expected_norm)

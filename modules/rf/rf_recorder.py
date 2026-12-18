@@ -160,11 +160,7 @@ def _build_sigmf_meta(result: RecordingResult, requested_duration_s: int) -> Met
 
 def _locate_meta(iq_path: Path) -> Path | None:
     return next(
-        (
-            iq_path.with_suffix(ext)
-            for ext in META_EXTENSIONS
-            if iq_path.with_suffix(ext).exists()
-        ),
+        (iq_path.with_suffix(ext) for ext in META_EXTENSIONS if iq_path.with_suffix(ext).exists()),
         None,
     )
 
@@ -192,14 +188,10 @@ def _resolve_output_path(raw: str | Path) -> Path:
 class _AsyncFileWriter:
     def __init__(self, path: Path) -> None:
         self._path = path
-        self._queue: queue.Queue[bytes | None] = queue.Queue(
-            maxsize=WRITE_QUEUE_MAXSIZE
-        )
+        self._queue: queue.Queue[bytes | None] = queue.Queue(maxsize=WRITE_QUEUE_MAXSIZE)
         self._bytes_written = 0
         self._error: BaseException | None = None
-        self._thread = threading.Thread(
-            target=self._writer_loop, daemon=True, name="rf-iq-writer"
-        )
+        self._thread = threading.Thread(target=self._writer_loop, daemon=True, name="rf-iq-writer")
         self._thread.start()
 
     def _writer_loop(self) -> None:
@@ -217,18 +209,14 @@ class _AsyncFileWriter:
 
     def submit(self, raw_bytes: bytes) -> None:
         if self._error is not None:
-            raise RuntimeError(
-                f"IQ writer thread failed: {self._error}"
-            ) from self._error
+            raise RuntimeError(f"IQ writer thread failed: {self._error}") from self._error
         self._queue.put(raw_bytes)
 
     def flush_and_close(self) -> int:
         self._queue.put(None)
         self._thread.join()
         if self._error is not None:
-            raise RuntimeError(
-                f"IQ writer thread failed: {self._error}"
-            ) from self._error
+            raise RuntimeError(f"IQ writer thread failed: {self._error}") from self._error
         return self._bytes_written
 
     def abort(self) -> None:
@@ -243,9 +231,7 @@ class _AsyncFileWriter:
 
 
 class IQCaptureSession:
-    def __init__(
-        self, rf_source: RFSource, cfg: RecordingConfig, out_path: Path
-    ) -> None:
+    def __init__(self, rf_source: RFSource, cfg: RecordingConfig, out_path: Path) -> None:
         self._rf = rf_source
         self._cfg = cfg
         self._out_path = out_path
@@ -272,9 +258,7 @@ class IQCaptureSession:
             while (elapsed := time.monotonic() - t_start) < self._cfg.duration_s:
                 block = self._rf._capturar(self._cfg.freq_hz)
                 if block is None:
-                    log.warning(
-                        "rf._capturar returned None at %.1fs — stopping early.", elapsed
-                    )
+                    log.warning("rf._capturar returned None at %.1fs — stopping early.", elapsed)
                     break
                 encoded = block.astype(np.complex64)
                 self._writer.submit(encoded.tobytes())
@@ -558,9 +542,7 @@ class RFRecorder:
             console=self._console,
             transient=True,
         ) as progress:
-            task_id = progress.add_task(
-                f"Capturing {cfg.freq_label}...", total=cfg.duration_s
-            )
+            task_id = progress.add_task(f"Capturing {cfg.freq_label}...", total=cfg.duration_s)
             session = IQCaptureSession(rf_source, cfg, out_path)
             with session:
                 return session.run(progress, task_id)

@@ -13,9 +13,7 @@ class DatabaseExtractor:
         from rich.console import Console
 
         self.console = Console()
-        self.workspace = (
-            getattr(sentinel, "workspace", Path.cwd()) if sentinel else Path.cwd()
-        )
+        self.workspace = getattr(sentinel, "workspace", Path.cwd()) if sentinel else Path.cwd()
         self.operator_id = (
             getattr(sentinel, "operator_id", "op-mariano") if sentinel else "op-mariano"
         )
@@ -89,9 +87,7 @@ class DatabaseExtractor:
 
         cmd_copy = f"su -c 'cp {remote_path} /sdcard/msgstore.db && chmod 777 /sdcard/msgstore.db'"
         subprocess.run([self.adb, "shell", cmd_copy])
-        result = subprocess.run(
-            [self.adb, "pull", "/sdcard/msgstore.db", str(local_file)]
-        )
+        result = subprocess.run([self.adb, "pull", "/sdcard/msgstore.db", str(local_file)])
 
         if result.returncode == 0 and local_file.exists():
             self.console.print(f"[green][+] WhatsApp DB extraída: {local_file}[/green]")
@@ -108,15 +104,11 @@ class DatabaseExtractor:
 
             return local_file
         else:
-            self.console.print(
-                "[red][-] No se pudo acceder a WhatsApp DB (¿Falta Root?)[/red]"
-            )
+            self.console.print("[red][-] No se pudo acceder a WhatsApp DB (¿Falta Root?)[/red]")
             return None
 
     def extraer_whatsapp_key(self, save_path: str | Path) -> Path | None:
-        self.console.print(
-            "[cyan][*] Accediendo al Enclave de llaves WhatsApp...[/cyan]"
-        )
+        self.console.print("[cyan][*] Accediendo al Enclave de llaves WhatsApp...[/cyan]")
 
         save_path = Path(save_path)
         save_path.mkdir(parents=True, exist_ok=True)
@@ -133,17 +125,13 @@ class DatabaseExtractor:
         cmd = f"su -c 'cp {remote_key_path} /sdcard/key_export && chmod 777 /sdcard/key_export'"
         subprocess.run([self.adb, "shell", cmd])
 
-        result = subprocess.run(
-            [self.adb, "pull", "/sdcard/key_export", str(local_key_file)]
-        )
+        result = subprocess.run([self.adb, "pull", "/sdcard/key_export", str(local_key_file)])
 
         if result.returncode == 0 and local_key_file.exists():
             self.console.print(f"[green][+] LLAVE EXTRAÍDA: {local_key_file}[/green]")
             subprocess.run([self.adb, "shell", "rm /sdcard/key_export"])
 
-            self.console.print(
-                "[cyan][*] Registrando llave en cadena de custodia...[/cyan]"
-            )
+            self.console.print("[cyan][*] Registrando llave en cadena de custodia...[/cyan]")
             self._registrar_archivo_forense(
                 archivo=local_key_file,
                 tipo="whatsapp_key_raw",

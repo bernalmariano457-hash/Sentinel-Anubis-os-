@@ -87,9 +87,7 @@ class SOCManager:
                 },
             ]
             ingesta = FeedSimulado(eventos_falsos, intervalo=4.0)
-            c.print(
-                "[cyan][*] Usando FeedSimulado (inyectando ataques de prueba)...[/cyan]"
-            )
+            c.print("[cyan][*] Usando FeedSimulado (inyectando ataques de prueba)...[/cyan]")
         else:
             ruta = Path(ruta_eve_json) if ruta_eve_json else self.RUTA_EVE_JSON_DEFAULT
             ingesta = IngestaSuricata(ruta)
@@ -180,9 +178,7 @@ class SOCManager:
         self._modo = modo
         self._soc = None
         self._runtime.lanzar_tarea(self.NOMBRE_TAREA, _fabrica_tarea)
-        c.print(
-            f"[sea_green3][+] SOC táctico activo[/sea_green3] — modo: [bold]{modo}[/bold]"
-        )
+        c.print(f"[sea_green3][+] SOC táctico activo[/sea_green3] — modo: [bold]{modo}[/bold]")
         self._sentinel.log.info(f"SOC táctico iniciado (modo={modo}).", "SOCManager")
 
     def detener(self) -> None:
@@ -266,9 +262,7 @@ class SOCManager:
         tabla.add_column("IP", style="white", no_wrap=True)
         tabla.add_column("Restan", justify="right", style="yellow")
         tabla.add_column("Duración", justify="right", style="dim")
-        for fila in sorted(
-            activos, key=lambda f: f.get("restan_seg") or 0, reverse=True
-        ):
+        for fila in sorted(activos, key=lambda f: f.get("restan_seg") or 0, reverse=True):
             tabla.add_row(
                 str(fila["ip"]),
                 self._fmt_seg(fila.get("restan_seg")),
@@ -284,9 +278,7 @@ class SOCManager:
         if not self._permitido(Permission.IP_UNBLOCK, "soc desbloquear"):
             return
         if not args:
-            c.print(
-                "[orange3]Uso: soc desbloquear <ip>   |   soc desbloquear --todo[/orange3]"
-            )
+            c.print("[orange3]Uso: soc desbloquear <ip>   |   soc desbloquear --todo[/orange3]")
             return
         if not KernelFirewall.disponible():
             c.print(
@@ -303,9 +295,7 @@ class SOCManager:
                     return
                 try:
                     resp = (
-                        c.input(
-                            f"[bold orange3]¿Quitar los {n} bloqueos? (s/N): [/bold orange3]"
-                        )
+                        c.input(f"[bold orange3]¿Quitar los {n} bloqueos? (s/N): [/bold orange3]")
                         .strip()
                         .lower()
                     )
@@ -316,14 +306,10 @@ class SOCManager:
                     return
                 fw.vaciar()
                 c.print(f"[sea_green3][+] {n} bloqueos eliminados.[/sea_green3]")
-                self._sentinel.log.info(
-                    f"Bloqueos eliminados manualmente ({n}).", "SOCManager"
-                )
+                self._sentinel.log.info(f"Bloqueos eliminados manualmente ({n}).", "SOCManager")
             elif fw.desbloquear(objetivo):
                 c.print(f"[sea_green3][+] {objetivo} desbloqueada.[/sea_green3]")
-                self._sentinel.log.info(
-                    f"IP {objetivo} desbloqueada manualmente.", "SOCManager"
-                )
+                self._sentinel.log.info(f"IP {objetivo} desbloqueada manualmente.", "SOCManager")
             else:
                 c.print(f"[dim][soc] {objetivo} no estaba bloqueada.[/dim]")
         except FirewallError as exc:

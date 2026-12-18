@@ -108,9 +108,7 @@ def _is_mock_backend(scanner: RFScanner) -> bool:
 def _populate_mock_signals(scanner: RFScanner) -> None:
     for signal_kwargs in _MOCK_DEVELOPMENT_SIGNALS:
         scanner.agregar_senal_mock(**signal_kwargs)
-    log.debug(
-        "Mock development: %d synthetic signals added", len(_MOCK_DEVELOPMENT_SIGNALS)
-    )
+    log.debug("Mock development: %d synthetic signals added", len(_MOCK_DEVELOPMENT_SIGNALS))
 
 
 class _TacticalBandTableBuilder:
@@ -227,12 +225,8 @@ class _MenuDispatcher:
         handler()
 
     def _handle_scan_frequency(self) -> None:
-        freq_raw = self._presenter.input(
-            "[bold cyan][?] Frecuencia (MHz): [/bold cyan]"
-        )
-        dur_raw = self._presenter.input(
-            "[bold cyan][?] Duración segundos [10]: [/bold cyan]"
-        )
+        freq_raw = self._presenter.input("[bold cyan][?] Frecuencia (MHz): [/bold cyan]")
+        dur_raw = self._presenter.input("[bold cyan][?] Duración segundos [10]: [/bold cyan]")
         freq = _parse_float_input(freq_raw)
         if freq is None:
             self._presenter.emit("[red][!] Valor inválido.[/red]")
@@ -240,12 +234,8 @@ class _MenuDispatcher:
         self._module.escanear_frecuencia(freq, _parse_int_input(dur_raw, default=10))
 
     def _handle_spectrum_sweep(self) -> None:
-        ini_raw = self._presenter.input(
-            "[bold cyan][?] Freq. inicial (MHz): [/bold cyan]"
-        )
-        fin_raw = self._presenter.input(
-            "[bold cyan][?] Freq. final (MHz): [/bold cyan]"
-        )
+        ini_raw = self._presenter.input("[bold cyan][?] Freq. inicial (MHz): [/bold cyan]")
+        fin_raw = self._presenter.input("[bold cyan][?] Freq. final (MHz): [/bold cyan]")
         paso_raw = self._presenter.input("[bold cyan][?] Paso MHz [1.0]: [/bold cyan]")
         ini = _parse_float_input(ini_raw)
         fin = _parse_float_input(fin_raw)
@@ -259,15 +249,11 @@ class _MenuDispatcher:
         self._module.escaneo_bandas_conocidas()
 
     def _handle_tactical_scan(self) -> None:
-        dur_raw = self._presenter.input(
-            "[bold cyan][?] Segundos por banda [5]: [/bold cyan]"
-        )
+        dur_raw = self._presenter.input("[bold cyan][?] Segundos por banda [5]: [/bold cyan]")
         self._module.escaneo_tactico(_parse_int_input(dur_raw, default=5))
 
     def _handle_gain_config(self) -> None:
-        gan_raw = self._presenter.input(
-            "[bold cyan][?] Ganancia dB (0-80, 'auto'): [/bold cyan]"
-        )
+        gan_raw = self._presenter.input("[bold cyan][?] Ganancia dB (0-80, 'auto'): [/bold cyan]")
         if gan_raw.lower() == "auto":
             self._module.configurar_ganancia("auto")
             return
@@ -283,24 +269,16 @@ class _MenuDispatcher:
             self._presenter.emit("[dim]Sin señales en esta sesión.[/dim]")
             return
         scanner = self._module._scanner
-        self._presenter.emit(
-            scanner.render.tabla_picos(signals, tracker=scanner.tracker)
-        )
+        self._presenter.emit(scanner.render.tabla_picos(signals, tracker=scanner.tracker))
 
     def _handle_hardware_status(self) -> None:
         self._module.estado()
 
     def _handle_record_iq(self) -> None:
-        freq_raw = self._presenter.input(
-            "[bold cyan][?] Frecuencia a grabar (MHz): [/bold cyan]"
-        )
-        dur_raw = self._presenter.input(
-            "[bold cyan][?] Duración segundos [10]: [/bold cyan]"
-        )
+        freq_raw = self._presenter.input("[bold cyan][?] Frecuencia a grabar (MHz): [/bold cyan]")
+        dur_raw = self._presenter.input("[bold cyan][?] Duración segundos [10]: [/bold cyan]")
         fmt_raw = (
-            self._presenter.input(
-                "[bold cyan][?] Formato (sigmf/raw) [sigmf]: [/bold cyan]"
-            )
+            self._presenter.input("[bold cyan][?] Formato (sigmf/raw) [sigmf]: [/bold cyan]")
             or "sigmf"
         )
         freq = _parse_float_input(freq_raw)
@@ -326,9 +304,7 @@ class _MenuDispatcher:
         freq_raw = self._presenter.input(
             "[bold cyan][?] Freq. mínima MHz (Enter=todas): [/bold cyan]"
         )
-        snr_raw = self._presenter.input(
-            "[bold cyan][?] SNR mínimo dB [0]: [/bold cyan]"
-        )
+        snr_raw = self._presenter.input("[bold cyan][?] SNR mínimo dB [0]: [/bold cyan]")
         hrs_raw = self._presenter.input(
             "[bold cyan][?] Últimas N horas (Enter=todas): [/bold cyan]"
         )
@@ -342,21 +318,15 @@ class _MenuDispatcher:
         self._module.db_estadisticas()
 
     def _handle_active_frequencies(self) -> None:
-        snr_raw = self._presenter.input(
-            "[bold cyan][?] SNR mínimo dB [10]: [/bold cyan]"
-        )
-        hrs_raw = self._presenter.input(
-            "[bold cyan][?] Horas hacia atrás [24]: [/bold cyan]"
-        )
+        snr_raw = self._presenter.input("[bold cyan][?] SNR mínimo dB [10]: [/bold cyan]")
+        hrs_raw = self._presenter.input("[bold cyan][?] Horas hacia atrás [24]: [/bold cyan]")
         self._module.frecuencias_activas(
             snr_min=_parse_float_input(snr_raw) or 10.0,
             horas=_parse_int_input(hrs_raw, default=24),
         )
 
     def _handle_top_signals(self) -> None:
-        n_raw = self._presenter.input(
-            "[bold cyan][?] Cuántas señales [10]: [/bold cyan]"
-        )
+        n_raw = self._presenter.input("[bold cyan][?] Cuántas señales [10]: [/bold cyan]")
         self._module.top_senales(_parse_int_input(n_raw, default=10))
 
     def _handle_tactical_bands(self) -> None:
@@ -393,9 +363,7 @@ _MENU_CONTENT: str = (
 class RFModuleIntegrado:
     def __init__(self, sentinel: object, config_path: str | None = None) -> None:
         self._presenter: _ConsolePresenter = _build_presenter(sentinel)
-        self._sentinel_logger: _SentinelLogger = _SentinelLogger(
-            getattr(sentinel, "log", None)
-        )
+        self._sentinel_logger: _SentinelLogger = _SentinelLogger(getattr(sentinel, "log", None))
         self.gp = getattr(sentinel, "gp", None)
         self._scanner: RFScanner = RFScanner(sentinel, config_path=config_path)
         self.cfg: RFConfig = self._scanner.cfg
@@ -424,9 +392,7 @@ class RFModuleIntegrado:
 
     def escanear_frecuencia(self, freq_mhz: float, duracion: int = 10) -> None:
         self._scanner.escanear_frecuencia(freq_mhz, duracion)
-        self._sentinel_logger.info(
-            f"Escaneo RF {freq_mhz:.3f} MHz completado ({duracion}s)"
-        )
+        self._sentinel_logger.info(f"Escaneo RF {freq_mhz:.3f} MHz completado ({duracion}s)")
 
     def barrido_espectro(
         self,
@@ -551,9 +517,7 @@ class RFModuleIntegrado:
             return
 
         if not records:
-            self._presenter.emit(
-                "[dim]Sin señales almacenadas con esos criterios.[/dim]"
-            )
+            self._presenter.emit("[dim]Sin señales almacenadas con esos criterios.[/dim]")
             return
 
         table = _SignalDbTableBuilder.build(records)

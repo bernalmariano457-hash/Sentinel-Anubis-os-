@@ -46,14 +46,10 @@ class PhishingModule:
 
     def _instalar_zphisher(self) -> bool:
         destino = os.path.join(os.getcwd(), "tools", "zphisher")
-        self._print(
-            "[yellow][!] zphisher no encontrado. Clonando desde GitHub...[/yellow]"
-        )
+        self._print("[yellow][!] zphisher no encontrado. Clonando desde GitHub...[/yellow]")
         try:
             os.makedirs(os.path.join(os.getcwd(), "tools"), exist_ok=True)
-            subprocess.run(
-                ["git", "clone", self.ZPHISHER_REPO, destino], check=True, timeout=60
-            )
+            subprocess.run(["git", "clone", self.ZPHISHER_REPO, destino], check=True, timeout=60)
             if sys.platform != "win32":
                 subprocess.run(["chmod", "+x", self.script_path], check=True)
             self._print("[green][+] zphisher instalado correctamente.[/green]")

@@ -453,9 +453,7 @@ def _build_render_state(
             col = int(np.clip(rel * W, 0, W - 1))
             det_cols[col] = s
 
-    thresh_row = int(
-        (cfg.threshold_dbm - cfg.floor_dbm) / max(cfg.ref_dbm - cfg.floor_dbm, 1) * H
-    )
+    thresh_row = int((cfg.threshold_dbm - cfg.floor_dbm) / max(cfg.ref_dbm - cfg.floor_dbm, 1) * H)
 
     return _SpectrumRenderState(
         powers=powers,
@@ -487,9 +485,7 @@ def _render_spectrum_matrix(
 
         filled = norm_row >= row_f + 1
         partial = (~filled) & (norm_row > row_f)
-        sub_idxs = np.where(
-            partial, np.clip((norm_row - row_f) * 8, 1, 8).astype(np.int8), 0
-        )
+        sub_idxs = np.where(partial, np.clip((norm_row - row_f) * 8, 1, 8).astype(np.int8), 0)
 
         color_ratios = (row_f + 0.5) / H
         col_color = _color(color_ratios)
@@ -587,9 +583,7 @@ class _Renderer:
         _render_spectrum_matrix(state, cfg, H, W, body)
 
         body.append("       └" + "─" * W + "\n", style="dim green")
-        body.append(
-            "        " + _freq_axis(cfg.freq_start_mhz(), cfg.freq_end_mhz(), W)
-        )
+        body.append("        " + _freq_axis(cfg.freq_start_mhz(), cfg.freq_end_mhz(), W))
         body.append("\n")
 
         if cfg.waterfall_on:
@@ -639,11 +633,7 @@ class _Renderer:
             body.append("\n")
 
         pk = "[green]ON[/green]" if cfg.peak_hold else "[dim]OFF[/dim]"
-        avg = (
-            f"[green]{cfg.avg_frames}f[/green]"
-            if cfg.avg_frames > 1
-            else "[dim]OFF[/dim]"
-        )
+        avg = f"[green]{cfg.avg_frames}f[/green]" if cfg.avg_frames > 1 else "[dim]OFF[/dim]"
         wf = "[green]ON[/green]" if cfg.waterfall_on else "[dim]OFF[/dim]"
         lbl = "[green]ON[/green]" if cfg.show_labels else "[dim]OFF[/dim]"
         status = Text.from_markup(
@@ -909,9 +899,7 @@ class SpectrumAnalyzer:
 
         if hasattr(self, "_sdr"):
             freq_hz = int(self._cfg.center_mhz * 1e6)
-            self._sdr.swap_backend(
-                tcp_backend(host, port, freq_hz, self._cfg.sample_rate, gain)
-            )
+            self._sdr.swap_backend(tcp_backend(host, port, freq_hz, self._cfg.sample_rate, gain))
             self._log.info(f"SA → rtl_tcp://{host}:{port}", "SA")
 
     def use_file(self, path: str, loop: bool = True) -> None:

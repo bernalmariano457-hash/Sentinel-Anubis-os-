@@ -165,9 +165,7 @@ class ColaTareas:
             self._log(f"[red][!] Job #{job_id} no encontrado.[/red]")
             return None
         if tarea.estado == EstadoTarea.COMPLETADA:
-            self._log(
-                f"[green][✔] Job #{job_id} ({tarea.nombre}):[/green]\n    {tarea.resultado}"
-            )
+            self._log(f"[green][✔] Job #{job_id} ({tarea.nombre}):[/green]\n    {tarea.resultado}")
             return tarea.resultado
         if tarea.estado == EstadoTarea.ERROR:
             self._log(f"[red][✖] Job #{job_id} terminó con error: {tarea.error}[/red]")
@@ -241,9 +239,7 @@ class ColaTareas:
 
     def activas(self) -> list[Tarea]:
         with self._lock:
-            return [
-                t for t in self._tareas.values() if t.estado == EstadoTarea.CORRIENDO
-            ]
+            return [t for t in self._tareas.values() if t.estado == EstadoTarea.CORRIENDO]
 
     def _iniciar(self, tarea: Tarea) -> None:
         def _runner() -> None:
@@ -266,9 +262,7 @@ class ColaTareas:
                 tarea.estado = EstadoTarea.ERROR
                 tarea.error = exc
                 self._log_bg(f"[✖ job #{tarea.id}] {tarea.nombre} → error: {exc}")
-                log.exception(
-                    "Excepción no manejada en job #%s (%s)", tarea.id, tarea.nombre
-                )
+                log.exception("Excepción no manejada en job #%s (%s)", tarea.id, tarea.nombre)
 
             finally:
                 tarea.finalizada = datetime.now()

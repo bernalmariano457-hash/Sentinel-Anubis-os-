@@ -246,8 +246,7 @@ class LogSistema:
         line.append(entrada["mensaje"])
         if "extra" in entrada:
             kv = "  ".join(
-                f"[dim]{k}=[/dim][yellow]{v}[/yellow]"
-                for k, v in entrada["extra"].items()
+                f"[dim]{k}=[/dim][yellow]{v}[/yellow]" for k, v in entrada["extra"].items()
             )
             line.append("  ")
             line.append_text(Text.from_markup(kv))
@@ -287,9 +286,7 @@ class LogSistema:
         if nivel:
             entradas = [e for e in entradas if e.get("nivel") == nivel.upper()]
         if modulo:
-            entradas = [
-                e for e in entradas if modulo.lower() in e.get("modulo", "").lower()
-            ]
+            entradas = [e for e in entradas if modulo.lower() in e.get("modulo", "").lower()]
         entradas = entradas[-ultimas:]
 
         if not entradas:

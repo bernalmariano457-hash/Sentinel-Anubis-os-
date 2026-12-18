@@ -49,17 +49,13 @@ class StealthModule:
         _SECURITY_DIR.mkdir(parents=True, exist_ok=True)
 
     def verificar_identidad(self) -> dict[str, str | bool]:
-        self._console.print(
-            "\n[dim][stealth] Verificando máscara de identidad digital...[/dim]"
-        )
+        self._console.print("\n[dim][stealth] Verificando máscara de identidad digital...[/dim]")
 
         try:
             import requests
 
             campos = "status,country,city,isp,query,as,proxy,hosting,mobile"
-            data = requests.get(
-                f"http://ip-api.com/json/?fields={campos}", timeout=5
-            ).json()
+            data = requests.get(f"http://ip-api.com/json/?fields={campos}", timeout=5).json()
         except Exception as exc:
             self._console.print(f"[red][!] Stealth: sin acceso a la red — {exc}[/red]")
             self._log.warning("verificar_identidad: sin conexión.", "StealthModule")
@@ -78,9 +74,7 @@ class StealthModule:
         es_movil = data.get("mobile", False)
 
         protegido = (
-            es_proxy
-            or es_host
-            or any(k in proveedor.upper() for k in _ISP_KEYWORDS_SEGUROS)
+            es_proxy or es_host or any(k in proveedor.upper() for k in _ISP_KEYWORDS_SEGUROS)
         )
 
         color = "green" if protegido else "red"
@@ -90,9 +84,7 @@ class StealthModule:
             else "[bold red]EXPUESTO[/bold red] — Red real visible."
         )
 
-        tabla = Table(
-            box=box.SIMPLE, show_header=False, show_edge=False, padding=(0, 1)
-        )
+        tabla = Table(box=box.SIMPLE, show_header=False, show_edge=False, padding=(0, 1))
         tabla.add_column(style="dim", width=16)
         tabla.add_column()
         tabla.add_row("IP pública", f"[bold white]{ip}[/bold white]")
@@ -113,16 +105,10 @@ class StealthModule:
         )
 
         if protegido:
-            self._log.info(
-                f"Identidad: {ip} ({proveedor}) — PROTEGIDO", "StealthModule"
-            )
+            self._log.info(f"Identidad: {ip} ({proveedor}) — PROTEGIDO", "StealthModule")
         else:
-            self._log.warning(
-                f"Identidad: {ip} ({proveedor}) — EXPUESTO", "StealthModule"
-            )
-            self._console.print(
-                "[yellow][!] Conecta una VPN antes de operar.[/yellow]\n"
-            )
+            self._log.warning(f"Identidad: {ip} ({proveedor}) — EXPUESTO", "StealthModule")
+            self._console.print("[yellow][!] Conecta una VPN antes de operar.[/yellow]\n")
 
         return {
             "ip": ip,
@@ -135,9 +121,7 @@ class StealthModule:
     def cifrar_archivos(self) -> tuple[int, int]:
         sec = getattr(self.sentinel, "security", None)
         if sec is None:
-            self._console.print(
-                "[red][!] SecurityModule no disponible para cifrar.[/red]"
-            )
+            self._console.print("[red][!] SecurityModule no disponible para cifrar.[/red]")
             return 0, 0
 
         ok = err = 0
@@ -149,9 +133,7 @@ class StealthModule:
                 self._console.print(f"  [green][+][/green] [dim]{ruta}[/dim] cifrado.")
                 ok += 1
             else:
-                self._console.print(
-                    f"  [red][-][/red] [dim]{ruta}[/dim] — error al cifrar."
-                )
+                self._console.print(f"  [red][-][/red] [dim]{ruta}[/dim] — error al cifrar.")
                 err += 1
         return ok, err
 

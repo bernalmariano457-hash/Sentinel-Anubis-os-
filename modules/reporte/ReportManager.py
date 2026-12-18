@@ -14,11 +14,7 @@ class ReportManager:
 
         self.console = Console()
 
-        base = (
-            Path(config.workspace)
-            if config and hasattr(config, "workspace")
-            else Path(".")
-        )
+        base = Path(config.workspace) if config and hasattr(config, "workspace") else Path(".")
         self.archivo_reportes = base / "reportes.txt"
         self.archivo_log = base / "sentinel_activity.log"
 
@@ -50,9 +46,7 @@ class ReportManager:
                 else:
                     self.console.print("[dim][!] El log está vacío.[/dim]")
             else:
-                self.console.print(
-                    "[yellow][-] No se encontró el archivo de logs.[/yellow]"
-                )
+                self.console.print("[yellow][-] No se encontró el archivo de logs.[/yellow]")
         except OSError as e:
             self.console.print(f"[red][!] Error al leer logs: {e}[/red]")
         self.console.rule()
@@ -69,9 +63,7 @@ class ReportManager:
             else:
                 fh.write(str(datos))
             fh.write(f"\n{'=' * 50}\n")
-        self.console.print(
-            f"[green][+] Hallazgos guardados en {self.archivo_reportes}[/green]"
-        )
+        self.console.print(f"[green][+] Hallazgos guardados en {self.archivo_reportes}[/green]")
 
     # Internos
 
@@ -87,9 +79,7 @@ class ReportManager:
         except Exception:
             password = ""
 
-        self.console.print(
-            f"[cyan][*] Comprimiendo reportes en {nombre_zip.name}...[/cyan]"
-        )
+        self.console.print(f"[cyan][*] Comprimiendo reportes en {nombre_zip.name}...[/cyan]")
 
         try:
             if password:
@@ -119,16 +109,10 @@ class ReportManager:
             self.archivo_reportes.write_text(
                 f"--- NUEVO CICLO: {timestamp} ---\n", encoding="utf-8"
             )
-            self.archivo_log.write_text(
-                f"--- LOG REINICIADO: {timestamp} ---\n", encoding="utf-8"
-            )
+            self.archivo_log.write_text(f"--- LOG REINICIADO: {timestamp} ---\n", encoding="utf-8")
 
-            self.console.print(
-                "[green][+] Backup completado y archivos reiniciados.[/green]"
-            )
-            self.registrar_evento(
-                "SISTEMA", f"Auto-limpieza ejecutada. Backup: {nombre_zip.name}"
-            )
+            self.console.print("[green][+] Backup completado y archivos reiniciados.[/green]")
+            self.registrar_evento("SISTEMA", f"Auto-limpieza ejecutada. Backup: {nombre_zip.name}")
 
         except subprocess.CalledProcessError as e:
             self.console.print(f"[red][-] Error en auto-limpieza (zip): {e}[/red]")
@@ -137,6 +121,4 @@ class ReportManager:
                 "[red][-] 'zip' no encontrado en PATH. Instala con: sudo apt install zip[/red]"
             )
         except OSError as e:
-            self.console.print(
-                f"[red][-] Error al escribir archivos rotados: {e}[/red]"
-            )
+            self.console.print(f"[red][-] Error al escribir archivos rotados: {e}[/red]")

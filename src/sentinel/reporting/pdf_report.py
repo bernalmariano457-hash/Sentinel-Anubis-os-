@@ -9,9 +9,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 
-def generate_pdf_report(
-    json_report_path: Path | str, output_pdf_path: Path | str
-) -> Path:
+def generate_pdf_report(json_report_path: Path | str, output_pdf_path: Path | str) -> Path:
 
     json_path = Path(json_report_path)
     pdf_path = Path(output_pdf_path)
@@ -38,9 +36,7 @@ def generate_pdf_report(
 
     elements.append(Paragraph("APEX SENTINEL - FORENSIC REPORT", title_style))
     elements.append(Paragraph(f"Report ID: {meta['report_id']}", styles["Normal"]))
-    elements.append(
-        Paragraph(f"Generated At: {meta['generated_at']}", styles["Normal"])
-    )
+    elements.append(Paragraph(f"Generated At: {meta['generated_at']}", styles["Normal"]))
     elements.append(Paragraph(f"Operator ID: {meta['operator_id']}", styles["Normal"]))
     elements.append(Spacer(1, 20))
 
@@ -54,9 +50,7 @@ def generate_pdf_report(
             styles["Normal"],
         )
     )
-    elements.append(
-        Paragraph(f"Total Entries: {meta['total_entries']}", styles["Normal"])
-    )
+    elements.append(Paragraph(f"Total Entries: {meta['total_entries']}", styles["Normal"]))
     elements.append(Paragraph(f"Head Hash: {integrity['head_hash']}", styles["Normal"]))
     elements.append(Spacer(1, 20))
 

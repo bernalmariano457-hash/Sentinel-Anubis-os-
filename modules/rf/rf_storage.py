@@ -270,9 +270,7 @@ class SignalDB:
             return 0
         batch_timestamp = _utc_now_iso()
         session_id = self.current_session_id
-        rows = [
-            _signal_to_row(signal, session_id, batch_timestamp) for signal in signals
-        ]
+        rows = [_signal_to_row(signal, session_id, batch_timestamp) for signal in signals]
         with self._write_lock, self._write_conn() as conn:
             conn.executemany(_INSERT_SIGNAL_SQL, rows)
         return len(rows)
@@ -378,11 +376,7 @@ class SignalDB:
                 # table sale de una tupla constante
                 f"SELECT COUNT(*) FROM {table}"  # nosec B608
             ).fetchone()[0]
-        db_size_mb = (
-            round(self._db_path.stat().st_size / 1e6, 2)
-            if self._db_path.exists()
-            else 0.0
-        )
+        db_size_mb = round(self._db_path.stat().st_size / 1e6, 2) if self._db_path.exists() else 0.0
         return {
             "sessions": counts["sessions"],
             "signals": counts["signals"],
@@ -539,9 +533,7 @@ class SigMFRecording:
                 self._file.close()
                 self._file = None
         self._write_meta()
-        size_mb = (
-            self._data_path.stat().st_size / 1e6 if self._data_path.exists() else 0.0
-        )
+        size_mb = self._data_path.stat().st_size / 1e6 if self._data_path.exists() else 0.0
         log.info(
             "SigMF recording closed — %d samples  %.1f MB -> %s",
             self._samples,

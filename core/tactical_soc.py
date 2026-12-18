@@ -51,9 +51,7 @@ class IngestaSuricata:
                 elif self._inode is not None and (
                     st.st_ino != self._inode or st.st_size < self._offset
                 ):
-                    logger.info(
-                        "Rotación detectada en %s; leyendo desde el inicio.", self._ruta
-                    )
+                    logger.info("Rotación detectada en %s; leyendo desde el inicio.", self._ruta)
                     self._offset = 0
                 self._inode = st.st_ino
 
@@ -82,9 +80,7 @@ class IngestaSuricata:
                 if self._offset is None:
                     self._offset = 0  # si aparece después, leerlo completo
                 if not self._avisado_faltante:
-                    logger.warning(
-                        "No existe %s: esperando a que Suricata lo cree.", self._ruta
-                    )
+                    logger.warning("No existe %s: esperando a que Suricata lo cree.", self._ruta)
                     self._avisado_faltante = True
             except OSError as exc:
                 logger.warning("Error leyendo %s: %s", self._ruta, exc)
@@ -92,9 +88,7 @@ class IngestaSuricata:
 
 
 class FeedSimulado:
-    def __init__(
-        self, eventos_simulados: list[dict[str, Any]], intervalo: float = 3.0
-    ) -> None:
+    def __init__(self, eventos_simulados: list[dict[str, Any]], intervalo: float = 3.0) -> None:
         self._eventos = eventos_simulados
         self._intervalo = intervalo
 
@@ -128,9 +122,7 @@ class TacticalSOC:
         self._on_alerta = on_alerta
         self._ultimo_bloqueo: dict[str, float] = {}
         # Se comparan en forma canónica (IPv6 largo, ::ffff:a.b.c.d, etc.).
-        self._protegidas = frozenset(
-            n for n in map(normalizar_ip, regla.ips_protegidas) if n
-        )
+        self._protegidas = frozenset(n for n in map(normalizar_ip, regla.ips_protegidas) if n)
         self.estadisticas: dict[str, int] = {
             "alertas": 0,
             "bajo_umbral": 0,
@@ -197,9 +189,7 @@ class TacticalSOC:
         if len(self._ultimo_bloqueo) <= self._MAX_HISTORIAL:
             return
         limite = ahora - max(self._regla.cooldown_seg * 10, 3600.0)
-        self._ultimo_bloqueo = {
-            ip: t for ip, t in self._ultimo_bloqueo.items() if t >= limite
-        }
+        self._ultimo_bloqueo = {ip: t for ip, t in self._ultimo_bloqueo.items() if t >= limite}
 
     @staticmethod
     def _ip_valida(valor: str) -> bool:
@@ -219,9 +209,7 @@ class ResponsePlaybook:
         self._operator_id = operator_id
         self._firewall = firewall
 
-    async def responder(
-        self, evento: dict[str, Any], ip_origen: str, dry_run: bool
-    ) -> None:
+    async def responder(self, evento: dict[str, Any], ip_origen: str, dry_run: bool) -> None:
         firma = evento.get("alert", {}).get("signature", "?")
         logger.critical("ALERTA CRÍTICA de %s — %s", ip_origen, firma)
 
@@ -233,9 +221,7 @@ class ResponsePlaybook:
             # Anti-flapping en el kernel: set de nftables con caducidad,
             # bloqueo idempotente y duración creciente en reincidentes.
             try:
-                res = await self._loop.run_in_executor(
-                    None, self._firewall.bloquear, ip_origen
-                )
+                res = await self._loop.run_in_executor(None, self._firewall.bloquear, ip_origen)
                 bloqueo = res.como_dict()
                 bloqueada = True
                 if res.accion == "ya_bloqueada":
@@ -246,9 +232,7 @@ class ResponsePlaybook:
             except FirewallError as e:
                 logger.error("No se pudo bloquear %s: %s", ip_origen, e)
         else:
-            bloqueada = await self._loop.run_in_executor(
-                None, self._bloquear_iptables, ip_origen
-            )
+            bloqueada = await self._loop.run_in_executor(None, self._bloquear_iptables, ip_origen)
 
         snapshot = await self._loop.run_in_executor(None, self._tomar_snapshot)
         paquete = {
@@ -276,9 +260,7 @@ class ResponsePlaybook:
         try:
             await self._loop.run_in_executor(None, _guardar_y_firmar)
         except Exception:
-            logger.exception(
-                "Fallo al sellar la evidencia de la alerta de %s", ip_origen
-            )
+            logger.exception("Fallo al sellar la evidencia de la alerta de %s", ip_origen)
 
     @staticmethod
     def _bloquear_iptables(ip_origen: str) -> bool:
@@ -309,9 +291,7 @@ class ResponsePlaybook:
     @staticmethod
     def _tomar_snapshot() -> dict[str, Any]:
         snapshot: dict[str, Any] = {"timestamp": time.time()}
-        comandos = {
-            "procesos": ["tasklist"] if subprocess.os.name == "nt" else ["ps", "aux"]
-        }
+        comandos = {"procesos": ["tasklist"] if subprocess.os.name == "nt" else ["ps", "aux"]}
         for clave, comando in comandos.items():
             try:
                 resultado = subprocess.run(

@@ -141,9 +141,7 @@ class TestDomainSeparation:
             verify_package_manifest(alice.identity, artifact_manifest, sig)
         _ = package_manifest
 
-    def test_custody_domain_isolated(
-        self, alice: KeyManager, custody_entry: dict
-    ) -> None:
+    def test_custody_domain_isolated(self, alice: KeyManager, custody_entry: dict) -> None:
         sig = sign_custody_entry(alice, custody_entry)
         with pytest.raises(InvalidSignatureError):
             verify_bytes(
@@ -181,9 +179,7 @@ class TestSignFile:
         with pytest.raises(FileNotFoundError):
             sign_file(alice, tmp_path / "nope.bin")
 
-    def test_signature_is_over_hash_not_content(
-        self, alice: KeyManager, tmp_path: Path
-    ) -> None:
+    def test_signature_is_over_hash_not_content(self, alice: KeyManager, tmp_path: Path) -> None:
         p = tmp_path / "x.bin"
         p.write_bytes(b"abc")
         bundle = sign_file(alice, p)
@@ -238,9 +234,7 @@ class TestArtifactManifest:
         sig = sign_artifact_manifest(alice, artifact_manifest)
         verify_artifact_manifest(alice.identity, artifact_manifest, sig)
 
-    def test_ignores_embedded_signature(
-        self, alice: KeyManager, artifact_manifest: dict
-    ) -> None:
+    def test_ignores_embedded_signature(self, alice: KeyManager, artifact_manifest: dict) -> None:
         sig = sign_artifact_manifest(alice, artifact_manifest)
         artifact_manifest["signature"] = sig.to_dict()
         verify_artifact_manifest(alice.identity, artifact_manifest, sig)
@@ -253,17 +247,13 @@ class TestArtifactManifest:
         embedded = SignatureBundle.from_dict(artifact_manifest["signature"])
         verify_artifact_manifest(alice.identity, artifact_manifest, embedded)
 
-    def test_detects_file_hash_change(
-        self, alice: KeyManager, artifact_manifest: dict
-    ) -> None:
+    def test_detects_file_hash_change(self, alice: KeyManager, artifact_manifest: dict) -> None:
         sig = sign_artifact_manifest(alice, artifact_manifest)
         artifact_manifest["file"]["sha256"] = "b" * 64
         with pytest.raises(InvalidSignatureError):
             verify_artifact_manifest(alice.identity, artifact_manifest, sig)
 
-    def test_detects_nested_field_change(
-        self, alice: KeyManager, artifact_manifest: dict
-    ) -> None:
+    def test_detects_nested_field_change(self, alice: KeyManager, artifact_manifest: dict) -> None:
         sig = sign_artifact_manifest(alice, artifact_manifest)
         artifact_manifest["file"]["size_bytes"] = 999999
         with pytest.raises(InvalidSignatureError):
@@ -290,13 +280,9 @@ class TestPackageManifest:
         sig = sign_package_manifest(alice, package_manifest)
         verify_package_manifest(alice.identity, package_manifest, sig)
 
-    def test_detects_artifact_list_change(
-        self, alice: KeyManager, package_manifest: dict
-    ) -> None:
+    def test_detects_artifact_list_change(self, alice: KeyManager, package_manifest: dict) -> None:
         sig = sign_package_manifest(alice, package_manifest)
-        package_manifest["artifacts"].append(
-            {"artifact_id": "x", "file_sha256": "a" * 64}
-        )
+        package_manifest["artifacts"].append({"artifact_id": "x", "file_sha256": "a" * 64})
         with pytest.raises(InvalidSignatureError):
             verify_package_manifest(alice.identity, package_manifest, sig)
 
@@ -325,31 +311,23 @@ class TestCustodyEntry:
         sig = sign_custody_entry(alice, custody_entry)
         verify_custody_entry(alice.identity, custody_entry, sig)
 
-    def test_ignores_entry_hash_and_signature(
-        self, alice: KeyManager, custody_entry: dict
-    ) -> None:
+    def test_ignores_entry_hash_and_signature(self, alice: KeyManager, custody_entry: dict) -> None:
         sig = sign_custody_entry(alice, custody_entry)
         custody_entry["entry_hash"] = "d" * 64
         verify_custody_entry(alice.identity, custody_entry, sig)
 
-    def test_ignores_embedded_signature(
-        self, alice: KeyManager, custody_entry: dict
-    ) -> None:
+    def test_ignores_embedded_signature(self, alice: KeyManager, custody_entry: dict) -> None:
         sig = sign_custody_entry(alice, custody_entry)
         custody_entry["signature"] = sig.to_dict()
         verify_custody_entry(alice.identity, custody_entry, sig)
 
-    def test_detects_action_change(
-        self, alice: KeyManager, custody_entry: dict
-    ) -> None:
+    def test_detects_action_change(self, alice: KeyManager, custody_entry: dict) -> None:
         sig = sign_custody_entry(alice, custody_entry)
         custody_entry["action"] = "tampered"
         with pytest.raises(InvalidSignatureError):
             verify_custody_entry(alice.identity, custody_entry, sig)
 
-    def test_detects_prev_hash_change(
-        self, alice: KeyManager, custody_entry: dict
-    ) -> None:
+    def test_detects_prev_hash_change(self, alice: KeyManager, custody_entry: dict) -> None:
         sig = sign_custody_entry(alice, custody_entry)
         custody_entry["prev_hash"] = "e" * 64
         with pytest.raises(InvalidSignatureError):
@@ -404,9 +382,7 @@ class TestSidecar:
         assert sig_path.exists()
         verify_file_with_sidecar(alice.identity, p)
 
-    def test_sign_file_with_explicit_sidecar_path(
-        self, alice: KeyManager, tmp_path: Path
-    ) -> None:
+    def test_sign_file_with_explicit_sidecar_path(self, alice: KeyManager, tmp_path: Path) -> None:
         p = tmp_path / "artifact.bin"
         p.write_bytes(b"content")
         explicit = tmp_path / "custom.sig"
@@ -424,9 +400,7 @@ class TestSidecar:
         with pytest.raises(InvalidSignatureError):
             verify_file_with_sidecar(alice.identity, p)
 
-    def test_verify_file_with_sidecar_missing_sig(
-        self, alice: KeyManager, tmp_path: Path
-    ) -> None:
+    def test_verify_file_with_sidecar_missing_sig(self, alice: KeyManager, tmp_path: Path) -> None:
         p = tmp_path / "artifact.bin"
         p.write_bytes(b"content")
         with pytest.raises(SignatureFileError):
@@ -441,9 +415,7 @@ class TestEndToEnd:
         artifact_manifest["signature"] = sig.to_dict()
 
         manifest_path = tmp_path / "manifest.json"
-        manifest_path.write_text(
-            json.dumps(artifact_manifest, indent=2), encoding="utf-8"
-        )
+        manifest_path.write_text(json.dumps(artifact_manifest, indent=2), encoding="utf-8")
         pub_path = tmp_path / "operator.pub"
         alice.save_public(pub_path)
 

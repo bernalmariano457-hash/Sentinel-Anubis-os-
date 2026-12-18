@@ -68,9 +68,7 @@ def descubrir_ips_criticas(
     """
 
     def _por_defecto(args: list[str]) -> str:
-        return subprocess.run(
-            args, capture_output=True, text=True, timeout=5, check=False
-        ).stdout
+        return subprocess.run(args, capture_output=True, text=True, timeout=5, check=False).stdout
 
     run = ejecutar or _por_defecto
     halladas: set[str] = set()
@@ -88,9 +86,7 @@ def descubrir_ips_criticas(
         pass
     for familia in (["-4"], ["-6"]):
         try:
-            for ruta in json.loads(
-                run(["ip", "-j", *familia, "route", "show", "default"]) or "[]"
-            ):
+            for ruta in json.loads(run(["ip", "-j", *familia, "route", "show", "default"]) or "[]"):
                 _anadir(ruta.get("gateway"))
         except (
             OSError,
@@ -101,9 +97,7 @@ def descubrir_ips_criticas(
         ):
             pass
     try:
-        for linea in resolv_conf.read_text(
-            encoding="utf-8", errors="ignore"
-        ).splitlines():
+        for linea in resolv_conf.read_text(encoding="utf-8", errors="ignore").splitlines():
             partes = linea.split()
             if len(partes) >= 2 and partes[0] == "nameserver":
                 _anadir(partes[1])
@@ -147,9 +141,7 @@ class ResultadoBloqueo:
 Runner = Callable[[list[str], str | None], "subprocess.CompletedProcess[str]"]
 
 
-def _runner_por_defecto(
-    args: list[str], entrada: str | None
-) -> subprocess.CompletedProcess[str]:
+def _runner_por_defecto(args: list[str], entrada: str | None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         args,
         input=entrada,
@@ -203,9 +195,7 @@ class KernelFirewall:
         try:
             res = self.runner(cmd, entrada)
         except FileNotFoundError as exc:
-            raise FirewallError(
-                "nft no está instalado (sudo apt install nftables)"
-            ) from exc
+            raise FirewallError("nft no está instalado (sudo apt install nftables)") from exc
         except subprocess.TimeoutExpired as exc:
             raise FirewallError("nft no respondió a tiempo") from exc
         if res.returncode != 0:
@@ -262,9 +252,7 @@ class KernelFirewall:
 
         # `nft -f -` aplica todo como una sola transacción atómica.
         self._nft("-f", "-", entrada="\n".join(lineas) + "\n")
-        logger.info(
-            "Tabla nftables %s lista (%d IP protegidas).", TABLA, len(v4) + len(v6)
-        )
+        logger.info("Tabla nftables %s lista (%d IP protegidas).", TABLA, len(v4) + len(v6))
 
     # ── consulta ─────────────────────────────────────────────────────────
     def tabla_existe(self) -> bool:
@@ -297,11 +285,7 @@ class KernelFirewall:
                 continue
             for item in datos.get("nftables", []):
                 for elem in item.get("set", {}).get("elem", []):
-                    e = (
-                        elem.get("elem", elem)
-                        if isinstance(elem, dict)
-                        else {"val": elem}
-                    )
+                    e = elem.get("elem", elem) if isinstance(elem, dict) else {"val": elem}
                     salida.append(
                         {
                             "ip": e.get("val"),

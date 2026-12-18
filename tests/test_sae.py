@@ -55,9 +55,7 @@ class TestPack:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        returned = pack(
-            out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps
-        )
+        returned = pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
         with zipfile.ZipFile(out) as zf:
             stored = json.loads(zf.read(MANIFEST_MEMBER).decode("utf-8"))
         assert stored == returned
@@ -141,9 +139,7 @@ class TestPack:
         bad = tmp_path / "custody.log"
         bad.write_text("not a json line\n", encoding="utf-8")
         with pytest.raises(SAEPackError, match="corrupt custody"):
-            pack(
-                tmp_path / "x.sae", alice, "op-1", [artifact_dir], bad, timestamp=ts_gps
-            )
+            pack(tmp_path / "x.sae", alice, "op-1", [artifact_dir], bad, timestamp=ts_gps)
 
     def test_includes_optional_timeline_and_report(
         self,
@@ -486,9 +482,7 @@ class TestEndToEnd:
         ts_gps: Timestamp,
     ) -> None:
         out = tmp_path / "pkg.sae"
-        manifest = pack(
-            out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps
-        )
+        manifest = pack(out, alice, "op-1", [artifact_dir], custody_log_path, timestamp=ts_gps)
 
         report = verify(out, operators={"op-alice": alice.identity})
         report.raise_if_invalid()
@@ -497,9 +491,7 @@ class TestEndToEnd:
         dest = tmp_path / "extracted"
         unpack(out, dest)
         extracted_log = CustodyLog(dest / CUSTODY_MEMBER)
-        extracted_report = extracted_log.verify_chain(
-            operators={"op-alice": alice.identity}
-        )
+        extracted_report = extracted_log.verify_chain(operators={"op-alice": alice.identity})
         extracted_report.raise_if_invalid()
 
 

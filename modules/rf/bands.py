@@ -34,9 +34,7 @@ BANDAS_RF: Final[tuple[BandRecord, ...]] = (
     ),
     BandRecord(118.0, 137.0, "ATC VHF", "AVIATION", "Control trafico aereo — AM", True),
     BandRecord(960.0, 1215.0, "TACAN/DME", "AVIATION", "Navegacion TACAN/DME", False),
-    BandRecord(
-        1090.0, 1090.1, "ADS-B", "AVIATION", "Transponders aeronaves 1090ES", True
-    ),
+    BandRecord(1090.0, 1090.1, "ADS-B", "AVIATION", "Transponders aeronaves 1090ES", True),
     BandRecord(
         978.0,
         978.1,
@@ -53,9 +51,7 @@ BANDAS_RF: Final[tuple[BandRecord, ...]] = (
         "Satelites meteorologicos NOAA/METEOR",
         False,
     ),
-    BandRecord(
-        400.0, 406.0, "Radiosondas", "SATELLITE", "Sondeos meteorologicos", False
-    ),
+    BandRecord(400.0, 406.0, "Radiosondas", "SATELLITE", "Sondeos meteorologicos", False),
     BandRecord(
         406.0,
         406.1,
@@ -74,9 +70,7 @@ BANDAS_RF: Final[tuple[BandRecord, ...]] = (
     ),
     BandRecord(144.0, 148.0, "VHF Amateur", "AMATEUR", "Radio amateur 2m", False),
     BandRecord(430.0, 440.0, "UHF Amateur", "AMATEUR", "Radio amateur 70cm", False),
-    BandRecord(
-        1240.0, 1300.0, "SHF Amateur 23cm", "AMATEUR", "Radio amateur 23cm", False
-    ),
+    BandRecord(1240.0, 1300.0, "SHF Amateur 23cm", "AMATEUR", "Radio amateur 23cm", False),
     BandRecord(148.0, 174.0, "VHF PMR", "PMR", "Radio movil profesional VHF", False),
     BandRecord(446.0, 446.2, "PMR446", "PMR", "Walkie-talkies civiles Europa", False),
     BandRecord(450.0, 470.0, "UHF PMR", "PMR", "Radio movil profesional UHF", False),
@@ -89,9 +83,7 @@ BANDAS_RF: Final[tuple[BandRecord, ...]] = (
         True,
     ),
     BandRecord(806.0, 869.0, "TETRA/LMR 800", "PMR", "Radio digital TETRA / P25", True),
-    BandRecord(
-        138.0, 144.0, "Militar VHF", "MILITARY", "Comunicaciones militares VHF", True
-    ),
+    BandRecord(138.0, 144.0, "Militar VHF", "MILITARY", "Comunicaciones militares VHF", True),
     BandRecord(
         225.0,
         400.0,
@@ -100,21 +92,13 @@ BANDAS_RF: Final[tuple[BandRecord, ...]] = (
         "SATCOM/datos militares HAVE QUICK / SINCGARS",
         True,
     ),
-    BandRecord(
-        1350.0, 1390.0, "Radar L-Band", "MILITARY", "Radar de vigilancia L-Band", True
-    ),
-    BandRecord(
-        315.0, 315.1, "ISM 315 MHz", "ISM", "Mandos distancia EEUU 315 MHz", False
-    ),
-    BandRecord(
-        433.0, 435.0, "ISM 433 MHz", "ISM", "IoT, sensores, mandos EU 433 MHz", False
-    ),
+    BandRecord(1350.0, 1390.0, "Radar L-Band", "MILITARY", "Radar de vigilancia L-Band", True),
+    BandRecord(315.0, 315.1, "ISM 315 MHz", "ISM", "Mandos distancia EEUU 315 MHz", False),
+    BandRecord(433.0, 435.0, "ISM 433 MHz", "ISM", "IoT, sensores, mandos EU 433 MHz", False),
     BandRecord(862.0, 870.0, "ISM 868 MHz", "ISM", "LoRa, Zigbee, alarmas EU", False),
     BandRecord(902.0, 928.0, "ISM 915 MHz", "ISM", "LoRa US, RFID, Z-Wave", False),
     BandRecord(699.0, 716.0, "LTE 700 UL", "CELLULAR", "Uplink LTE banda 12/17", False),
-    BandRecord(
-        729.0, 746.0, "LTE 700 DL", "CELLULAR", "Downlink LTE banda 12/17", False
-    ),
+    BandRecord(729.0, 746.0, "LTE 700 DL", "CELLULAR", "Downlink LTE banda 12/17", False),
     BandRecord(824.0, 849.0, "GSM 850 UL", "CELLULAR", "Uplink GSM/CDMA 850", False),
     BandRecord(869.0, 894.0, "GSM 850 DL", "CELLULAR", "Downlink GSM/CDMA 850", False),
     BandRecord(890.0, 915.0, "GSM 900 UL", "CELLULAR", "Uplink GSM 900", False),
@@ -124,15 +108,11 @@ BANDAS_RF: Final[tuple[BandRecord, ...]] = (
     BandRecord(1920.0, 1980.0, "UMTS/LTE UL", "CELLULAR", "Uplink 3G/4G IMT", False),
     BandRecord(2110.0, 2170.0, "UMTS/LTE DL", "CELLULAR", "Downlink 3G/4G IMT", False),
     BandRecord(2500.0, 2690.0, "LTE 2600", "CELLULAR", "LTE banda 7/41 2.6 GHz", False),
-    BandRecord(
-        3400.0, 3800.0, "5G NR n77/n78", "CELLULAR", "5G NR banda media C-band", False
-    ),
+    BandRecord(3400.0, 3800.0, "5G NR n77/n78", "CELLULAR", "5G NR banda media C-band", False),
     BandRecord(1176.4, 1176.5, "GPS L5", "GNSS", "GPS señal L5 / Galileo E5a", False),
     BandRecord(1227.6, 1227.7, "GPS L2", "GNSS", "GPS señal L2 (semimilitar)", True),
     BandRecord(1559.0, 1610.0, "GNSS L1", "GNSS", "GPS/GLONASS/Galileo L1", False),
-    BandRecord(
-        1575.42, 1575.43, "GPS L1 C/A", "GNSS", "GPS civil señal principal", False
-    ),
+    BandRecord(1575.42, 1575.43, "GPS L1 C/A", "GNSS", "GPS civil señal principal", False),
     BandRecord(1602.0, 1616.0, "GLONASS L1", "GNSS", "GLONASS señal L1 FDMA", False),
     BandRecord(
         2400.0,
@@ -142,12 +122,8 @@ BANDAS_RF: Final[tuple[BandRecord, ...]] = (
         "Wi-Fi b/g/n + Bluetooth + Zigbee",
         False,
     ),
-    BandRecord(
-        5150.0, 5850.0, "Wi-Fi 5 GHz", "WIRELESS", "Wi-Fi a/n/ac/ax 5 GHz", False
-    ),
-    BandRecord(
-        5925.0, 7125.0, "Wi-Fi 6 GHz", "WIRELESS", "Wi-Fi 6E banda 6 GHz", False
-    ),
+    BandRecord(5150.0, 5850.0, "Wi-Fi 5 GHz", "WIRELESS", "Wi-Fi a/n/ac/ax 5 GHz", False),
+    BandRecord(5925.0, 7125.0, "Wi-Fi 6 GHz", "WIRELESS", "Wi-Fi 6E banda 6 GHz", False),
     BandRecord(929.0, 932.0, "POCSAG/FLEX", "PAGER", "Paginadores POCSAG/FLEX", False),
     BandRecord(26.9, 27.4, "CB Radio", "PMR", "Banda ciudadana 27 MHz", False),
     BandRecord(300.0, 400.0, "UHF Baja", "MISC", "Bandas UHF bajas diversas", False),
@@ -264,18 +240,14 @@ def _calcular_prefijo_max_fin(bandas: tuple[BandRecord, ...]) -> tuple[float, ..
     return tuple(maximos)
 
 
-def _agrupar_por_tipo(
-    bandas: tuple[BandRecord, ...]
-) -> dict[str, tuple[BandaTipoInfo, ...]]:
+def _agrupar_por_tipo(bandas: tuple[BandRecord, ...]) -> dict[str, tuple[BandaTipoInfo, ...]]:
     agrupado: dict[str, list[BandaTipoInfo]] = {}
     for b in bandas:
         agrupado.setdefault(b.tipo, []).append(_construir_banda_tipo_info(b))
     return {tipo: tuple(infos) for tipo, infos in agrupado.items()}
 
 
-_SORTED_BY_MIN: Final[tuple[BandRecord, ...]] = tuple(
-    sorted(BANDAS_RF, key=lambda b: b.freq_min)
-)
+_SORTED_BY_MIN: Final[tuple[BandRecord, ...]] = tuple(sorted(BANDAS_RF, key=lambda b: b.freq_min))
 _FMIN_KEYS: Final[tuple[float, ...]] = tuple(b.freq_min for b in _SORTED_BY_MIN)
 _PREFIX_MAX_END: Final[tuple[float, ...]] = _calcular_prefijo_max_fin(_SORTED_BY_MIN)
 
@@ -286,9 +258,7 @@ _TACTICAL_CACHE: Final[tuple[BandaInfoConRango, ...]] = tuple(
     )
 )
 
-_BY_TYPE_CACHE: Final[dict[str, tuple[BandaTipoInfo, ...]]] = _agrupar_por_tipo(
-    BANDAS_RF
-)
+_BY_TYPE_CACHE: Final[dict[str, tuple[BandaTipoInfo, ...]]] = _agrupar_por_tipo(BANDAS_RF)
 
 
 def identify_band(freq_mhz: float) -> BandaInfoConRango | None:
@@ -313,11 +283,7 @@ def bands_in_range(freq_min_mhz: float, freq_max_mhz: float) -> list[BandaInfo]:
     if limite == 0 or _PREFIX_MAX_END[limite - 1] < freq_min_mhz:
         return []
 
-    return [
-        _construir_banda_info(b)
-        for b in _SORTED_BY_MIN[:limite]
-        if b.freq_max >= freq_min_mhz
-    ]
+    return [_construir_banda_info(b) for b in _SORTED_BY_MIN[:limite] if b.freq_max >= freq_min_mhz]
 
 
 def tactical_bands() -> list[BandaInfoConRango]:

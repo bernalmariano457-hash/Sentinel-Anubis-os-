@@ -131,9 +131,7 @@ class NetworkSniffer:
                 snaplen=self._snapshot_length,
             )
         except OSError as exc:
-            raise SnifferError(
-                f"No fue posible crear el archivo PCAP '{path}': {exc}"
-            ) from exc
+            raise SnifferError(f"No fue posible crear el archivo PCAP '{path}': {exc}") from exc
         now = datetime.now(UTC)
         logger.info("Nuevo archivo de evidencia PCAP abierto: %s", path)
         return _ActiveCapture(
@@ -145,15 +143,11 @@ class NetworkSniffer:
 
     def _finalize_closed_capture(self, capture: _ActiveCapture) -> None:
         if capture.packet_count == 0:
-            logger.debug(
-                "Archivo PCAP '%s' descartado por no contener paquetes.", capture.path
-            )
+            logger.debug("Archivo PCAP '%s' descartado por no contener paquetes.", capture.path)
             try:
                 capture.path.unlink(missing_ok=True)
             except OSError:
-                logger.warning(
-                    "No fue posible eliminar el archivo PCAP vacío '%s'.", capture.path
-                )
+                logger.warning("No fue posible eliminar el archivo PCAP vacío '%s'.", capture.path)
             return
         logger.info(
             "Archivo de evidencia cerrado: %s (%d paquetes, %d bytes).",
@@ -200,9 +194,7 @@ class NetworkSniffer:
                 try:
                     capture.writer.close()
                 except Exception:
-                    logger.exception(
-                        "Error cerrando el escritor PCAP para '%s'.", capture.path
-                    )
+                    logger.exception("Error cerrando el escritor PCAP para '%s'.", capture.path)
                 closed_capture = capture
                 self._active_capture = self._open_new_capture()
         if closed_capture is not None:
@@ -216,9 +208,7 @@ class NetworkSniffer:
                 try:
                     capture.writer.close()
                 except Exception:
-                    logger.exception(
-                        "Error cerrando el escritor PCAP para '%s'.", capture.path
-                    )
+                    logger.exception("Error cerrando el escritor PCAP para '%s'.", capture.path)
         if capture is not None:
             self._finalize_closed_capture(capture)
 
@@ -306,9 +296,7 @@ class NetworkSniffer:
 
     def stop(self) -> None:
         if not self._running:
-            logger.debug(
-                "NetworkSniffer.stop() invocado pero el sniffer no estaba en ejecución."
-            )
+            logger.debug("NetworkSniffer.stop() invocado pero el sniffer no estaba en ejecución.")
             return
 
         logger.info("Deteniendo captura de red...")

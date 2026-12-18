@@ -31,9 +31,7 @@ class SchemaValidationError(SentinelSchemaError):
         self.schema_name = schema_name
         self.errors = errors
         lines = [f"{e.json_path}: {e.message}" for e in errors]
-        super().__init__(
-            f"entity does not match schema {schema_name!r}:\n  " + "\n  ".join(lines)
-        )
+        super().__init__(f"entity does not match schema {schema_name!r}:\n  " + "\n  ".join(lines))
 
 
 class SchemaNotFoundError(SentinelSchemaError):
@@ -48,9 +46,7 @@ class SchemaLoadError(SentinelSchemaError):
 def load_schema(name: str) -> dict[str, Any]:
 
     if name not in _SCHEMA_FILES:
-        raise SchemaNotFoundError(
-            f"unknown schema {name!r}; registered: {sorted(_SCHEMA_FILES)}"
-        )
+        raise SchemaNotFoundError(f"unknown schema {name!r}; registered: {sorted(_SCHEMA_FILES)}")
     path = _SCHEMAS_DIR / _SCHEMA_FILES[name]
     try:
         raw = path.read_text(encoding="utf-8")

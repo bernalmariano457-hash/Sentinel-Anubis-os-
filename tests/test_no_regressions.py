@@ -11,9 +11,7 @@ import tools.no_regressions as nr
 @pytest.fixture()
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-    subprocess.run(
-        ["git", "config", "user.email", "t@example.com"], cwd=tmp_path, check=True
-    )
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=tmp_path, check=True)
     subprocess.run(["git", "config", "user.name", "T"], cwd=tmp_path, check=True)
     monkeypatch.setattr(nr, "ROOT", tmp_path)
     return tmp_path
@@ -33,9 +31,7 @@ def test_repo_limpio_no_reporta_nada(repo: Path, capsys: pytest.CaptureFixture) 
     assert "sin coincidencias" in capsys.readouterr().out
 
 
-def test_archivo_prohibido_presente_falla(
-    repo: Path, capsys: pytest.CaptureFixture
-) -> None:
+def test_archivo_prohibido_presente_falla(repo: Path, capsys: pytest.CaptureFixture) -> None:
     _rastrear(repo, "core/esp32_bridge.py", "class ESP32Jammer: pass\n")
     assert nr.main() == 1
     err = capsys.readouterr().err
@@ -60,9 +56,7 @@ def test_cada_patron_de_contenido_prohibido_se_detecta(
     assert patron in err
 
 
-def test_varias_violaciones_se_reportan_todas(
-    repo: Path, capsys: pytest.CaptureFixture
-) -> None:
+def test_varias_violaciones_se_reportan_todas(repo: Path, capsys: pytest.CaptureFixture) -> None:
     _rastrear(repo, "core/esp32_bridge.py")
     _rastrear(repo, "core/bt_raro.py", 'def jam_start(self):\n    pass\n"btjam":\n')
     nr.main()
@@ -73,9 +67,7 @@ def test_varias_violaciones_se_reportan_todas(
 
 
 def test_el_propio_guardia_no_se_autodetecta(repo: Path) -> None:
-    _rastrear(
-        repo, "tools/no_regressions.py", Path(nr.__file__).read_text(encoding="utf-8")
-    )
+    _rastrear(repo, "tools/no_regressions.py", Path(nr.__file__).read_text(encoding="utf-8"))
     assert nr.main() == 0
 
 

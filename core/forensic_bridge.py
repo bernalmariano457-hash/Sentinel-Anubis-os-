@@ -27,9 +27,7 @@ def is_system_locked(workspace: Path) -> bool:
         return False
 
 
-def start_integrity_monitor(
-    workspace: Path, operator_id: str, baseline_path: Path
-) -> None:
+def start_integrity_monitor(workspace: Path, operator_id: str, baseline_path: Path) -> None:
 
     def _monitor_loop() -> None:
         try:
@@ -47,8 +45,6 @@ def start_integrity_monitor(
         except Exception as e:
             logger.error("Fallo el monitor de integridad en segundo plano: %s", e)
 
-    thread = threading.Thread(
-        target=_monitor_loop, daemon=True, name="IntegrityMonitor"
-    )
+    thread = threading.Thread(target=_monitor_loop, daemon=True, name="IntegrityMonitor")
     thread.start()
     logger.info("Monitor de integridad iniciado en segundo plano.")

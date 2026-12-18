@@ -39,9 +39,7 @@ def test_ignore_incompleto_o_con_fecha_mala_se_rechaza(linea: str) -> None:
 
 
 def test_caducidad() -> None:
-    ign = sa.parse_ignores(
-        "A | 2026-12-06 | ayer\nB | 2026-12-07 | hoy\nC | 2027-01-01 | luego"
-    )
+    ign = sa.parse_ignores("A | 2026-12-06 | ayer\nB | 2026-12-07 | hoy\nC | 2027-01-01 | luego")
     vigentes, caducadas = sa.split_ignores(ign, HOY)
     assert [i.vuln_id for i in vigentes] == ["B", "C"]
     assert [i.vuln_id for i in caducadas] == ["A"]

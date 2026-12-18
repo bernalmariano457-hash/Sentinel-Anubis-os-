@@ -73,15 +73,11 @@ def _sanitizar_prefijo(prefijo: str) -> str:
 
 
 def _mac_a_angulo(address: str) -> float:
-    digest = int(
-        hashlib.md5(address.encode(), usedforsecurity=False).hexdigest()[:8], 16
-    )
+    digest = int(hashlib.md5(address.encode(), usedforsecurity=False).hexdigest()[:8], 16)
     return (digest % 360) * math.pi / 180.0
 
 
-def _local_a_geo(
-    x_m: float, y_m: float, lat0: float, lon0: float
-) -> tuple[float, float]:
+def _local_a_geo(x_m: float, y_m: float, lat0: float, lon0: float) -> tuple[float, float]:
     lat = lat0 + y_m / _M_POR_GRADO_LAT
     lon = lon0 + x_m / (_M_POR_GRADO_LAT * math.cos(math.radians(lat0)))
     return round(lat, 8), round(lon, 8)
@@ -97,9 +93,7 @@ def _proximidad(rssi: int) -> str:
     return "LEJOS"
 
 
-def _etiquetar_si_sin_gps(
-    nombre: str, propiedades: dict, tiene_gps: bool
-) -> tuple[str, dict]:
+def _etiquetar_si_sin_gps(nombre: str, propiedades: dict, tiene_gps: bool) -> tuple[str, dict]:
     if tiene_gps:
         return nombre, propiedades
     propiedades = dict(propiedades)
@@ -180,9 +174,7 @@ class GeoExporter:
 
         try:
             self._exportar_kml(puntos, ruta_kml, lat0, lon0, tiene_gps, estimacion)
-            self._exportar_geojson(
-                puntos, ruta_geojson, lat0, lon0, tiene_gps, estimacion
-            )
+            self._exportar_geojson(puntos, ruta_geojson, lat0, lon0, tiene_gps, estimacion)
         except OSError:
             log.exception("Falló la exportación geo (KML/GeoJSON) en %s", directorio)
             raise
@@ -313,9 +305,7 @@ class GeoExporter:
                 "fuente": ap.fuente,
                 "timestamp": ap.timestamp,
             }
-            nombre, propiedades = _etiquetar_si_sin_gps(
-                ap.ssid or ap.bssid, propiedades, tiene_gps
-            )
+            nombre, propiedades = _etiquetar_si_sin_gps(ap.ssid or ap.bssid, propiedades, tiene_gps)
 
             puntos.append(
                 PuntoGeo(
@@ -341,9 +331,7 @@ class GeoExporter:
     ) -> None:
         kml = Element("kml", xmlns="http://www.opengis.net/kml/2.2")
         doc = SubElement(kml, "Document")
-        SubElement(doc, "name").text = (
-            f"BLE Map — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
-        )
+        SubElement(doc, "name").text = f"BLE Map — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
         SubElement(doc, "description").text = (
             f"GPS: {'Sí' if tiene_gps else 'No'} | "
             f"BLE: {sum(1 for p in puntos if p.categoria == 'BLE')} | "
@@ -387,9 +375,7 @@ class GeoExporter:
                 if v not in (None, "", [], {})
             )
 
-            tabla_html = f"<table>{filas_html}</table>".replace(
-                "]]>", "]]]]><![CDATA[>"
-            )
+            tabla_html = f"<table>{filas_html}</table>".replace("]]>", "]]]]><![CDATA[>")
             marcador = f"@@CDATA_{uuid.uuid4().hex}@@"
             cdata_bloques[marcador] = tabla_html
             SubElement(pm, "description").text = marcador
@@ -541,9 +527,7 @@ def _circulo_coords(
 
 
 def _circulo_kml(lat_c: float, lon_c: float, radio_m: float, pasos: int = 36) -> str:
-    return " ".join(
-        f"{lon},{lat},0" for lat, lon in _circulo_coords(lat_c, lon_c, radio_m, pasos)
-    )
+    return " ".join(f"{lon},{lat},0" for lat, lon in _circulo_coords(lat_c, lon_c, radio_m, pasos))
 
 
 def _circulo_geojson(

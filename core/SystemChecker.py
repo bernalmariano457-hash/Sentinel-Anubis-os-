@@ -102,11 +102,7 @@ class SystemChecker:
             self._console.print(tabla)
 
         # Resumen final
-        color = (
-            "green"
-            if total_ok == total
-            else ("red" if total_ok < total // 2 else "yellow")
-        )
+        color = "green" if total_ok == total else ("red" if total_ok < total // 2 else "yellow")
         self._console.print(
             Panel(
                 f"[{color}]Herramientas disponibles: {total_ok}/{total}[/{color}]\n"

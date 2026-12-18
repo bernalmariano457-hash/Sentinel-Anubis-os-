@@ -32,9 +32,7 @@ from sentinel.integrity.timestamp import (
 class _FakeProvider:
     """Test double for TimeProvider."""
 
-    def __init__(
-        self, name: str, ts: Timestamp | None, raises: Exception | None = None
-    ) -> None:
+    def __init__(self, name: str, ts: Timestamp | None, raises: Exception | None = None) -> None:
         self._name = name
         self._ts = ts
         self._raises = raises
@@ -183,9 +181,7 @@ class TestTimestamp:
 
     def test_rejects_non_enum_source(self) -> None:
         with pytest.raises(InvalidTimestampError, match="TimeSource"):
-            Timestamp(
-                iso_utc="2026-10-26T14:00:05Z", source="system", uncertainty_ms=100
-            )
+            Timestamp(iso_utc="2026-10-26T14:00:05Z", source="system", uncertainty_ms=100)
 
     def test_rejects_negative_uncertainty(self) -> None:
         with pytest.raises(InvalidTimestampError, match="non-negative"):
@@ -285,26 +281,16 @@ class TestNtpClock:
             clock.now()
 
     def test_uses_first_healthy_server(self) -> None:
-        response = _FakeNtpResponse(
-            offset=0.050, delay=0.020, root_dispersion=0.005, stratum=2
-        )
-        client = _FakeNtpClient(
-            {"a.ntp": OSError("timeout"), "b.ntp": response, "c.ntp": response}
-        )
+        response = _FakeNtpResponse(offset=0.050, delay=0.020, root_dispersion=0.005, stratum=2)
+        client = _FakeNtpClient({"a.ntp": OSError("timeout"), "b.ntp": response, "c.ntp": response})
         ts = NtpClock(servers=["a.ntp", "b.ntp", "c.ntp"], client=client).now()
         assert ts.source is TimeSource.NTP
-        assert "b.ntp" in (ts.provider_detail or "") or "c.ntp" in (
-            ts.provider_detail or ""
-        )
+        assert "b.ntp" in (ts.provider_detail or "") or "c.ntp" in (ts.provider_detail or "")
         assert ts.uncertainty_ms >= 1
 
     def test_picks_lowest_uncertainty(self) -> None:
-        resp_b = _FakeNtpResponse(
-            offset=0.0, delay=0.005, root_dispersion=0.001, stratum=1
-        )
-        resp_c = _FakeNtpResponse(
-            offset=0.0, delay=0.050, root_dispersion=0.100, stratum=3
-        )
+        resp_b = _FakeNtpResponse(offset=0.0, delay=0.005, root_dispersion=0.001, stratum=1)
+        resp_c = _FakeNtpResponse(offset=0.0, delay=0.050, root_dispersion=0.100, stratum=3)
         client = _FakeNtpClient({"b.ntp": resp_b, "c.ntp": resp_c})
         ts = NtpClock(servers=["b.ntp", "c.ntp"], client=client).now()
         assert "b.ntp" in (ts.provider_detail or "")
@@ -328,9 +314,7 @@ class TestNtpClock:
         assert ts.uncertainty_ms >= 1
 
     def test_flags_suspicious_year_from_ntp(self) -> None:
-        far_past_offset_s = (
-            datetime(1970, 1, 1, tzinfo=UTC) - datetime.now(UTC)
-        ).total_seconds()
+        far_past_offset_s = (datetime(1970, 1, 1, tzinfo=UTC) - datetime.now(UTC)).total_seconds()
         response = _FakeNtpResponse(offset=far_past_offset_s)
         ts = NtpClock(servers=["x"], client=_FakeNtpClient({"x": response})).now()
         assert ts.uncertainty_ms >= SYSTEM_SUSPICIOUS_UNCERTAINTY_MS

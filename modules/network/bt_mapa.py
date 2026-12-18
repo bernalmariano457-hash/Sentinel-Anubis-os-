@@ -176,9 +176,7 @@ class DeviceTrack:
 
 
 def _mac_angulo(address: str) -> float:
-    digest = int(
-        hashlib.md5(address.encode(), usedforsecurity=False).hexdigest()[:8], 16
-    )
+    digest = int(hashlib.md5(address.encode(), usedforsecurity=False).hexdigest()[:8], 16)
     return (digest % 360) * math.pi / 180
 
 
@@ -327,11 +325,7 @@ def render_mapa(
             hx = round(_CX + hist_frac * _RX * math.cos(angle))
             hy = round(_CY + hist_frac * _RY * math.sin(angle))
             # Solo dibujar si la celda está libre o tiene otra estela
-            if (
-                g[hy][hx][0] in (" ", "·", "─", "│")
-                if 0 <= hy < _H and 0 <= hx < _W
-                else False
-            ):
+            if g[hy][hx][0] in (" ", "·", "─", "│") if 0 <= hy < _H and 0 <= hx < _W else False:
                 _put(g, hx, hy, "·", f"dim {base_style}")
 
     # 6 — Dibujar dispositivos (de lejos a cerca, los cercanos encima)
@@ -372,11 +366,7 @@ def _panel_lateral(
     # Stats compactos
     total = len(dispositivos)
     cercanos = sum(1 for d in dispositivos if d.rssi >= -65)
-    fab_set = {
-        d.fabricante
-        for d in dispositivos
-        if d.fabricante and d.fabricante != "Desconocido"
-    }
+    fab_set = {d.fabricante for d in dispositivos if d.fabricante and d.fabricante != "Desconocido"}
     acercandose = sum(
         1
         for d in dispositivos
@@ -394,9 +384,7 @@ def _panel_lateral(
         f"[bold red]{acercandose}[/bold red]" if acercandose else "[dim]0[/dim]",
     )
     stats.add_row("Fabricantes", str(len(fab_set)))
-    stats.add_row(
-        "Nuevos ciclo", f"[cyan]{nuevos}[/cyan]" if nuevos else "[dim]0[/dim]"
-    )
+    stats.add_row("Nuevos ciclo", f"[cyan]{nuevos}[/cyan]" if nuevos else "[dim]0[/dim]")
     stats.add_row("Ciclo", f"[dim]{ciclo}[/dim]")
     stats.add_row("Sesión", f"[dim]{hh:02d}:{mm:02d}:{ss:02d}[/dim]")
     stats.add_row("Hora", f"[dim]{datetime.now().strftime('%H:%M:%S')}[/dim]")
@@ -527,9 +515,7 @@ def _evaluar_alertas(
         # Salto brusco de RSSI (> 20 dBm en 2 ciclos)
         hist = list(tr.rssi_history)
         if len(hist) >= 3 and (hist[-1] - hist[-3]) > 20:
-            msg = (
-                f"Salto RSSI: {d.nombre or d.address[:17]} ({hist[-3]}→{hist[-1]} dBm)"
-            )
+            msg = f"Salto RSSI: {d.nombre or d.address[:17]} ({hist[-3]}→{hist[-1]} dBm)"
             if msg not in alertas:
                 alertas.append(msg)
     # Mantener solo las últimas 6
@@ -679,9 +665,7 @@ class BLEMapaRadar:
         # Render final estático
         with self._lock:
             snapshot = list(self._disp.values())
-        self.console.print(
-            render_vista(snapshot, self._tracks, t_inicio, ciclo, 0, self._alertas)
-        )
+        self.console.print(render_vista(snapshot, self._tracks, t_inicio, ciclo, 0, self._alertas))
 
     # Resumen final
     def _resumen_final(self) -> None:

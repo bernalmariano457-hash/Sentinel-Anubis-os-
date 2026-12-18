@@ -171,9 +171,7 @@ class GeomapSentinel:
         rssi_ref_1m = -30
         distancia_m = 10 ** ((rssi_ref_1m - rssi) / (10 * path_loss_exp))
 
-        angulo_rad = math.radians(
-            (360 / max(total, 1)) * idx + data.get("angle", idx * 37.0)
-        )
+        angulo_rad = math.radians((360 / max(total, 1)) * idx + data.get("angle", idx * 37.0))
 
         metros_por_grado_lat = 111_320.0
         metros_por_grado_lon = 111_320.0 * math.cos(math.radians(self._lat))
@@ -218,6 +216,4 @@ class GeomapSentinel:
             tabla.add_row(mac, vendor, f"{rssi} dBm")
 
         self._console.print(tabla)
-        self._console.print(
-            "[dim][!] Instala folium para mapa visual: pip install folium[/dim]"
-        )
+        self._console.print("[dim][!] Instala folium para mapa visual: pip install folium[/dim]")

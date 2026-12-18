@@ -288,9 +288,7 @@ def _resample_2stage(arr: np.ndarray, src_rate: int, dst_rate: int) -> np.ndarra
         down = src_rate // g
         if max(up, down) <= 500:
             try:
-                return resample_poly(arr.astype(np.float32), up, down).astype(
-                    np.float32
-                )
+                return resample_poly(arr.astype(np.float32), up, down).astype(np.float32)
             except Exception:
                 pass
         n = int(len(arr) * dst_rate / src_rate)
@@ -319,18 +317,14 @@ def _am_envelope(audio: np.ndarray, audio_rate: int) -> np.ndarray:
         return np.abs(audio.astype(np.float32))
 
 
-def _stretch_contrast(
-    img: np.ndarray, p_lo: float = 1.0, p_hi: float = 99.0
-) -> np.ndarray:
+def _stretch_contrast(img: np.ndarray, p_lo: float = 1.0, p_hi: float = 99.0) -> np.ndarray:
     if img.size == 0:
         return img
     lo = float(np.percentile(img, p_lo))
     hi = float(np.percentile(img, p_hi))
     if hi - lo < 1.0:
         return img
-    return np.clip((img.astype(np.float32) - lo) / (hi - lo) * 255.0, 0, 255).astype(
-        np.uint8
-    )
+    return np.clip((img.astype(np.float32) - lo) / (hi - lo) * 255.0, 0, 255).astype(np.uint8)
 
 
 def _block_average(img: np.ndarray, cols: int, rows: int) -> np.ndarray:
@@ -340,9 +334,7 @@ def _block_average(img: np.ndarray, cols: int, rows: int) -> np.ndarray:
     rows_out = h // bh
     cols_out = w // bw
     cropped = img[: rows_out * bh, : cols_out * bw]
-    return (
-        cropped.reshape(rows_out, bh, cols_out, bw).mean(axis=(1, 3)).astype(np.uint8)
-    )
+    return cropped.reshape(rows_out, bh, cols_out, bw).mean(axis=(1, 3)).astype(np.uint8)
 
 
 class APTLineDecoder:
@@ -354,9 +346,7 @@ class APTLineDecoder:
         if len(line_audio) < self.samples_line // 2:
             return None
         if len(line_audio) != self.samples_line:
-            line_audio = _resample_2stage(
-                line_audio, len(line_audio), self.samples_line
-            )
+            line_audio = _resample_2stage(line_audio, len(line_audio), self.samples_line)
         env = _am_envelope(line_audio, self.audio_rate)
         pixels = _resample_2stage(env, self.samples_line, APT_PIXELS_LINE)
         mn, mx = float(np.min(pixels)), float(np.max(pixels))
@@ -369,9 +359,7 @@ class APTLineDecoder:
 
 
 class TerminalRenderer:
-    def __init__(
-        self, console: Console, max_cols: int = 80, max_rows: int = 36
-    ) -> None:
+    def __init__(self, console: Console, max_cols: int = 80, max_rows: int = 36) -> None:
         self.console = console
         self.max_cols = max_cols
         self.max_rows = max_rows
@@ -605,9 +593,7 @@ class NOAADecoder:
 
                 return _read
             except Exception as exc:
-                log.warning(
-                    "NOAADecoder: broker no disponible (%s) \u2014 null source", exc
-                )
+                log.warning("NOAADecoder: broker no disponible (%s) \u2014 null source", exc)
 
                 def _null() -> None:
                     import time as _t
@@ -621,22 +607,14 @@ class NOAADecoder:
 
     def menu(self) -> None:
         self.console.print()
-        self.console.print(
-            "[bold cyan]╔══════════════════════════════════════╗[/bold cyan]"
-        )
-        self.console.print(
-            "[bold cyan]║   NOAA APT — Imágenes Satelitales    ║[/bold cyan]"
-        )
-        self.console.print(
-            "[bold cyan]╚══════════════════════════════════════╝[/bold cyan]"
-        )
+        self.console.print("[bold cyan]╔══════════════════════════════════════╗[/bold cyan]")
+        self.console.print("[bold cyan]║   NOAA APT — Imágenes Satelitales    ║[/bold cyan]")
+        self.console.print("[bold cyan]╚══════════════════════════════════════╝[/bold cyan]")
         self.console.print()
 
         opts = list(NOAA_SATELLITES.items())
         for i, (name, hz) in enumerate(opts, 1):
-            self.console.print(
-                f"  [cyan][{i}][/cyan] {name}  [dim]{hz / 1e6:.3f} MHz[/dim]"
-            )
+            self.console.print(f"  [cyan][{i}][/cyan] {name}  [dim]{hz / 1e6:.3f} MHz[/dim]")
         self.console.print(
             "  [cyan][4][/cyan] Frecuencia manual\n"
             "  [cyan][5][/cyan] Próximos pases (requiere sgp4)\n"
@@ -663,9 +641,7 @@ class NOAADecoder:
             self.console.print("[red][!] Opción inválida.[/red]")
             return
 
-        dur_s = Prompt.ask(
-            "[bold cyan][?] Duración en segundos[/bold cyan]", default="120"
-        ).strip()
+        dur_s = Prompt.ask("[bold cyan][?] Duración en segundos[/bold cyan]", default="120").strip()
         try:
             duracion = max(10, min(int(dur_s) if dur_s else 120, 900))
         except ValueError:
@@ -722,9 +698,7 @@ class NOAADecoder:
                         time.sleep(0.05)
                         continue
 
-                    afc.estimate_offset(
-                        np.frombuffer(iq, dtype=np.uint8).astype(np.float32)
-                    )
+                    afc.estimate_offset(np.frombuffer(iq, dtype=np.uint8).astype(np.float32))
                     iq_arr = np.frombuffer(iq, dtype=np.uint8).view(np.complex64)
                     iq_cor = afc.correct(iq_arr)
 
@@ -741,9 +715,7 @@ class NOAADecoder:
                     )
 
         except KeyboardInterrupt:
-            self.console.print(
-                "\n[yellow][!] Captura detenida — procesando buffer…[/yellow]"
-            )
+            self.console.print("\n[yellow][!] Captura detenida — procesando buffer…[/yellow]")
         except Exception as e:
             self.console.print(f"[red][!] Error de captura: {e}[/red]")
             log.exception("Error captura NOAA")
@@ -787,9 +759,7 @@ class NOAADecoder:
             if save_png and _PILLOW_OK:
                 return self._save_png(ch_a, ch_b, sat_name, on_evidence)
         except Exception as e:
-            self.console.print(
-                f"[yellow][!] apt3: {e} — usando decodificador nativo[/yellow]"
-            )
+            self.console.print(f"[yellow][!] apt3: {e} — usando decodificador nativo[/yellow]")
         return None
 
     def _decode_native(
@@ -816,9 +786,7 @@ class NOAADecoder:
             if end <= len(audio):
                 line_segments.append(audio[pos:end])
 
-        self.console.print(
-            f"[green][+] {len(line_segments)} líneas sincronizadas[/green]"
-        )
+        self.console.print(f"[green][+] {len(line_segments)} líneas sincronizadas[/green]")
 
         rows_a: list[np.ndarray] = []
         rows_b: list[np.ndarray] = []
@@ -915,9 +883,7 @@ class NOAADecoder:
                 paths.append(str(pc) + " (falso color)")
 
             self.console.print(
-                "[green][+] PNG guardados:\n"
-                + "".join(f"    {p}\n" for p in paths)
-                + "[/green]"
+                "[green][+] PNG guardados:\n" + "".join(f"    {p}\n" for p in paths) + "[/green]"
             )
 
             if on_evidence is not None:

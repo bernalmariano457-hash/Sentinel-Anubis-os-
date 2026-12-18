@@ -225,9 +225,7 @@ class ConsumerThread(threading.Thread):
             try:
                 if chunk.kind == "iq":
                     raw_samples = np.frombuffer(chunk.payload, dtype=np.uint8)
-                    raw_frames = demodulate_iq_to_mode_s_frames(
-                        raw_samples, self._sample_rate_hz
-                    )
+                    raw_frames = demodulate_iq_to_mode_s_frames(raw_samples, self._sample_rate_hz)
                     if raw_frames:
                         with self._lock:
                             for raw_frame in raw_frames:
@@ -310,9 +308,7 @@ def _build_aircraft_table(registry: FlightStateRegistry) -> Table:
 
     for ac in registry.active_aircraft():
         alt_color = _altitude_color(ac.altitude_ft)
-        row_style = (
-            "on dark_red" if ac.tcas_ra_active else ("dim" if ac.age_s > 30 else "")
-        )
+        row_style = "on dark_red" if ac.tcas_ra_active else ("dim" if ac.age_s > 30 else "")
         dist_km = registry.distance_to_aircraft_km(ac)
         brg_deg = registry.bearing_to_aircraft_deg(ac)
         country_cc = icao_country_code(ac.icao)
@@ -496,9 +492,7 @@ class AircraftMonitor:
         rf_cfg = getattr(getattr(sentinel, "rf", None), "cfg", None)
         hw_cfg = getattr(rf_cfg, "hardware", None)
         self._gain_db: float = float(getattr(hw_cfg, "gain_db", DEFAULT_GAIN_DB))
-        self._sample_rate: int = int(
-            getattr(hw_cfg, "sample_rate", DEFAULT_SAMPLE_RATE_HZ)
-        )
+        self._sample_rate: int = int(getattr(hw_cfg, "sample_rate", DEFAULT_SAMPLE_RATE_HZ))
         self._ppm_corr: int = int(getattr(hw_cfg, "ppm_correction", 0))
         self._device_index: int = int(getattr(hw_cfg, "device_index", 0))
 
@@ -603,15 +597,9 @@ class AircraftMonitor:
             )
         )
 
-        self._rx_lat = FloatPrompt.ask(
-            "lat", default=self._rx_lat, console=self._console
-        )
-        self._rx_lon = FloatPrompt.ask(
-            "lon", default=self._rx_lon, console=self._console
-        )
-        self._gain_db = FloatPrompt.ask(
-            "gain_db", default=self._gain_db, console=self._console
-        )
+        self._rx_lat = FloatPrompt.ask("lat", default=self._rx_lat, console=self._console)
+        self._rx_lon = FloatPrompt.ask("lon", default=self._rx_lon, console=self._console)
+        self._gain_db = FloatPrompt.ask("gain_db", default=self._gain_db, console=self._console)
         self._sample_rate = IntPrompt.ask(
             "sample_rate", default=self._sample_rate, console=self._console
         )

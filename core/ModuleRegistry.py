@@ -161,9 +161,7 @@ class ModuleRegistry:
             self._sentinel.recovery = None
             return False
         try:
-            inst = MediaRecoveryEngine(
-                workspace_manager=_SentinelWorkspaceAdapter(self._sentinel)
-            )
+            inst = MediaRecoveryEngine(workspace_manager=_SentinelWorkspaceAdapter(self._sentinel))
             self._sentinel.recovery = inst
             return True
         except Exception as exc:
@@ -189,9 +187,7 @@ class ModuleRegistry:
         try:
             from core.SystemChecker import SystemChecker
 
-            self._sentinel.checker = SystemChecker(
-                console=getattr(self._sentinel, "console", None)
-            )
+            self._sentinel.checker = SystemChecker(console=getattr(self._sentinel, "console", None))
             return True
         except Exception as exc:
             self._warn(f"SystemChecker — error: {exc}")
@@ -280,9 +276,7 @@ class ModuleRegistry:
             resultados["motor_rep"] = ok
             self._resultados["motor_rep"] = (
                 ok,
-                ModuleSpec(
-                    "motor_rep", "MotorReportes", "modules.reporte.MotorReportes"
-                ),
+                ModuleSpec("motor_rep", "MotorReportes", "modules.reporte.MotorReportes"),
             )
 
             ok = self._cargar_plugins()

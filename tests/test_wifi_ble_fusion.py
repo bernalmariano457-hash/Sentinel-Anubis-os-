@@ -42,9 +42,7 @@ def test_rssi_a_distancia_es_monotona():
 
 
 def test_peso_por_distancia_favorece_lo_cercano():
-    assert (
-        peso_por_distancia(1.0) > peso_por_distancia(10.0) > peso_por_distancia(100.0)
-    )
+    assert peso_por_distancia(1.0) > peso_por_distancia(10.0) > peso_por_distancia(100.0)
 
 
 def test_signal_a_dbm_valores_limite():

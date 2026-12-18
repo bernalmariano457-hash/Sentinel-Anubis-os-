@@ -285,9 +285,7 @@ class CustodyLog:
                 if entries:
                     prev_hash = entries[-1].get("entry_hash")
                     if not isinstance(prev_hash, str) or not prev_hash:
-                        raise CustodyLogError(
-                            f"last entry in {self.path} has no entry_hash"
-                        )
+                        raise CustodyLogError(f"last entry in {self.path} has no entry_hash")
                     seq = len(entries)
                 else:
                     prev_hash = ""
@@ -382,9 +380,7 @@ class CustodyLog:
                                 seq=entry["seq"],
                                 line_no=line_no,
                                 code="seq_mismatch",
-                                message=(
-                                    f"expected seq={expected_seq}, got {entry['seq']}"
-                                ),
+                                message=(f"expected seq={expected_seq}, got {entry['seq']}"),
                             )
                         )
                         expected_seq = entry["seq"] + 1
@@ -543,9 +539,7 @@ def _validate_structure(entry: dict[str, Any]) -> list[tuple[str, str]]:
     if not isinstance(entry["operator_id"], str) or not entry["operator_id"]:
         problems.append(("invalid_structure", "operator_id must be a non-empty string"))
     if entry["time_source"] not in {s.value for s in TimeSource}:
-        problems.append(
-            ("invalid_structure", f"invalid time_source: {entry['time_source']!r}")
-        )
+        problems.append(("invalid_structure", f"invalid time_source: {entry['time_source']!r}"))
     if entry["action"] not in {a.value for a in CustodyAction}:
         problems.append(("invalid_structure", f"invalid action: {entry['action']!r}"))
     if not isinstance(entry["signature"], dict):

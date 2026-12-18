@@ -28,9 +28,7 @@ class MotorReportes:
     def __init__(self, gestor_proyectos):
         self.gp = gestor_proyectos
         self.console: Console = (
-            gestor_proyectos.console
-            if hasattr(gestor_proyectos, "console")
-            else Console()
+            gestor_proyectos.console if hasattr(gestor_proyectos, "console") else Console()
         )
 
     # API pública
@@ -151,14 +149,10 @@ class MotorReportes:
         for tipo, ts, item in todos:
             hora = ts[11:19] if len(ts) > 10 else ts
             if tipo == "evidencia":
-                lineas.append(
-                    f"[{hora}] 📋 EVIDENCIA — {item['tipo']}: {item['descripcion']}\n"
-                )
+                lineas.append(f"[{hora}] 📋 EVIDENCIA — {item['tipo']}: {item['descripcion']}\n")
             else:
                 emoji = SEVERIDAD_EMOJI.get(item["severidad"], "⚪")
-                lineas.append(
-                    f"[{hora}] {emoji} HALLAZGO {item['severidad']} — {item['titulo']}\n"
-                )
+                lineas.append(f"[{hora}] {emoji} HALLAZGO {item['severidad']} — {item['titulo']}\n")
 
         contenido = "".join(lineas)
         nombre = f"timeline_{p.id}.txt"
@@ -249,7 +243,9 @@ class MotorReportes:
         for i, e in enumerate(p.evidencias, 1):
             if e.get("datos"):
                 seccion += f"### Evidencia {i} — {e['tipo']}\n\n"
-                seccion += f"```json\n{json.dumps(e['datos'], indent=2, ensure_ascii=False)}\n```\n\n"
+                seccion += (
+                    f"```json\n{json.dumps(e['datos'], indent=2, ensure_ascii=False)}\n```\n\n"
+                )
 
         return seccion
 

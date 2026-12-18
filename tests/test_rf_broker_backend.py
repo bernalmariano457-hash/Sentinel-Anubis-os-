@@ -77,9 +77,7 @@ class TestBrokerBackendInit:
 
     def test_reconfigures_broker_when_already_started(self, fake_broker):
         fake_broker.started = True
-        rf_broker_backend.BrokerBackend(
-            freq_hz=433.92e6, sample_rate=1_024_000, gain=20.0, ppm=5
-        )
+        rf_broker_backend.BrokerBackend(freq_hz=433.92e6, sample_rate=1_024_000, gain=20.0, ppm=5)
         fake_broker.start.assert_not_called()
         fake_broker.tune.assert_called_once_with(433.92e6)
         fake_broker.set_sample_rate.assert_called_once_with(1_024_000)
@@ -175,9 +173,7 @@ class TestBrokerBackendReadRaw:
         result = backend.read_raw(10)
         np.testing.assert_array_equal(result, np.concatenate([iq1, iq2]))
 
-    def test_keeps_leftover_samples_for_next_read(
-        self, fake_broker, fake_sub, steady_clock
-    ):
+    def test_keeps_leftover_samples_for_next_read(self, fake_broker, fake_sub, steady_clock):
         iq = np.arange(10, dtype=np.complex64)
         fake_sub.get.side_effect = [_frame(iq)]
         backend = rf_broker_backend.BrokerBackend()

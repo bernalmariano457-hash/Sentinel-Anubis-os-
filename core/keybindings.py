@@ -133,9 +133,7 @@ def load(info: PlatformInfo | None = None) -> KeyBindings:
                 keys = termux_raw[cfg_key]
                 if isinstance(keys, list):
                     for k in keys:
-                        kb.bands[k] = kb.bands.get(
-                            f_key, BandPreset(433.920, 2.0, f_key)
-                        )
+                        kb.bands[k] = kb.bands.get(f_key, BandPreset(433.920, 2.0, f_key))
 
     return kb
 

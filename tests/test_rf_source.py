@@ -12,7 +12,6 @@ from modules.rf import rf_source
 
 
 class _StubBackend(rf_source.SDRBackend):
-
     def __init__(self):
         self.hw_name = "Stub"
         self.read_raw_calls: list[int] = []
@@ -36,7 +35,6 @@ class _StubBackend(rf_source.SDRBackend):
 
 
 class _RaisingCloseBackend(rf_source.SDRBackend):
-
     def read_raw(self, n_samples):
         return None
 
@@ -90,9 +88,7 @@ def fake_mock_sdr_manager(monkeypatch):
 def test_u8_to_cf32_known_values():
     raw = bytes([0, 0, 127, 127, 255, 255])
     result = rf_source._u8_to_cf32(raw)
-    expected = np.array(
-        [-1.0 - 1.0j, -0.00392157 - 0.00392157j, 1.0 + 1.0j], dtype=np.complex64
-    )
+    expected = np.array([-1.0 - 1.0j, -0.00392157 - 0.00392157j, 1.0 + 1.0j], dtype=np.complex64)
     np.testing.assert_allclose(result, expected, atol=1e-6)
 
 
@@ -235,9 +231,8 @@ def test_sdrbackend_context_manager_calls_close_on_normal_exit():
 
 def test_sdrbackend_context_manager_calls_close_on_exception():
     backend = _StubBackend()
-    with pytest.raises(ValueError):
-        with backend:
-            raise ValueError("boom")
+    with pytest.raises(ValueError), backend:
+        raise ValueError("boom")
     assert backend.close_count == 1
 
 
@@ -303,7 +298,7 @@ def test_rtlsdrbackend_close_suppresses_exception(fake_rtlsdr_module):
 
 
 def test_tcpbackend_init_sends_handshake_commands_in_order(mock_socket, fresh_registry):
-    sock, socket_cls = mock_socket
+    sock, _socket_cls = mock_socket
     backend = rf_source._TCPBackend("127.0.0.1", 1234, 100_000_000.0, 2_048_000, 400)
     sock.connect.assert_called_once_with(("127.0.0.1", 1234))
     sock.recv.assert_called_once_with(rf_source._TCP_MAGIC_HEADER_BYTES)
@@ -491,9 +486,7 @@ def test_filebackend_init_raises_filenotfounderror_for_missing_path(tmp_path):
         rf_source._FileBackend(str(missing))
 
 
-def test_filebackend_init_opens_existing_file_and_sets_hw_name(
-    tmp_path, fresh_registry
-):
+def test_filebackend_init_opens_existing_file_and_sets_hw_name(tmp_path, fresh_registry):
     p = tmp_path / "sample.iq"
     p.write_bytes(bytes([0, 0, 1, 1]))
     backend = rf_source._FileBackend(str(p))
@@ -588,18 +581,14 @@ def test_filebackend_close_suppresses_exception(tmp_path, monkeypatch):
     p = tmp_path / "sample.iq"
     p.write_bytes(bytes([0, 0]))
     backend = rf_source._FileBackend(str(p))
-    monkeypatch.setattr(
-        backend._fh, "close", MagicMock(side_effect=RuntimeError("io error"))
-    )
+    monkeypatch.setattr(backend._fh, "close", MagicMock(side_effect=RuntimeError("io error")))
     backend.close()
 
 
 def test_mockbackend_init_adds_default_demo_signals(fake_mock_sdr_manager):
     _, manager_instance, signal_cls = fake_mock_sdr_manager
     rf_source._MockBackend()
-    assert manager_instance.add_signal.call_count == len(
-        rf_source._DEFAULT_DEMO_SIGNALS
-    )
+    assert manager_instance.add_signal.call_count == len(rf_source._DEFAULT_DEMO_SIGNALS)
     assert signal_cls.call_count == len(rf_source._DEFAULT_DEMO_SIGNALS)
 
 

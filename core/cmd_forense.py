@@ -20,9 +20,7 @@ class ForenseCommands:
 
     def recover(self, args: list[str]) -> None:
         if getattr(self.s, "recovery", None) is None:
-            self.s.console.print(
-                "[red][!] Módulo 'recovery' no disponible en este entorno.[/red]"
-            )
+            self.s.console.print("[red][!] Módulo 'recovery' no disponible en este entorno.[/red]")
             return
 
         if args and args[0].lower() == "ver":
@@ -44,9 +42,7 @@ class ForenseCommands:
                 return
 
         if not ruta_str:
-            self.s.console.print(
-                "[yellow][!] Operación cancelada, no se indicó ruta.[/yellow]"
-            )
+            self.s.console.print("[yellow][!] Operación cancelada, no se indicó ruta.[/yellow]")
             return
 
         if ruta_str.startswith("/dev/"):
@@ -60,9 +56,7 @@ class ForenseCommands:
             except (KeyboardInterrupt, EOFError):
                 return
             if confirmacion != "CONFIRMAR":
-                self.s.console.print(
-                    "[yellow][!] Operación cancelada por el operador.[/yellow]"
-                )
+                self.s.console.print("[yellow][!] Operación cancelada por el operador.[/yellow]")
                 return
 
         self._recovery_encolar(Path(ruta_str))
@@ -128,9 +122,7 @@ class ForenseCommands:
         )
 
     @staticmethod
-    def _recovery_registrar_evidencia(
-        s: Any, ruta: Path, resultados: list[Any]
-    ) -> None:
+    def _recovery_registrar_evidencia(s: Any, ruta: Path, resultados: list[Any]) -> None:
         gp = getattr(s, "gp", None)
         if gp is None or getattr(gp, "proyecto_activo", None) is None:
             return

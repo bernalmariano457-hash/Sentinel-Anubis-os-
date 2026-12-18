@@ -76,9 +76,7 @@ class SecurityModule:
             log.info(f"Nueva clave maestra generada: {_KEY_FILE}")
         except OSError as e:
             log.error(f"No se pudo guardar la clave maestra: {e}")
-            raise RuntimeError(
-                "Error crítico: no se puede guardar la clave de cifrado."
-            ) from e
+            raise RuntimeError("Error crítico: no se puede guardar la clave de cifrado.") from e
         self._fernet = Fernet(clave)
         self._aead_key = self._derivar_aead_key(clave)
 
@@ -89,9 +87,7 @@ class SecurityModule:
             self._aead_key = self._derivar_aead_key(clave)
         except (OSError, ValueError) as e:
             log.error(f"No se pudo cargar la clave desde {ruta}: {e}")
-            raise RuntimeError(
-                f"Clave de cifrado inválida o inaccesible: {ruta}"
-            ) from e
+            raise RuntimeError(f"Clave de cifrado inválida o inaccesible: {ruta}") from e
 
     @staticmethod
     def _aplicar_permisos(ruta: Path) -> None:
@@ -164,9 +160,7 @@ class SecurityModule:
         try:
             return self._fernet.decrypt(datos_cifrados)
         except InvalidToken as e:
-            raise SecurityError(
-                "No se pudo descifrar: clave incorrecta o datos alterados."
-            ) from e
+            raise SecurityError("No se pudo descifrar: clave incorrecta o datos alterados.") from e
 
     def rotar_clave(self, archivos_cifrados: list[str | Path] | None = None) -> bool:
         log.info("Iniciando rotación de clave maestra...")
